@@ -12,6 +12,7 @@ for(const b of document.querySelectorAll("[data-view]"))b.addEventListener("clic
 q("start").onclick=()=>openView("guided");
 q("help-door").onclick=()=>openView("help");
 q("financial-chapter").onclick=()=>window.KoralifeGuided.open("financial");
+q("addiction-chapter").onclick=()=>window.KoralifeGuided.open("addiction");
 q("work-chapter").onclick=()=>window.KoralifeGuided.open("work");
 q("help-official").onclick=()=>q("resource-home").click();
 q("help-financial").onclick=()=>window.KoralifeKnowledge.openFor("financial",q("country").value);
