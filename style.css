@@ -39,3 +39,9 @@ footer{min-height:68px}.section.doors{padding-top:25px;padding-bottom:24px}
 .live-talk-heading,.listen-heading{margin:12px 0 4px;font-weight:750;color:var(--teal);font-size:.92rem}.voice-preview-row{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 6px}.voice-preview{font-size:.82rem;padding:6px 0}.live-urgent-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;background:var(--cream);padding:8px 0 4px}.live-urgent{border:1px solid #c64f4a;background:#fff5f4;color:#9d2f2a;border-radius:999px;padding:8px 14px;font-weight:750;font-size:.86rem;min-height:40px}.live-consent{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.live-memory-actions{display:flex;gap:12px;flex-wrap:wrap}.live-report-row{margin:10px 0 4px}#live-call-reconnect{flex:1}#ai-report textarea{width:100%;box-sizing:border-box;border:1px solid #bfcfc8;border-radius:9px;padding:10px;margin-top:6px;font:inherit}.ai-report-links{margin:10px 0}#ai-report-status{font-weight:650;color:var(--teal)}[dir="rtl"] .live-call-body,[dir="rtl"] .live-memory{text-align:right}[dir="rtl"] .live-urgent-bar{justify-content:flex-start}
 
 .live-first-name{margin:10px 0 4px}.live-first-name label{display:block;font-weight:650;font-size:.92rem}.live-first-name input{width:100%;box-sizing:border-box;border:1px solid #bfcfc8;border-radius:9px;padding:11px;margin-top:6px;font:inherit}[dir="rtl"] .live-first-name{text-align:right}
+.prayer-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.prayer-controls label{display:flex;flex-direction:column;gap:6px;font-weight:650}
+.prayer-controls select{font:inherit;padding:10px;border-radius:10px;border:1px solid #bfcfc8;background:#fff}
+.prayer-library-result{background:#f7f4ee;border-radius:16px;padding:18px;margin-top:8px}
+.prayer-library-result h3{margin-top:0}
+.prayer-library-result a{display:inline-block;margin:4px 0 10px}

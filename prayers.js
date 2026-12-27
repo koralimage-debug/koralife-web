@@ -1,0 +1,103 @@
+"use strict";
+(()=>{
+const lib=window.KoralifePrayerLibrary;
+if(!lib)return;
+const langMap={English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig"};
+const topicTheme={marriage:"family",family:"family",singleparent:"family",work:"guidance",change:"gratitude",confidence:"peace",loss:"grief",illness:"healing",distress:"peace",financial:"guidance",addiction:"addiction"};
+let audioEl=null, audioBtn=null;
+function stopLibraryAudio(){
+ if(audioEl){const a=audioEl;audioEl=null;a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}
+ if(audioBtn){audioBtn.textContent="Hear prayer";audioBtn=null}
+}
+function audioFor(faith,lang,theme){
+ return lib.audio[faith+"-"+lang+"-"+theme]||"";
+}
+function playLibraryAudio(button,file){
+ if(audioEl){stopLibraryAudio();return}
+ const a=new Audio();audioEl=a;audioBtn=button;
+ a.preload="auto";a.setAttribute("aria-label","Prayer read in a deep studio voice");
+ a.onended=()=>{if(audioEl===a)stopLibraryAudio()};
+ a.onerror=()=>{if(audioEl===a){stopLibraryAudio();button.textContent="Prayer audio unavailable. You can read the prayer above."}};
+ button.textContent="Stop prayer";
+ a.src=file;
+ const p=a.play();if(p&&p.catch)p.catch(()=>{if(audioEl===a){stopLibraryAudio();button.textContent="Prayer audio unavailable. You can read the prayer above."}});
+}
+function entry(faith,lang,theme){
+ return lib.entries[faith]&&lib.entries[faith][lang]&&lib.entries[faith][lang][theme];
+}
+function fillSelect(sel,items){
+ sel.replaceChildren(...items.map(it=>{const o=document.createElement("option");o.value=it.id;o.textContent=it.title;return o}));
+}
+function renderLibrary(){
+ const faith=document.getElementById("prayer-faith").value;
+ const lang=document.getElementById("prayer-language").value;
+ const theme=document.getElementById("prayer-theme").value;
+ const box=document.getElementById("prayer-library-result");
+ const data=entry(faith,lang,theme);
+ box.replaceChildren();
+ box.dir=lang==="ar"?"rtl":"ltr";
+ if(!data){box.textContent="Choose a faith, a language, and a prayer.";return}
+ const title=document.createElement("h3");
+ title.textContent=(lib.themes.find(t=>t.id===theme)||{}).title||"Prayer";
+ const passage=document.createElement("p");
+ passage.className="prayer-scripture";
+ passage.textContent="\u201c"+data.scripture+"\u201d \u2014 "+data.ref;
+ const prayer=document.createElement("p");
+ prayer.textContent=data.prayer;
+ box.append(title,passage);
+ if(data.url){
+  const a=document.createElement("a");a.href=data.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=data.ref;box.append(a);
+ }
+ box.append(prayer);
+ const file=audioFor(faith,lang,theme);
+ if(file){
+  const hear=document.createElement("button");hear.type="button";hear.className="secondary";hear.id="library-hear-prayer";hear.textContent="Hear prayer";
+  hear.onclick=()=>playLibraryAudio(hear,file);
+  box.append(hear);
+ }else{
+  const note=document.createElement("p");note.className="tiny muted";note.textContent="You can read this prayer here.";
+  box.append(note);
+ }
+}
+function preferredLang(){
+ const sel=document.getElementById("language");
+ const name=sel?sel.value:"English";
+ return langMap[name]||"en";
+}
+function mount(){
+ const nav=document.querySelector(".main-nav");
+ if(nav&&!document.querySelector('[data-view="prayers"]')){
+  const b=document.createElement("button");b.type="button";b.dataset.view="prayers";b.textContent="Prayers";
+  const plus=nav.querySelector('[data-view="plus"]');
+  nav.insertBefore(b, plus||null);
+  b.addEventListener("click",()=>{
+   document.querySelectorAll("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!=="prayers");
+   document.querySelectorAll("[data-view]").forEach(x=>{if(x.dataset.view==="prayers")x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});
+   const lang=document.getElementById("prayer-language");
+   if(lang)lang.value=preferredLang();
+   renderLibrary();
+   window.scrollTo({top:0,behavior:"instant"});
+  });
+ }
+ const main=document.getElementById("home");
+ if(main&&!document.getElementById("prayer-library")){
+  const section=document.createElement("section");
+  section.className="section view-panel";
+  section.id="prayer-library";
+  section.dataset.panel="prayers";
+  section.hidden=true;
+  section.innerHTML='<span class="eyebrow">PRAYERS</span><h2>Prayers for what you are carrying.</h2><p class="muted">Choose a faith or tradition, a language, and a prayer. Each prayer opens with a passage from that tradition and closes in its own way. Prayer is optional and is not a substitute for care.</p><div class="prayer-controls"><label>Faith / Tradition<select id="prayer-faith"></select></label><label>Language<select id="prayer-language"></select></label><label>Prayer<select id="prayer-theme"></select></label></div><div id="prayer-library-result" class="prayer-library-result" aria-live="polite"></div><p class="tiny muted">If you are in immediate danger, use Urgent help. In the United States, call or text 988 for emotional crisis support.</p>';
+  main.append(section);
+  fillSelect(document.getElementById("prayer-faith"), lib.faiths);
+  fillSelect(document.getElementById("prayer-language"), lib.languages);
+  fillSelect(document.getElementById("prayer-theme"), lib.themes);
+  document.getElementById("prayer-faith").value="christian";
+  document.getElementById("prayer-language").value=preferredLang();
+  document.getElementById("prayer-theme").value="peace";
+  for(const id of ["prayer-faith","prayer-language","prayer-theme"]) document.getElementById(id).addEventListener("change",()=>{stopLibraryAudio();renderLibrary()});
+  renderLibrary();
+ }
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
+window.KoralifePrayers={entry,audioFor,topicTheme,langMap,stopLibraryAudio,playLibraryAudio};
+})();

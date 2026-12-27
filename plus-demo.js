@@ -10,7 +10,7 @@ q("plus-close").onclick=()=>q("plus-dialog").close();
 q("plus-dialog").addEventListener("close",()=>{clear();stopAudio()});
 consent.onchange=()=>{if(!consent.checked)clear();update()};
 checkin.onchange=step.onchange=update;
-q("plus-save").onclick=()=>{if(!consent.checked||!checkin.value||!step.value)return;const head=document.createElement("h3"),p=document.createElement("p");head.textContent="Your sample plan";p.textContent=checkin.selectedOptions[0].textContent+" · "+step.selectedOptions[0].textContent;saved.replaceChildren(head,p);saved.hidden=false;q("plus-delete").hidden=false};
+q("plus-save").onclick=()=>{if(!consent.checked||!checkin.value||!step.value)return;const head=document.createElement("h3"),p=document.createElement("p");head.textContent="Your plan";p.textContent=checkin.selectedOptions[0].textContent+" · "+step.selectedOptions[0].textContent;saved.replaceChildren(head,p);saved.hidden=false;q("plus-delete").hidden=false};
 q("plus-delete").onclick=clear;
 q("plus-listen").onclick=()=>{
  if(voiceActive){stopAudio();return}
