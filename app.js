@@ -1,0 +1,566 @@
+"use strict";
+const $=id=>document.getElementById(id), by=id=>$(id), topics=[
+{id:"marriage",icon:"♡",title:"Marriage & relationships",desc:"Communication, disagreements and respect.",intro:"When you and your partner see time together differently, it can feel lonely or frustrating. If you feel safe, we can start by making room for what each of you needs, without trying to solve everything at once.",a:"Practice a calm opening",b:"Explore a respectful boundary",replyA:"One example: 'I miss having time together. Could we set aside a moment to talk about what each of us needs?' Speak only when it feels safe, and listen without deciding for the other person.",replyB:"A boundary is about your own choices, not controlling your partner. You might say: 'I need us to pause this discussion if we start shouting.' If there is coercion, fear or abuse, prioritize safety and contact a trained local service.",end:"No one has to resolve a relationship in one conversation. Try one safe, respectful step and seek a qualified counselor for recurring or serious conflict."},
+{id:"family",icon:"⌂",title:"Family & parenting",desc:"Generations, expectations and connection.",intro:"When you and your family see a big decision differently, balancing closeness with your own independence can be hard. Your needs matter too. If it feels safe, we can explore a way to respect both connection and your choices.",a:"Practice hearing every viewpoint",b:"Think about family boundaries",replyA:"Ask each person what they are hoping for, not what someone else has decided on their behalf. Leave room for differences across generations.",replyB:"Being close to relatives does not mean giving up the right to make safe personal decisions. Decide which conversations you welcome and which you would rather keep private.",end:"Choose one conversation you feel ready for. A qualified family professional is appropriate for serious or persistent concerns."},
+{id:"work",icon:"✧",title:"Work & purpose",desc:"Career uncertainty and difficult choices.",intro:"If you're weighing whether to stay in a job or try something new, it is understandable to feel uncertain. We can slow down and think about what matters to you, without rushing a decision.",a:"Consider priorities",b:"Find a small next step",replyA:"Consider what matters to you: stable income, meaningful work, learning, time with family or flexibility. Which tradeoff would you be willing to accept?",replyB:"One manageable step is to gather reliable information or talk to someone with experience, without committing to a big decision today.",end:"Your decision is yours. For employment, legal or financial matters, seek a qualified professional."},
+{id:"change",icon:"↗",title:"Life transitions",desc:"New beginnings, migration and change.",intro:"When you are moving somewhere new or starting a different chapter, you may feel hopeful and uncertain at the same time. It is okay to make room for both feelings.",a:"Make room for uncertainty",b:"Keep connections",replyA:"You don't need to feel certain about everything at once. Start by identifying one practical need and one thing that brings you comfort.",replyB:"Consider who you might reach out to in your community, old or new. There is room for new traditions without giving up the old ones.",end:"Pick one small action that feels realistic. Ask a trusted person or appropriate specialist for support when needed."},
+{id:"confidence",icon:"◉",title:"Confidence & motivation",desc:"Everyday encouragement and self-worth.",intro:"When things don't go as you hoped, you might feel discouraged. One difficult day does not define your value. You deserve kindness while you find your footing.",a:"Reflect on strengths",b:"Try a manageable step",replyA:"Think of a challenge you have handled in the past. What personal strength or support helped? You may have more resources than today makes it feel.",replyB:"Consider one small task you can complete, or take a pause if rest is what you need. You don't have to earn the right to be treated with kindness.",end:"You deserve support without needing to prove anything. Persistent or severe distress deserves support from a qualified mental health professional."},
+{id:"loss",icon:"◌",title:"Grief & loss",desc:"Comfort through difficult days.",intro:"If you're carrying a loss, even ordinary moments can feel different. There is no right way or timetable for grief. We can take a quiet moment for encouragement; if grief feels unmanageable, a qualified professional can help.",a:"Explore gentle support",b:"Remember a connection",replyA:"If it feels right, reach out to a trusted person and ask for company or practical help. It's okay to decline activities that feel overwhelming.",replyB:"People sometimes find comfort in a memory, a ritual they choose or sharing a story with someone they trust. There is no requirement to do any of these.",end:"Grief can take many forms. If you feel unable to cope, or distress persists, a qualified grief or mental health professional can help."},
+{id:"illness",icon:"✚",title:"Illness & caregiving",desc:"Encouragement alongside medical care.",intro:"If you're facing illness or caring for someone you love, the uncertainty can be exhausting. You deserve compassion and appropriate medical support. We can reflect on finding comfort and practical help; a qualified doctor should address symptoms and treatment.",a:"Prepare for human support",b:"Find encouragement",replyA:"Consider asking a trusted person to accompany you or help you arrange a medical appointment. Keep medical questions for your qualified healthcare team.",replyB:"You deserve care and kindness. If faith or community matters to you, you can choose to draw on that support alongside medical care.",end:"For serious or worsening symptoms, seek medical care promptly. If there is immediate danger, contact emergency services. Encouragement never replaces treatment."},
+{id:"distress",icon:"☁",title:"Feeling low or overwhelmed",desc:"Encouragement and routes to professional help.",intro:"When you're feeling low or overwhelmed, it can be hard to know where to begin. You deserve a listening ear and care from people who can support you. A licensed mental health professional can help with ongoing or serious distress. If you feel unsafe or might hurt yourself, seek immediate human support.",a:"Connect with someone",b:"Explore a small step",replyA:"It can help to tell a trusted person that you are having a difficult time and would like support. A real professional can listen and offer care appropriate to you.",replyB:"You do not have to solve everything today. If possible, consider one manageable everyday action or ask someone to help you arrange professional care.",end:"Please seek qualified mental health support for persistent or serious distress. If you might hurt yourself or someone else, contact local emergency or crisis services now."}
+];
+topics.push({id:"singleparent",icon:"⌂",title:"Single Mothers & Parents",desc:"Child support resources, skills and independence.",intro:"If you're raising children on your own, you may be carrying responsibilities that others don't always see. You deserve respect, practical support and time for your own goals. You do not have to carry everything alone.",a:"Explore child-support and childcare resources",b:"Think about learning a skill",replyA:"Child support rules depend on where you live and your individual circumstances. A local child-support agency or family-law professional can explain the official process. If contacting someone would feel unsafe, ask a qualified support service first. You can also explore childcare and family assistance resources in the Parent Support area.",replyB:"Start with your strengths and a skill that fits your schedule and interests: digital tools, trade apprenticeships, creative work, administration or services. Compare local demand, recognized qualifications, childcare, transport and total cost before committing. There is no guaranteed income.",end:"Your future belongs to you. Choose one practical next step without putting pressure on yourself. Legal or benefits questions belong to a qualified professional or official agency."});
+topics.push({id:"financial",icon:"$",
+ title:"Financial crisis & money worries",desc:"Debt, job loss, bills and finding support.",
+ intro:"If you're worried about money after losing work, falling behind on bills or facing an unexpected expense, you may feel overwhelmed. Your financial situation does not define your worth. If someone controls your money, prevents you from accessing essentials, or threatens you about finances, this may be financial coercion or economic abuse; you deserve safe, free support. We can explore general encouragement and trustworthy help, not personalized financial, tax, lending or legal advice.",
+ a:"I am struggling with essential expenses",b:"I am worried about debt or losing income",
+ replyA:"If you are without food, safe housing, utilities or necessary care, seek local human assistance promptly. Official benefit and community support services can help you understand available options. You do not need to provide financial or identity details to this guide.",
+ replyB:"A general starting point is to gather information about upcoming bills and income privately, then ask a qualified credit or debt adviser or your financial institution about appropriate options. Be cautious of offers that promise instant money, guaranteed returns or debt relief for an upfront fee. A qualified adviser can help you decide what is appropriate; this guide does not recommend a loan, investment or repayment decision.",
+ end:"Financial hardship is not a personal failure. You can seek help without shame. Explore official resources or a qualified adviser in your region; no assistance, funding or financial result is guaranteed."});
+const scripture={
+ christian:{text:"God is our refuge and strength, a very present help in trouble.",ref:"Psalm 46:1 · King James Version",url:"https://www.biblegateway.com/passage/?search=Psalm%2046%3A1&version=KJV"},
+ muslim:{text:"Surely with hardship comes ease.",ref:"Qur’an 94:6 · short English rendering",url:"https://quran.com/ash-sharh/6"},
+ jewish:{text:"The LORD is nigh unto them that are of a broken heart",ref:"Psalms 34:19 · JPS 1917 (excerpt)",url:"https://www.sefaria.org/Psalms.34.19?lang=bi&with=Translations"},
+ hindu:{text:"To work alone you have the right, and not to the fruits.",ref:"Bhagavad Gita 2:47 · English translation excerpt",url:"https://heritage.iitk.ac.in/SBG/2.47"},
+ buddhist:{text:"hatred ceases by love, this is an old rule.",ref:"Dhammapada 5 · Max Müller translation (excerpt)",url:"https://www.gutenberg.org/files/2017/2017-h/2017-h.htm"}
+};
+const christianTopics={
+ marriage:{text:"let every man be swift to hear, slow to speak, slow to wrath",ref:"James 1:19 · KJV (excerpt)",url:"https://www.biblegateway.com/passage/?search=James%201%3A19&version=KJV"},
+ family:{text:"let every man be swift to hear, slow to speak, slow to wrath",ref:"James 1:19 · KJV (excerpt)",url:"https://www.biblegateway.com/passage/?search=James%201%3A19&version=KJV"},
+ loss:{text:"Blessed are they that mourn: for they shall be comforted.",ref:"Matthew 5:4 · KJV",url:"https://www.biblegateway.com/passage/?search=Matthew%205%3A4&version=KJV"},
+ change:{text:"Fear thou not; for I am with thee",ref:"Isaiah 41:10 · KJV (excerpt)",url:"https://www.biblegateway.com/passage/?search=Isaiah%2041%3A10&version=KJV"}
+};
+const prayers={
+ marriage:"Lord, give us patience to listen, wisdom to speak kindly, and courage to set safe boundaries. Help each person find understanding and the support they need, through Jesus Christ our Lord. Amen.",
+ family:"Lord, grant us compassion across generations, the wisdom to respect one another, and the courage to seek help when we need it, through Jesus Christ our Lord. Amen.",
+ loss:"Lord, comfort those who grieve. Give them strength for today and people who can walk beside them, through Jesus Christ our Lord. Amen.",
+ illness:"Lord, bring comfort and courage during illness. Give wisdom to the healthcare professionals and strength to those giving care. Help us seek the support we need, through Jesus Christ our Lord. Amen.",
+ distress:"Lord, bring comfort during difficult moments, give us courage to reach out for help, and guide us toward caring people and qualified support, through Jesus Christ our Lord. Amen.",
+ financial:"Lord, grant us strength in uncertainty, peace when worries feel overwhelming, and wisdom and courage to seek trustworthy practical help, through Jesus Christ our Lord. Amen."
+};
+const lenses={family:"If family or community expectations matter to you, consider which voices you want involved while protecting your own safety and autonomy.",privacy:"If personal independence and privacy matter to you, choose what you want to share and what you wish to keep private.",faith:"Make room for your chosen traditions without assuming they determine what you must do.",mixed:"You can draw on more than one cultural tradition without having to choose between them."};
+let chosen=topics[0],step=0,guide="Maya",approved=false,stream=null,cameraEpoch=0,speaking=false,goal="",action="",paused=false;
+const encouragement={
+ marriage:"A difficult conversation is not the whole story of a relationship. Respect, safety and your own choices matter. You can take one step without trying to change everything.",
+ family:"You can care about your loved ones and still make room for your own needs. Mutual respect takes practice.",
+ work:"One challenging day does not erase what you have learned or contributed. It is reasonable to ask for help while you consider what comes next.",
+ change:"You do not need to have every answer today. A small act of connection or care can be a beginning.",
+ confidence:"Your worth isn't determined by how productive you are or what went wrong today. Treat yourself with the patience you would show someone you care about.",
+ loss:"You do not have to hide your grief or meet anyone else's timeline. It is okay to seek company, comfort and qualified support.",
+ illness:"You deserve compassion, practical help and appropriate medical care. Asking a doctor or trusted person for support is a meaningful step, not a failure.",
+ distress:"Difficult feelings do not diminish your worth. You deserve human support and professional care if distress is serious or ongoing. You do not have to handle it alone."
+};
+encouragement.singleparent="Being a single parent does not define everything you can become. Your effort, care and ambitions matter. Seeking help is a strength.";
+encouragement.financial="Financial pressure can be exhausting, but it does not take away your dignity. You deserve support without judgment. You do not have to resolve every problem today.";
+const nextSteps={financial:[["Find help with essential needs","Explore official food, housing, utility and benefits resources for your location."],["Prepare for a qualified adviser","Privately note upcoming bills and questions; ask a qualified adviser about your options without sharing account details here."],["Look for work or skills support","Use official employment or community services to learn about available help; no income is guaranteed."]],singleparent:[["Explore official child-support resources","Use Parent Support to find the relevant government agency or legal aid resources."],["Compare training programs","Choose one training option to research, taking cost, childcare and recognized credentials into account."],["Ask for practical support","Consider reaching out to a trusted person, childcare service or qualified family support worker."]],
+ marriage:[["Choose a safe time to talk","If it is safe, arrange a short conversation with room for both viewpoints."],["Ask a qualified counselor","Look for a qualified relationship professional who respects your choices."],["Reach out to someone I trust","Consider asking a trusted person to listen or help you seek support."]],
+ family:[["Listen to one viewpoint","If safe, invite a family member to share their concern without deciding for them."],["Protect a personal boundary","Reflect on what you do and do not wish to discuss."],["Seek qualified family support","Find a family professional when the concern is serious or persistent."]],
+ work:[["Gather information","Identify one question and a reliable person or resource to help answer it."],["Speak with a trusted mentor","Arrange a conversation about your options before making a major decision."],["Get qualified advice","For employment, legal or financial questions, consult a qualified specialist."]],
+ change:[["Connect with someone","Consider a call or message to a trusted person or community group."],["Choose one practical task","Pick one safe, manageable task for today."],["Ask for help","Ask a friend, community service or qualified professional for help with the next step."]],
+ confidence:[["Do one manageable thing","Choose one small everyday action without judging yourself for how much you achieve."],["Connect with someone","Choose a trusted person you can talk with."],["Seek additional support","Persistent or severe distress deserves support from a qualified mental health professional."]],
+ loss:[["Ask someone for company","Consider reaching out to a trusted person and asking them to spend time with you."],["Choose a meaningful ritual","If you want, remember a loved one in a way that feels right to you."],["Seek qualified grief support","Contact a licensed mental health or grief professional if you need more support."]],
+ illness:[["Arrange a medical appointment","Contact a qualified doctor or your existing care team. Seek urgent care if symptoms are serious or worsening."],["Ask for practical help","Ask a trusted person to help arrange transport, an appointment or everyday support."],["Find a local specialist","Seek an appropriate healthcare professional; this guide cannot determine what treatment you need."]],
+ distress:[["Talk to a trusted person","Reach out to a trusted person and let them know you would like support."],["Arrange professional support","Contact a licensed mental health professional or healthcare provider."],["Find crisis or urgent help","If you are in danger or might hurt yourself, seek immediate local emergency or crisis assistance."]]
+};
+const open=(d)=>{if(!d.open)d.showModal()};
+let studioAudio=null,speechEpoch=0,studioTimer=null;
+const studioNarration={"Maya": {"marriage": {"file": "audio/maya-marriage.mp3", "transcript": "When you and your partner see time together differently, it can feel lonely or frustrating. If you feel safe, we can start by making room for what each of you needs, without trying to solve everything at once. What would be helpful for you in this moment?"}, "family": {"file": "audio/maya-family.mp3", "transcript": "When you and your family see a big decision differently, balancing closeness with your own independence can be hard. Your needs matter too. If it feels safe, we can explore a way to respect both connection and your choices. What would be helpful for you in this moment?"}, "work": {"file": "audio/maya-work.mp3", "transcript": "If you're weighing whether to stay in a job or try something new, it is understandable to feel uncertain. We can slow down and think about what matters to you, without rushing a decision. What would be helpful for you in this moment?"}, "change": {"file": "audio/maya-change.mp3", "transcript": "When you are moving somewhere new or starting a different chapter, you may feel hopeful and uncertain at the same time. It is okay to make room for both feelings. What would be helpful for you in this moment?"}, "confidence": {"file": "audio/maya-confidence.mp3", "transcript": "When things don't go as you hoped, you might feel discouraged. One difficult day does not define your value. You deserve kindness while you find your footing. What would be helpful for you in this moment?"}, "loss": {"file": "audio/maya-loss.mp3", "transcript": "If you're carrying a loss, even ordinary moments can feel different. There is no right way or timetable for grief. We can take a quiet moment for encouragement; if grief feels unmanageable, a qualified professional can help. What would be helpful for you in this moment?"}, "illness": {"file": "audio/maya-illness.mp3", "transcript": "If you're facing illness or caring for someone you love, the uncertainty can be exhausting. You deserve compassion and appropriate medical support. We can reflect on finding comfort and practical help; a qualified doctor should address symptoms and treatment. What would be helpful for you in this moment?"}, "distress": {"file": "audio/maya-distress.mp3", "transcript": "When you're feeling low or overwhelmed, it can be hard to know where to begin. You deserve a listening ear and care from people who can support you. A licensed mental health professional can help with ongoing or serious distress. If you feel unsafe or might hurt yourself, seek immediate human support. What would be helpful for you in this moment?"}, "singleparent": {"file": "audio/maya-singleparent.mp3", "transcript": "If you're raising children on your own, you may be carrying responsibilities that others don't always see. You deserve respect, practical support and time for your own goals. You do not have to carry everything alone. What would be helpful for you in this moment?"}, "financial": {"file": "audio/maya-financial.mp3", "transcript": "If you're worried about money after losing work, falling behind on bills or facing an unexpected expense, you may feel overwhelmed. Your financial situation does not define your worth. If someone controls your money, prevents you from accessing essentials, or threatens you about finances, this may be financial coercion or economic abuse; you deserve safe, free support. We can explore general encouragement and trustworthy help, not personalized financial, tax, lending or legal advice. What would be helpful for you in this moment?"}}, "Daniel": {"marriage": {"file": "audio/daniel-marriage.mp3", "transcript": "When you and your partner see time together differently, it can feel lonely or frustrating. If you feel safe, we can start by making room for what each of you needs, without trying to solve everything at once. What would be helpful for you in this moment?"}, "family": {"file": "audio/daniel-family.mp3", "transcript": "When you and your family see a big decision differently, balancing closeness with your own independence can be hard. Your needs matter too. If it feels safe, we can explore a way to respect both connection and your choices. What would be helpful for you in this moment?"}, "work": {"file": "audio/daniel-work.mp3", "transcript": "If you're weighing whether to stay in a job or try something new, it is understandable to feel uncertain. We can slow down and think about what matters to you, without rushing a decision. What would be helpful for you in this moment?"}, "change": {"file": "audio/daniel-change.mp3", "transcript": "When you are moving somewhere new or starting a different chapter, you may feel hopeful and uncertain at the same time. It is okay to make room for both feelings. What would be helpful for you in this moment?"}, "confidence": {"file": "audio/daniel-confidence.mp3", "transcript": "When things don't go as you hoped, you might feel discouraged. One difficult day does not define your value. You deserve kindness while you find your footing. What would be helpful for you in this moment?"}, "loss": {"file": "audio/daniel-loss.mp3", "transcript": "If you're carrying a loss, even ordinary moments can feel different. There is no right way or timetable for grief. We can take a quiet moment for encouragement; if grief feels unmanageable, a qualified professional can help. What would be helpful for you in this moment?"}, "illness": {"file": "audio/daniel-illness.mp3", "transcript": "If you're facing illness or caring for someone you love, the uncertainty can be exhausting. You deserve compassion and appropriate medical support. We can reflect on finding comfort and practical help; a qualified doctor should address symptoms and treatment. What would be helpful for you in this moment?"}, "distress": {"file": "audio/daniel-distress.mp3", "transcript": "When you're feeling low or overwhelmed, it can be hard to know where to begin. You deserve a listening ear and care from people who can support you. A licensed mental health professional can help with ongoing or serious distress. If you feel unsafe or might hurt yourself, seek immediate human support. What would be helpful for you in this moment?"}, "singleparent": {"file": "audio/daniel-singleparent.mp3", "transcript": "If you're raising children on your own, you may be carrying responsibilities that others don't always see. You deserve respect, practical support and time for your own goals. You do not have to carry everything alone. What would be helpful for you in this moment?"}, "financial": {"file": "audio/daniel-financial.mp3", "transcript": "If you're worried about money after losing work, falling behind on bills or facing an unexpected expense, you may feel overwhelmed. Your financial situation does not define your worth. If someone controls your money, prevents you from accessing essentials, or threatens you about finances, this may be financial coercion or economic abuse; you deserve safe, free support. We can explore general encouragement and trustworthy help, not personalized financial, tax, lending or legal advice. What would be helpful for you in this moment?"}}};
+const stopSpeech=()=>{
+ speechEpoch++;clearTimeout(studioTimer);studioTimer=null;
+ if(studioAudio){const a=studioAudio;studioAudio=null;a.onended=a.onerror=a.onplaying=a.onpause=null;a.pause();a.removeAttribute("src");a.load();a.remove()}
+ if("speechSynthesis" in window)speechSynthesis.cancel();if(typeof stopPrayer==="function")stopPrayer();speaking=false;$("video").classList.remove("speaking");$("state").textContent="Ready to practice";$("listen").textContent="Hear example"
+};
+function stopCamera(){cameraEpoch++; if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$("self");v.srcObject=null;v.hidden=true;$("camera").textContent="Test camera (local)"}
+function endSession(){stopSpeech();stopCamera();paused=false;$("pause-session").disabled=false;$("listen").disabled=false;$("camera").disabled=false;$("paused").hidden=true;$("conversation-content").hidden=false;$("takeaway").hidden=true;goal="";action="";if($("session").open)$("session").close()}
+function showHelp(region){stopSpeech();stopCamera();$("us-resource").hidden=typeof region==="string"?region!=="US":$("country").value!=="United States";open($("human"))}
+window.KoralifeHelp=showHelp;
+$("session-knowledge").onclick=()=>{stopSpeech();stopCamera();window.KoralifeKnowledge?.openFor(chosen.id,$("country").value)};
+$("pause-help").onclick=showHelp;$("help").onclick=showHelp;$("human-session").onclick=showHelp;$("welcome-help").onclick=showHelp;$("close-human").onclick=()=> $("human").close();
+$("privacy").onclick=()=>open($("privacy-dialog"));$("close-privacy").onclick=()=> $("privacy-dialog").close();
+$("welcome").addEventListener("cancel",e=>e.preventDefault());
+$("welcome-check").onchange=()=>{$("welcome-continue").disabled=!$("welcome-check").checked};
+$("welcome-continue").onclick=()=>{if(!$("welcome-check").checked)return;approved=true;$("welcome").close()};
+function setup(t){if(!approved){document.querySelectorAll(".maya-live-link").forEach(link=>link.addEventListener("click",()=>stopSpeech()));
+open($("welcome"));return}chosen=t||topics[0];$("adult").checked=false;$("faith-consent").checked=false;updateConsent();open($("setup"))}
+window.KoralifeGuided={open:(id)=>{const topic=topics.find(t=>t.id===id);if(topic)setup(topic)}};$("culture").onclick=()=>setup(chosen);$("topics").replaceChildren(...topics.map(t=>{let b=document.createElement("button");b.className="topic";b.dataset.topic=t.id;let i=document.createElement("span");i.className="ico";i.textContent=t.icon;let title=document.createElement("b");title.textContent=t.title;let d=document.createElement("span");d.textContent=t.desc;b.append(i,title,d);b.onclick=()=>setup(t);return b}));
+function updateConsent(){const wants=$("faith").value!=="none"&&$("faith").value!=="other";$("faith-consent-row").hidden=!wants;$("continue").disabled=!$("adult").checked||(wants&&!$("faith-consent").checked)}
+$("adult").onchange=updateConsent;$("faith").onchange=()=>{$("faith-consent").checked=false;updateConsent()};$("faith-consent").onchange=updateConsent;
+function renderGuide(){const art=document.createElement("img");art.src=guide==="Daniel"?"daniel.svg":"maya.svg";art.alt=guide+", a fictional illustrated AI guide";$("room-art").replaceChildren(art);$("guide-name").textContent=guide}
+
+// Deep studio prayer audio: start
+const prayerAudioFiles={marriage:"audio/prayers/marriage.mp3",family:"audio/prayers/family.mp3",loss:"audio/prayers/loss.mp3",illness:"audio/prayers/illness.mp3",distress:"audio/prayers/distress.mp3",financial:"audio/prayers/financial.mp3"};
+let prayerAudio=null,prayerButton=null;
+function stopPrayer(){
+ if(prayerAudio){const a=prayerAudio;prayerAudio=null;a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}
+ if(prayerButton){prayerButton.textContent="Hear prayer";prayerButton=null}
+}
+function playPrayer(button){
+ if(prayerAudio){stopPrayer();return}
+ stopSpeech();
+ const file=prayerAudioFiles[chosen.id]||"audio/prayers/default.mp3";
+ const a=new Audio();prayerAudio=a;prayerButton=button;
+ a.id="prayer-audio";a.preload="auto";a.setAttribute("aria-label","Prayer read in a deep studio voice");
+ a.onended=()=>{if(prayerAudio===a)stopPrayer()};
+ a.onerror=()=>{if(prayerAudio===a){stopPrayer();button.textContent="Prayer audio unavailable. You can read the prayer above."}};
+ button.textContent="Stop prayer";
+ a.src=file;
+ const p=a.play();if(p&&typeof p.catch==="function")p.catch(()=>{if(prayerAudio===a){stopPrayer();button.textContent="Prayer audio unavailable. You can read the prayer above."}});
+}
+// Deep studio prayer audio: end
+function reflection(){const f=$("faith").value, data=(f==="christian"&&christianTopics[chosen.id])||scripture[f],box=$("reflection");box.replaceChildren();box.hidden=!data;if(!data)return;const label=document.createElement("b");label.textContent="OPTIONAL FAITH REFLECTION";const q=document.createElement("p");q.textContent="“"+data.text+"”";const a=document.createElement("a");a.href=data.url;a.rel="noopener";a.target="_blank";a.textContent=data.ref;const sm=document.createElement("small");sm.textContent="For reflection and comfort only. No promise of healing or outcome.";box.append(label,q,a,sm);if(f==="christian"){const b=document.createElement("button");b.className="secondary prayer";b.textContent="Pray with me (optional)";const prayer=document.createElement("div");prayer.hidden=true;const message=document.createElement("p");message.textContent=prayers[chosen.id]||"Lord, grant us peace, wisdom for the decisions before us, strength for today, and courage to seek help when we need it, through Jesus Christ our Lord. Amen.";const hear=document.createElement("button");hear.className="secondary";hear.textContent="Hear prayer";hear.id="hear-prayer";hear.onclick=()=>playPrayer(hear);prayer.append(message,hear);b.onclick=()=>{prayer.hidden=!prayer.hidden;b.textContent=prayer.hidden?"Pray with me (optional)":"Close prayer";if(prayer.hidden){stopSpeech();stopPrayer()}};box.append(b,prayer)}}
+function setTurn(text,buttons){stopSpeech();$("turn").textContent=text;$("turn-label").textContent=guide.toUpperCase()+" · EXAMPLE";$("progress").textContent=(step+1)+" of 4";$("takeaway").hidden=true;const ctx=[...document.querySelectorAll("input[name=lens]:checked")].map(x=>lenses[x.value]);const lang=$("language").value;const country=$("country").value;$("context").dataset.liveLanguageContext=lang!=="English"?liveLanguageContext(lang):"";$("context").textContent=[country?"Selected country: "+country+". We do not infer beliefs from nationality.":"",lang!=="English"?liveLanguageContext(lang):"",...ctx].filter(Boolean).join(" ")||"Your experience and choices matter. The guide should ask, not assume.";reflection();$("choices").replaceChildren(...(chosen.id==="singleparent"?[...buttons,["Open Parent Support resources",()=>window.KoralifeCommunity?.openParent()]]:chosen.id==="financial"?[...buttons,["Find financial hardship resources",()=>{const country=$("country").value;endSession();window.KoralifeKnowledge?.openFor("financial",country)}],["I may be experiencing financial coercion or economic abuse",()=>{const country=$("country").value;endSession();window.KoralifeKnowledge?.openForEconomicAbuse(country)}]]:chosen.id==="marriage"||chosen.id==="family"?[...buttons,["I feel unsafe or controlled",()=>{const topic=chosen.id,country=$("country").value;endSession();window.KoralifeKnowledge?.openFor(topic,country)}]]:buttons).map(([label,fn])=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;return b}));}
+function begin(){if(!approved||$("continue").disabled)return;guide=document.querySelector("input[name=guide]:checked").value;step=0;goal="";action="";paused=false;$("pause-session").disabled=false;$("listen").disabled=false;$("camera").disabled=false;$("paused").hidden=true;$("conversation-content").hidden=false;$("session-mode").textContent="Guided practice";$("setup").close();$("room-title").textContent=chosen.title;renderGuide();open($("session"));setTurn(chosen.intro+" What would be helpful for you in this moment?",[["I need encouragement",()=>selectGoal("encouragement")],["I want to think through a practical next step",()=>selectGoal("practical")],["I would like to reflect on the situation",()=>selectGoal("reflection")],["I need a specialist or urgent support",showHelp]])}
+function selectGoal(g){goal=g;step=1;$("session-mode").textContent={encouragement:"Encouragement",practical:"Practical next steps",reflection:"Guided reflection"}[g];let lead=g==="encouragement"?encouragement[chosen.id]:g==="practical"?(guide==="Daniel"?"Let's start with one thing you can realistically do. No need to solve it all at once.":"We can take this slowly. One small, manageable step is enough to begin."):(guide==="Daniel"?"Let's look at what matters most to you before considering options.":"There's room for mixed feelings here. Let's take a moment to consider what matters to you.");setTurn(lead,[[chosen.a,()=>next(chosen.replyA)],[chosen.b,()=>next(chosen.replyB)],["I prefer to talk to a real person",showHelp]])}
+function next(reply){step=2;setTurn(reply+" If you feel ready, is there one small step that would help?",[...nextSteps[chosen.id].map(([label,detail])=>[label,()=>finish(label,detail)]),["No next step right now",()=>finish("Take a pause","It is okay to pause. If your concern is serious or goes beyond encouragement, seek qualified help.")],["Speak to a human instead",showHelp]])}
+function finish(label,detail){step=3;action=label;setTurn(chosen.end,[["Find a qualified professional",showHelp],["Start a different example",()=>{endSession();setup(chosen)}],["End this example",endSession]]);const t=$("takeaway");const h=document.createElement("h3");h.textContent="Your optional next step";const p=document.createElement("p");p.textContent=label+" — "+detail;const note=document.createElement("small");note.textContent="This is your choice, not a treatment or financial plan. Nothing is saved or shared.";t.replaceChildren(h,p,note);t.hidden=false;if(label==="Find crisis or urgent help")showHelp()}
+$("change-preferences").onclick=()=>{const old=chosen;endSession();setup(old)};
+$("pause-session").onclick=()=>{if(paused)return;paused=true;stopSpeech();stopCamera();$("paused").hidden=false;$("conversation-content").hidden=true;$("pause-session").disabled=true;$("listen").disabled=true;$("camera").disabled=true};
+$("resume-session").onclick=()=>{paused=false;$("pause-session").disabled=false;$("listen").disabled=false;$("camera").disabled=false;$("paused").hidden=true;$("conversation-content").hidden=false;$("pause-session").disabled=false;$("listen").disabled=false;$("camera").disabled=false};
+$("continue").onclick=begin;$("end").onclick=endSession;$("close-session").onclick=endSession;$("session").addEventListener("cancel",e=>{e.preventDefault();endSession()});$("session").addEventListener("close",()=>{stopSpeech();stopCamera()});document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCamera();stopSpeech()}});window.addEventListener("pagehide",()=>{stopCamera();stopSpeech()});
+function browserSpeak(text){
+ if(!("speechSynthesis" in window)){$("state").textContent="Voice playback unavailable. Read the example below.";return}
+ const voices=speechSynthesis.getVoices();const v=voices.find(x=>x.localService&&/^en(-|_|$)/i.test(x.lang));
+ if(!v){$("state").textContent="No on-device English voice available. Read the example.";return}
+ const epoch=speechEpoch,u=new SpeechSynthesisUtterance(text);u.voice=v;u.rate=.92;
+ u.onend=u.onerror=()=>{if(epoch===speechEpoch)stopSpeech()};
+ speaking=true;$("video").classList.add("speaking");$("state").textContent="Reading a scripted example";$("listen").textContent="Stop voice";speechSynthesis.speak(u)
+}
+function speak(text,useStudio=false){
+ if(speaking){stopSpeech();return}
+ if(paused)return;
+ const clip=useStudio&&step===0?studioNarration[guide]?.[chosen.id]:null;
+ if(!clip||clip.transcript!==text){browserSpeak(text);return}
+ const epoch=++speechEpoch;
+ let a=null,fellBack=false;
+ const fallback=()=>{
+  if(epoch!==speechEpoch||fellBack)return;
+  fellBack=true;clearTimeout(studioTimer);studioTimer=null;
+  if(a){a.onended=a.onerror=a.onplaying=a.onpause=null;a.pause();a.removeAttribute("src");a.load();a.remove();if(studioAudio===a)studioAudio=null}
+  speaking=false;$("video").classList.remove("speaking");$("listen").textContent="Hear example";
+  browserSpeak(text)
+ };
+ try{
+  a=new Audio();studioAudio=a;a.id="studio-narration";a.controls=true;a.preload="none";a.autoplay=false;
+  a.setAttribute("aria-label",guide+" narration. The full transcript is shown below.");
+  a.setAttribute("controlslist","nodownload");
+  a.onended=()=>{if(epoch===speechEpoch)stopSpeech()};
+  a.onerror=fallback;
+  a.onplaying=()=>{if(epoch!==speechEpoch)return;clearTimeout(studioTimer);studioTimer=null;$("video").classList.add("speaking");$("state").textContent=guide+" is reading a scripted example"};
+  a.onpause=()=>{if(epoch!==speechEpoch||a.ended)return;$("video").classList.remove("speaking");$("state").textContent="Narration paused"};
+  $("listen").parentElement.insertAdjacentElement("afterend",a);
+  speaking=true;$("state").textContent="Loading narration";$("listen").textContent="Stop voice";
+  studioTimer=setTimeout(fallback,10000);
+  a.src=clip.file;
+  const playing=a.play();if(playing&&typeof playing.catch==="function")playing.catch(fallback);
+ }catch{fallback()}
+}
+$("listen").onclick=()=>speak($("turn").textContent,true);
+$("camera").onclick=async()=>{if(stream){stopCamera();return}if(!navigator.mediaDevices?.getUserMedia){$("state").textContent="Camera preview unavailable in this browser.";return}const epoch=++cameraEpoch;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});if(epoch!==cameraEpoch||!$("session").open||document.hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$("self").srcObject=s;$("self").hidden=false;$("camera").textContent="Turn off camera"}catch{if(epoch===cameraEpoch)$("state").textContent="Camera unavailable or permission denied."}};
+open($("welcome"));
+
+// Live voice language wiring: start
+function liveLanguageContext(lang){
+ if(["Spanish","French","Portuguese","Arabic","Yoruba","Igbo"].includes(lang))return "This scripted example is in English. Live voice is available in "+lang+".";
+ if(lang==="Other")return "This scripted example is in English. Live voice for other languages is coming soon; the English preview is available now.";
+ return "This scripted example is in English. Live voice for "+lang+" is coming soon; the English preview is available now.";
+}
+(()=>{
+ const language=document.getElementById("language");
+ const sessionLanguage=document.getElementById("session-language");
+ if(!language)return;
+ const options={
+  English:{code:"en",Maya:["agent_5901maw11xmjf52882bf4r5hf6ge","Talk Live with Maya (English)"],Daniel:["agent_4901maw3wb00e5bty6rpx8ad54vb","Talk Live with Daniel (English)"]},
+  Spanish:{code:"es",Maya:["agent_5101maw4rwsbfnttxfz64jqxkf60","Habla en vivo con Maya (Español)"],Daniel:["agent_9201maw4sm2be5q9r06y2fes2yja","Habla en vivo con Daniel (Español)"]},
+  French:{code:"fr",Maya:["agent_2201maw4s7yhfx0amgd169byjfkx","Parler en direct avec Maya (Français)"],Daniel:["agent_1901maw4syqre10sbeq2x03sjrx1","Parler en direct avec Daniel (Français)"]},
+  Portuguese:{code:"pt",Maya:["agent_5601maw6rdhge3sryx9m06ba0bs9","Converse ao vivo com Maya (Português)"],Daniel:["agent_2401maw6s48gfk4r8gprdq8sxj23","Converse ao vivo com Daniel (Português)"]},
+  Arabic:{code:"ar",Maya:["agent_3501maw6rswse4jbddy1cm80n1hv","تحدث مباشرة مع مايا (العربية)"],Daniel:["agent_0801maw6sf5aez9s26ww70yd9abe","تحدث مباشرة مع دانيال (العربية)"]},
+  Yoruba:{code:"yo",Maya:["agent_0101maw70r1gfgwrqtxvpkhgw45q","Bá Maya sọ̀rọ̀ ní Yorùbá"],Daniel:["agent_4101maw70t5afsf8gfwaewg17b33","Bá Daniel sọ̀rọ̀ ní Yorùbá"]},
+  Igbo:{code:"ig",Maya:["agent_5301mawh2prtff6sxt49jzskj1n8","Soro Maya kwuo okwu ugbu a (Igbo)"],Daniel:["agent_0801mawh2qm5e5ysxbrwryq9jsnd","Soro Daniel kwuo okwu ugbu a (Igbo)"]}
+ };
+ function sync(){
+  const selected=language.value;
+  const supported=Object.prototype.hasOwnProperty.call(options,selected);
+  const config=supported?options[selected]:options.English;
+  if(sessionLanguage)sessionLanguage.value=selected;
+  document.querySelectorAll("[data-live-guide]").forEach(link=>{
+   const guide=link.getAttribute("data-live-guide");
+   const target=config[guide];
+   if(!target)return;
+   link.setAttribute("data-live-agent",target[0]);
+   link.removeAttribute("href");
+   link.textContent=target[1];
+   link.setAttribute("hreflang",config.code);
+   link.setAttribute("lang",config.code);
+   link.setAttribute("dir",config.code==="ar"?"rtl":"ltr");
+  });
+  document.querySelectorAll(".live-language-note").forEach(note=>{
+   note.textContent=supported?"":(selected==="Other"?"Live voice for other languages is coming soon — using English preview for now.":"Live voice for "+selected+" is coming soon — using English preview for now.");
+   note.hidden=supported;
+  });
+ }
+ language.addEventListener("change",sync);
+ if(sessionLanguage)sessionLanguage.addEventListener("change",()=>{
+  language.value=sessionLanguage.value;
+  sync();
+  const context=document.getElementById("context");
+  if(context&&context.dataset){
+   // Keep the existing context message consistent with the newly selected language.
+   const parts=context.textContent;
+   const previous=context.dataset.liveLanguageContext||"";
+   const next=language.value!=="English"?liveLanguageContext(language.value):"";
+   if(previous&&parts.includes(previous))context.textContent=parts.replace(previous,next).replace(/\s{2,}/g," ").trim();
+   else if(next)context.textContent=(parts+" "+next).trim();
+   context.dataset.liveLanguageContext=next;
+  }
+ });
+ document.addEventListener("DOMContentLoaded",sync);
+ window.addEventListener("pageshow",sync);
+ sync();
+})();
+// Live voice language wiring: end
+
+// Live voice in-page call: start
+(()=>{
+ const panel=document.getElementById("live-call");
+ if(!panel)return;
+ const OPT_KEY="koralife.rememberLastTalk",NOTE_KEY="koralife.lastTalk";
+ const LIMIT=300;
+ const el=id=>document.getElementById(id);
+ const status=el("live-call-status"),timer=el("live-call-timer"),caption=el("live-call-caption"),welcome=el("live-call-welcome");
+ const startBtn=el("live-call-start"),muteBtn=el("live-call-mute"),endBtn=el("live-call-end"),reconnectBtn=el("live-call-reconnect"),errorBox=el("live-call-error");
+ const consent=el("live-mic-consent");
+ const firstNameInput=el("live-first-name");
+ const toggle=el("live-memory-toggle"),saveBox=el("live-memory-save"),noteInput=el("live-memory-note"),keepBtn=el("live-memory-keep"),savedText=el("live-memory-saved"),clearBtn=el("live-memory-clear"),editBtn=el("live-memory-edit");
+ const UI={"en":{"talkHeading":"Talk live with Maya / Daniel","listenHeading":"Listen to a guided reflection","preview":"Hear a 5-second voice preview","previewStop":"Stop preview","previewMaya":"Hear a 5-second preview of Maya's voice","previewDaniel":"Hear a 5-second preview of Daniel's voice","eyebrow":"KORALIFE · LIVE VOICE","close":"Close live voice","ready":"Ready","connecting":"Connecting","listening":"Listening","speaking":"Speaking","ended":"Call ended","endedLimit":"Call ended · 5-minute limit","disconnected":"Call disconnected","timeLeft":"Time left in this call","consent":"I agree to use my microphone for this live call. My live audio is processed by ElevenLabs. Free urgent help is always available.","start":"Start call","mute":"Mute mic","unmute":"Unmute mic","end":"End call","reconnect":"Reconnect","urgent":"Free urgent help","report":"Report an AI response","consentNeeded":"Please tick the microphone consent box before starting the call.","loadError":"Live voice could not load. Please check your connection and try again.","micError":"Microphone access is needed for live voice. Please allow the microphone and try again.","callError":"The live call ran into a problem. You can reconnect.","connectError":"Live voice could not connect right now. Please try again in a moment.","disconnectedNote":"The call disconnected. Tap Reconnect to continue.","memoryToggle":"Remember me on this device — erase anytime in one tap","noteLabel":"Your saved one-line note","notePlaceholder":"For example: work stress and feeling tired","save":"Save note on this device","saveEdit":"Save changes","saved":"Saved on this device:","cleared":"Saved memory cleared.","needNote":"Write a short note first, then save it.","memoryInfo":"Off by default. Your note stays only on this device. It is shared with your guide on the next call only while this toggle is on, and you can view, edit, or erase it anytime in one tap.","welcome":"Welcome back. Your guide will remember:","callInfo":"Each live call lasts up to 5 minutes. Maya and Daniel are AI guides for adults 18+, not emergency services.","reportTitle":"Report an AI response","reportIntro":"Tell us if something Maya or Daniel said felt wrong, unsafe, or offensive. Nothing is sent from this page; you can also email us directly.","reportReason":"Reason","reasonChoose":"Choose a reason","reasonHarmful":"Harmful or unsafe response","reasonOffensive":"Offensive or disrespectful response","reasonWrong":"Incorrect or unhelpful response","reasonOther":"Something else","reportNote":"Optional note (please do not include personal details)","reportSend":"Submit report","reportThanks":"Thank you. Nothing was sent from this page. To send your report to our team, email support.","reportEmail":"Email support@koralimage.com","reportNeedReason":"Please choose a reason.","reportClose":"Close report","editLabel":"Edit saved note","clearLabel":"Clear saved memory","firstNameLabel":"Your first name (optional)","firstNamePlaceholder":"e.g., Kim"},"es":{"talkHeading":"Habla en vivo con Maya / Daniel","listenHeading":"Escucha una reflexión guiada","preview":"Escucha 5 segundos de vista previa de voz","previewStop":"Detener vista previa","previewMaya":"Escucha 5 segundos de la voz de Maya","previewDaniel":"Escucha 5 segundos de la voz de Daniel","eyebrow":"KORALIFE · VOZ EN VIVO","close":"Cerrar voz en vivo","ready":"Listo","connecting":"Conectando","listening":"Escuchando","speaking":"Hablando","ended":"Llamada terminada","endedLimit":"Llamada terminada · límite de 5 minutos","disconnected":"Llamada desconectada","timeLeft":"Tiempo restante de esta llamada","consent":"Acepto usar mi micrófono para esta llamada en vivo. ElevenLabs procesa mi audio en vivo. La ayuda urgente gratuita siempre está disponible.","start":"Iniciar llamada","mute":"Silenciar micrófono","unmute":"Activar micrófono","end":"Terminar llamada","reconnect":"Volver a conectar","urgent":"Ayuda urgente gratuita","report":"Informar sobre una respuesta de la IA","consentNeeded":"Marca la casilla de consentimiento del micrófono antes de iniciar la llamada.","loadError":"No se pudo cargar la voz en vivo. Revisa tu conexión e inténtalo de nuevo.","micError":"Se necesita acceso al micrófono para la voz en vivo. Permite el micrófono e inténtalo de nuevo.","callError":"La llamada en vivo tuvo un problema. Puedes volver a conectar.","connectError":"La voz en vivo no pudo conectarse ahora. Inténtalo de nuevo en un momento.","disconnectedNote":"La llamada se desconectó. Toca Volver a conectar para continuar.","memoryToggle":"Recuérdame en este dispositivo — bórralo cuando quieras con un toque","noteLabel":"Tu nota guardada de una línea","notePlaceholder":"Por ejemplo: estrés en el trabajo y cansancio","save":"Guardar nota en este dispositivo","saveEdit":"Guardar cambios","saved":"Guardado en este dispositivo:","cleared":"Memoria guardada borrada.","needNote":"Escribe primero una nota breve y luego guárdala.","memoryInfo":"Desactivado por defecto. Tu nota se queda solo en este dispositivo. Se comparte con tu guía en la próxima llamada solo mientras esta opción esté activada, y puedes verla, editarla o borrarla cuando quieras con un toque.","welcome":"Qué bueno tenerte de vuelta. Tu guía recordará:","callInfo":"Cada llamada en vivo dura hasta 5 minutos. Maya y Daniel son guías de IA para adultos de 18 años o más, no servicios de emergencia.","reportTitle":"Informar sobre una respuesta de la IA","reportIntro":"Cuéntanos si algo que dijo Maya o Daniel te pareció incorrecto, inseguro u ofensivo. Nada se envía desde esta página; también puedes escribirnos directamente.","reportReason":"Motivo","reasonChoose":"Elige un motivo","reasonHarmful":"Respuesta dañina o insegura","reasonOffensive":"Respuesta ofensiva o irrespetuosa","reasonWrong":"Respuesta incorrecta o poco útil","reasonOther":"Otra cosa","reportNote":"Nota opcional (no incluyas datos personales)","reportSend":"Enviar informe","reportThanks":"Gracias. No se envió nada desde esta página. Para enviar tu informe a nuestro equipo, escribe a soporte.","reportEmail":"Escribir a support@koralimage.com","reportNeedReason":"Elige un motivo.","reportClose":"Cerrar informe","editLabel":"Editar nota guardada","clearLabel":"Borrar memoria guardada","firstNameLabel":"Tu nombre (opcional)","firstNamePlaceholder":"p. ej., Kim"},"fr":{"talkHeading":"Parler en direct avec Maya / Daniel","listenHeading":"Écouter une réflexion guidée","preview":"Écouter un aperçu vocal de 5 secondes","previewStop":"Arrêter l'aperçu","previewMaya":"Écouter un aperçu de 5 secondes de la voix de Maya","previewDaniel":"Écouter un aperçu de 5 secondes de la voix de Daniel","eyebrow":"KORALIFE · VOIX EN DIRECT","close":"Fermer la voix en direct","ready":"Prêt","connecting":"Connexion","listening":"À l'écoute","speaking":"En train de parler","ended":"Appel terminé","endedLimit":"Appel terminé · limite de 5 minutes","disconnected":"Appel déconnecté","timeLeft":"Temps restant pour cet appel","consent":"J'accepte d'utiliser mon microphone pour cet appel en direct. Mon audio en direct est traité par ElevenLabs. Une aide urgente gratuite est toujours disponible.","start":"Démarrer l'appel","mute":"Couper le micro","unmute":"Réactiver le micro","end":"Terminer l'appel","reconnect":"Reconnecter","urgent":"Aide urgente gratuite","report":"Signaler une réponse de l'IA","consentNeeded":"Veuillez cocher la case de consentement du microphone avant de démarrer l'appel.","loadError":"La voix en direct n'a pas pu se charger. Vérifiez votre connexion et réessayez.","micError":"L'accès au microphone est nécessaire pour la voix en direct. Autorisez le microphone et réessayez.","callError":"L'appel en direct a rencontré un problème. Vous pouvez vous reconnecter.","connectError":"La voix en direct n'a pas pu se connecter pour le moment. Réessayez dans un instant.","disconnectedNote":"L'appel a été déconnecté. Touchez Reconnecter pour continuer.","memoryToggle":"Se souvenir de moi sur cet appareil — effacer à tout moment en un geste","noteLabel":"Votre note enregistrée en une ligne","notePlaceholder":"Par exemple : stress au travail et fatigue","save":"Enregistrer la note sur cet appareil","saveEdit":"Enregistrer les modifications","saved":"Enregistré sur cet appareil :","cleared":"Mémoire enregistrée effacée.","needNote":"Écrivez d'abord une courte note, puis enregistrez-la.","memoryInfo":"Désactivé par défaut. Votre note reste uniquement sur cet appareil. Elle n'est partagée avec votre guide lors du prochain appel que tant que cette option est activée, et vous pouvez la consulter, la modifier ou l'effacer à tout moment en un geste.","welcome":"Bon retour parmi nous. Votre guide se souviendra de :","callInfo":"Chaque appel en direct dure jusqu'à 5 minutes. Maya et Daniel sont des guides IA pour les adultes de 18 ans et plus, pas des services d'urgence.","reportTitle":"Signaler une réponse de l'IA","reportIntro":"Dites-nous si quelque chose que Maya ou Daniel a dit vous a semblé inapproprié, dangereux ou offensant. Rien n'est envoyé depuis cette page ; vous pouvez aussi nous écrire directement.","reportReason":"Motif","reasonChoose":"Choisissez un motif","reasonHarmful":"Réponse nuisible ou dangereuse","reasonOffensive":"Réponse offensante ou irrespectueuse","reasonWrong":"Réponse incorrecte ou peu utile","reasonOther":"Autre chose","reportNote":"Note facultative (n'incluez pas de données personnelles)","reportSend":"Envoyer le signalement","reportThanks":"Merci. Rien n'a été envoyé depuis cette page. Pour envoyer votre signalement à notre équipe, écrivez au support.","reportEmail":"Écrire à support@koralimage.com","reportNeedReason":"Veuillez choisir un motif.","reportClose":"Fermer le signalement","editLabel":"Modifier la note enregistrée","clearLabel":"Effacer la mémoire enregistrée","firstNameLabel":"Votre prénom (facultatif)","firstNamePlaceholder":"ex. Kim"},"pt":{"talkHeading":"Converse ao vivo com Maya / Daniel","listenHeading":"Ouça uma reflexão guiada","preview":"Ouça uma prévia de voz de 5 segundos","previewStop":"Parar prévia","previewMaya":"Ouça uma prévia de 5 segundos da voz de Maya","previewDaniel":"Ouça uma prévia de 5 segundos da voz de Daniel","eyebrow":"KORALIFE · VOZ AO VIVO","close":"Fechar voz ao vivo","ready":"Pronto","connecting":"Conectando","listening":"Ouvindo","speaking":"Falando","ended":"Chamada encerrada","endedLimit":"Chamada encerrada · limite de 5 minutos","disconnected":"Chamada desconectada","timeLeft":"Tempo restante desta chamada","consent":"Concordo em usar meu microfone nesta chamada ao vivo. Meu áudio ao vivo é processado pela ElevenLabs. A ajuda urgente gratuita está sempre disponível.","start":"Iniciar chamada","mute":"Silenciar microfone","unmute":"Ativar microfone","end":"Encerrar chamada","reconnect":"Reconectar","urgent":"Ajuda urgente gratuita","report":"Denunciar uma resposta da IA","consentNeeded":"Marque a caixa de consentimento do microfone antes de iniciar a chamada.","loadError":"Não foi possível carregar a voz ao vivo. Verifique sua conexão e tente novamente.","micError":"O acesso ao microfone é necessário para a voz ao vivo. Permita o microfone e tente novamente.","callError":"A chamada ao vivo teve um problema. Você pode reconectar.","connectError":"A voz ao vivo não conseguiu conectar agora. Tente novamente em instantes.","disconnectedNote":"A chamada foi desconectada. Toque em Reconectar para continuar.","memoryToggle":"Lembrar de mim neste aparelho — apague quando quiser com um toque","noteLabel":"Sua nota salva de uma linha","notePlaceholder":"Por exemplo: estresse no trabalho e cansaço","save":"Salvar nota neste aparelho","saveEdit":"Salvar alterações","saved":"Salvo neste aparelho:","cleared":"Memória salva apagada.","needNote":"Escreva primeiro uma nota curta e depois salve.","memoryInfo":"Desativado por padrão. Sua nota fica somente neste aparelho. Ela é compartilhada com seu guia na próxima chamada apenas enquanto esta opção estiver ativada, e você pode ver, editar ou apagar quando quiser com um toque.","welcome":"Que bom ter você de volta. Seu guia vai lembrar:","callInfo":"Cada chamada ao vivo dura até 5 minutos. Maya e Daniel são guias de IA para adultos com 18 anos ou mais, não serviços de emergência.","reportTitle":"Denunciar uma resposta da IA","reportIntro":"Conte se algo que Maya ou Daniel disse pareceu errado, inseguro ou ofensivo. Nada é enviado desta página; você também pode nos escrever diretamente.","reportReason":"Motivo","reasonChoose":"Escolha um motivo","reasonHarmful":"Resposta prejudicial ou insegura","reasonOffensive":"Resposta ofensiva ou desrespeitosa","reasonWrong":"Resposta incorreta ou pouco útil","reasonOther":"Outra coisa","reportNote":"Nota opcional (não inclua dados pessoais)","reportSend":"Enviar denúncia","reportThanks":"Obrigado. Nada foi enviado desta página. Para enviar sua denúncia à nossa equipe, escreva para o suporte.","reportEmail":"Escrever para support@koralimage.com","reportNeedReason":"Escolha um motivo.","reportClose":"Fechar denúncia","editLabel":"Editar nota salva","clearLabel":"Apagar memória salva","firstNameLabel":"Seu primeiro nome (opcional)","firstNamePlaceholder":"ex.: Kim"},"ar":{"talkHeading":"تحدث مباشرة مع مايا / دانيال","listenHeading":"استمع إلى تأمل موجّه","preview":"استمع إلى معاينة صوتية لمدة 5 ثوانٍ","previewStop":"إيقاف المعاينة","previewMaya":"استمع إلى معاينة لمدة 5 ثوانٍ لصوت مايا","previewDaniel":"استمع إلى معاينة لمدة 5 ثوانٍ لصوت دانيال","eyebrow":"KORALIFE · صوت مباشر","close":"إغلاق الصوت المباشر","ready":"جاهز","connecting":"جارٍ الاتصال","listening":"يستمع","speaking":"يتحدث","ended":"انتهت المكالمة","endedLimit":"انتهت المكالمة · حد 5 دقائق","disconnected":"انقطع الاتصال","timeLeft":"الوقت المتبقي في هذه المكالمة","consent":"أوافق على استخدام الميكروفون في هذه المكالمة المباشرة. تتم معالجة الصوت المباشر بواسطة ElevenLabs. المساعدة العاجلة المجانية متاحة دائمًا.","start":"بدء المكالمة","mute":"كتم الميكروفون","unmute":"إلغاء كتم الميكروفون","end":"إنهاء المكالمة","reconnect":"إعادة الاتصال","urgent":"مساعدة عاجلة مجانية","report":"الإبلاغ عن رد من الذكاء الاصطناعي","consentNeeded":"يرجى تحديد مربع الموافقة على الميكروفون قبل بدء المكالمة.","loadError":"تعذر تحميل الصوت المباشر. يرجى التحقق من الاتصال والمحاولة مرة أخرى.","micError":"يلزم السماح بالميكروفون للصوت المباشر. يرجى السماح بالميكروفون والمحاولة مرة أخرى.","callError":"واجهت المكالمة المباشرة مشكلة. يمكنك إعادة الاتصال.","connectError":"تعذر الاتصال بالصوت المباشر الآن. يرجى المحاولة مرة أخرى بعد قليل.","disconnectedNote":"انقطع الاتصال. اضغط على إعادة الاتصال للمتابعة.","memoryToggle":"تذكرني على هذا الجهاز — امسح في أي وقت بلمسة واحدة","noteLabel":"ملاحظتك المحفوظة في سطر واحد","notePlaceholder":"مثلًا: ضغط العمل والشعور بالتعب","save":"حفظ الملاحظة على هذا الجهاز","saveEdit":"حفظ التغييرات","saved":"محفوظ على هذا الجهاز:","cleared":"تم مسح الذاكرة المحفوظة.","needNote":"اكتب ملاحظة قصيرة أولًا ثم احفظها.","memoryInfo":"متوقف افتراضيًا. تبقى ملاحظتك على هذا الجهاز فقط. تتم مشاركتها مع مرشدك في المكالمة التالية فقط ما دام هذا الخيار مفعّلًا، ويمكنك عرضها أو تعديلها أو مسحها في أي وقت بلمسة واحدة.","welcome":"أهلًا بعودتك. سيتذكر مرشدك:","callInfo":"تستمر كل مكالمة مباشرة حتى 5 دقائق. مايا ودانيال مرشدان بالذكاء الاصطناعي للبالغين 18 عامًا فأكثر، وليسا من خدمات الطوارئ.","reportTitle":"الإبلاغ عن رد من الذكاء الاصطناعي","reportIntro":"أخبرنا إذا بدا لك شيء قالته مايا أو دانيال خاطئًا أو غير آمن أو مسيئًا. لا يُرسل أي شيء من هذه الصفحة؛ ويمكنك أيضًا مراسلتنا مباشرة.","reportReason":"السبب","reasonChoose":"اختر سببًا","reasonHarmful":"رد ضار أو غير آمن","reasonOffensive":"رد مسيء أو غير محترم","reasonWrong":"رد غير صحيح أو غير مفيد","reasonOther":"شيء آخر","reportNote":"ملاحظة اختيارية (يرجى عدم تضمين بيانات شخصية)","reportSend":"إرسال البلاغ","reportThanks":"شكرًا لك. لم يتم إرسال أي شيء من هذه الصفحة. لإرسال بلاغك إلى فريقنا، راسل الدعم عبر البريد الإلكتروني.","reportEmail":"مراسلة support@koralimage.com","reportNeedReason":"يرجى اختيار سبب.","reportClose":"إغلاق البلاغ","editLabel":"تعديل الملاحظة المحفوظة","clearLabel":"مسح الذاكرة المحفوظة","firstNameLabel":"اسمك الأول (اختياري)","firstNamePlaceholder":"مثال: كيم"},"yo":{"talkHeading":"Bá Maya / Daniel sọ̀rọ̀ ní tààrà","listenHeading":"Gbọ́ ìṣàrò tí a darí","preview":"Gbọ́ ohùn fún ìṣẹ́jú-àáyá márùn-ún","previewStop":"Dá ìgbọ́hùn dúró","previewMaya":"Gbọ́ ohùn Maya fún ìṣẹ́jú-àáyá márùn-ún","previewDaniel":"Gbọ́ ohùn Daniel fún ìṣẹ́jú-àáyá márùn-ún","eyebrow":"KORALIFE · OHÙN TÀÀRÀ","close":"Pa ohùn tààrà","ready":"Ó ti ṣetán","connecting":"Ń so pọ̀","listening":"Ń gbọ́","speaking":"Ń sọ̀rọ̀","ended":"Ìpè ti parí","endedLimit":"Ìpè ti parí · ìyè ìṣẹ́jú márùn-ún","disconnected":"Ìpè ti já","timeLeft":"Àkókò tó kù nínú ìpè yìí","consent":"Mo gbà láti lo gbohùngbohùn mi fún ìpè tààrà yìí. ElevenLabs ni ó ń ṣiṣẹ́ lórí ohùn mi. Ìrànlọ́wọ́ pàjáwìrì ọ̀fẹ́ wà ní gbogbo ìgbà.","start":"Bẹ̀rẹ̀ ìpè","mute":"Pa gbohùngbohùn mọ́","unmute":"Ṣí gbohùngbohùn","end":"Parí ìpè","reconnect":"Tún so pọ̀","urgent":"Ìrànlọ́wọ́ pàjáwìrì ọ̀fẹ́","report":"Ròyìn ìdáhùn AI","consentNeeded":"Jọ̀wọ́ samisi àpótí ìgbàláàyè gbohùngbohùn kí o tó bẹ̀rẹ̀ ìpè.","loadError":"A kò lè gbé ohùn tààrà wọlé. Jọ̀wọ́ ṣàyẹ̀wò ìsopọ̀ rẹ kí o sì tún gbìyànjú.","micError":"A nílò gbohùngbohùn fún ohùn tààrà. Jọ̀wọ́ gba gbohùngbohùn láàyè kí o sì tún gbìyànjú.","callError":"Ìṣòro kan wáyé nínú ìpè tààrà. O lè tún so pọ̀.","connectError":"Ohùn tààrà kò lè so pọ̀ nísinsin yìí. Jọ̀wọ́ tún gbìyànjú ní ìṣẹ́jú díẹ̀.","disconnectedNote":"Ìpè ti já. Tẹ Tún so pọ̀ láti tẹ̀síwájú.","memoryToggle":"Rántí mi lórí ẹ̀rọ yìí — pa á rẹ́ nígbàkúgbà ní ìtẹ̀kan","noteLabel":"Àkọsílẹ̀ ìlà kan tí o fi pamọ́","notePlaceholder":"Bí àpẹẹrẹ: ìdààmú iṣẹ́ àti rírẹ̀","save":"Fi àkọsílẹ̀ pamọ́ sórí ẹ̀rọ yìí","saveEdit":"Fi àyípadà pamọ́","saved":"A fi pamọ́ sórí ẹ̀rọ yìí:","cleared":"A ti pa ìrántí tí a fi pamọ́ rẹ́.","needNote":"Kọ àkọsílẹ̀ kúkúrú ná, kí o sì fi pamọ́.","memoryInfo":"Ó wà ní pípa ní ìbẹ̀rẹ̀. Àkọsílẹ̀ rẹ ń dúró lórí ẹ̀rọ yìí nìkan. A ó pín in pẹ̀lú amọ̀nà rẹ ní ìpè tó ń bọ̀ nìkan tí àṣàyàn yìí bá wà ní ṣíṣí, o sì lè wo ó, ṣàtúnṣe rẹ̀, tàbí pa á rẹ́ nígbàkúgbà ní ìtẹ̀kan.","welcome":"Ẹ kú àbọ̀ padà. Amọ̀nà rẹ yóò rántí:","callInfo":"Ìpè tààrà kọ̀ọ̀kan ń pé tó ìṣẹ́jú márùn-ún. Maya àti Daniel jẹ́ amọ̀nà AI fún àgbàlagbà ọmọ ọdún 18 sókè, wọn kì í ṣe iṣẹ́ pàjáwìrì.","reportTitle":"Ròyìn ìdáhùn AI","reportIntro":"Sọ fún wa tí ohun tí Maya tàbí Daniel sọ bá dà bí ohun tí kò tọ́, tí kò ní ààbò, tàbí tí ó ṣàìbọ̀wọ̀. A kò fi ohunkóhun ránṣẹ́ láti ojúewé yìí; o sì tún lè kọ̀wé sí wa ní tààrà.","reportReason":"Ìdí","reasonChoose":"Yan ìdí kan","reasonHarmful":"Ìdáhùn tó lè ṣeni léṣe tàbí tí kò ní ààbò","reasonOffensive":"Ìdáhùn tí ó ṣàìbọ̀wọ̀","reasonWrong":"Ìdáhùn tí kò tọ́ tàbí tí kò ràn ní lọ́wọ́","reasonOther":"Ohun mìíràn","reportNote":"Àkọsílẹ̀ tí o bá fẹ́ (jọ̀wọ́ má ṣe fi àlàyé ara ẹni kún un)","reportSend":"Fi ìròyìn ránṣẹ́","reportThanks":"Ẹ ṣé. A kò fi ohunkóhun ránṣẹ́ láti ojúewé yìí. Láti fi ìròyìn rẹ ránṣẹ́ sí ẹgbẹ́ wa, kọ̀wé sí ẹgbẹ́ ìrànlọ́wọ́.","reportEmail":"Kọ̀wé sí support@koralimage.com","reportNeedReason":"Jọ̀wọ́ yan ìdí kan.","reportClose":"Pa ìròyìn","editLabel":"Ṣàtúnṣe àkọsílẹ̀ tí a fi pamọ́","clearLabel":"Pa ìrántí tí a fi pamọ́ rẹ́","firstNameLabel":"Orúkọ àbísọ rẹ (àṣàyàn)","firstNamePlaceholder":"bí àpẹẹrẹ: Kim"},"ig":{"talkHeading":"Soro Maya / Daniel kwuo okwu ugbu a","listenHeading":"Gee ntị na ntụgharị uche a na-eduzi","preview":"Nụrụ olu ruo sekọnd ise","previewStop":"Kwụsị nnwale olu","previewMaya":"Nụrụ olu Maya ruo sekọnd ise","previewDaniel":"Nụrụ olu Daniel ruo sekọnd ise","eyebrow":"KORALIFE · OKWU OLỤ NDỤ","close":"Mechie okwu olu ndụ","ready":"Adịla njikere","connecting":"Na-ejikọ","listening":"Na-ege ntị","speaking":"Na-ekwu okwu","ended":"Oku agwụla","endedLimit":"Oku agwụla · oke nkeji ise","disconnected":"Oku akwụsịla","timeLeft":"Oge fọdụrụ n'oku a","consent":"Ekwenyere m iji igwe okwu m maka oku ndụ a. ElevenLabs na-ahazi olu m. Enyemaka mberede n'efu dị mgbe niile.","start":"Malite oku","mute":"Mechie igwe okwu","unmute":"Mepee igwe okwu","end":"Kwụsị oku","reconnect":"Jikọọ ọzọ","urgent":"Enyemaka mberede n'efu","report":"Kọọ maka nzaghachi AI","consentNeeded":"Biko kaa igbe nkwenye igwe okwu tupu ị malite oku.","loadError":"Enweghị ike ibunye okwu olu ndụ. Biko lelee njikọ gị ma nwaa ọzọ.","micError":"A chọrọ igwe okwu maka okwu olu ndụ. Biko kwe ka e jiri igwe okwu, ma nwaa ọzọ.","callError":"Nsogbu mere n'oku ndụ a. Ị nwere ike ijikọ ọzọ.","connectError":"Okwu olu ndụ enweghị ike ijikọ ugbu a. Biko nwaa ọzọ n'oge na-adịghị anya.","disconnectedNote":"Oku akwụsịla. Pịa Jikọọ ọzọ ka ị gaa n'ihu.","memoryToggle":"Cheta m na ngwaọrụ a — hichapụ ya mgbe ọ bụla n'otu mpị","noteLabel":"Ahịrịokwu gị otu echekwara","notePlaceholder":"Dịka ọmụmaatụ: nchekasị ọrụ na ike ọgwụgwụ","save":"Chekwaa ndetu na ngwaọrụ a","saveEdit":"Chekwaa mgbanwe","saved":"Echekwara na ngwaọrụ a:","cleared":"Ehichapụla ihe nchekwa echekwara.","needNote":"Dee obere ndetu mbụ, wee chekwaa ya.","memoryInfo":"Ọ na-agbanyụ na mbụ. Ndetu gị na-anọ naanị na ngwaọrụ a. A na-ekerịta ya na onye nduzi gị n'oku ọzọ naanị mgbe nhọrọ a gbanyere, ị nwekwara ike ịhụ ya, idezi ya, ma ọ bụ hichapụ ya mgbe ọ bụla n'otu mpị.","welcome":"Nnọọ ọzọ. Onye nduzi gị ga-echeta:","callInfo":"Oku ndụ ọ bụla na-adị ruo nkeji ise. Maya na Daniel bụ ndị nduzi AI maka ndị okenye dị afọ 18 gbagoo, ha abụghị ọrụ mberede.","reportTitle":"Kọọ maka nzaghachi AI","reportIntro":"Gwa anyị ma ọ bụrụ na ihe Maya ma ọ bụ Daniel kwuru dị ka ihe na-ezighị ezi, na-enweghị nchekwa, ma ọ bụ nlelị. Ọ dịghị ihe e zipụrụ site na ibe a; ị nwekwara ike izitere anyị ozi ozugbo.","reportReason":"Ihe kpatara ya","reasonChoose":"Họrọ ihe kpatara ya","reasonHarmful":"Nzaghachi nwere ike imerụ mmadụ ahụ ma ọ bụ na-enweghị nchekwa","reasonOffensive":"Nzaghachi nlelị ma ọ bụ nkwanye ugwu na-adịghị","reasonWrong":"Nzaghachi na-ezighị ezi ma ọ bụ na-enyeghị aka","reasonOther":"Ihe ọzọ","reportNote":"Ndetu ị chọrọ (biko etinyela nkọwa onwe gị)","reportSend":"Zipu mkpesa","reportThanks":"Daalụ. Ọ dịghị ihe e zipụrụ site na ibe a. Iji zipu mkpesa gị nye ndị otu anyị, ziga ndị nkwado ozi.","reportEmail":"Ziga support@koralimage.com ozi","reportNeedReason":"Biko họrọ ihe kpatara ya.","reportClose":"Mechie mkpesa","editLabel":"Dezie ndetu echekwara","clearLabel":"Hichapụ ihe nchekwa echekwara","firstNameLabel":"Aha mbụ gị (nhọrọ)","firstNamePlaceholder":"dịka ọmụmaatụ: Kim"}};
+ let conversation=null,sdkPromise=null,current=null,muted=false,startedAt=0,tick=null,callEpoch=0,hadCall=false,lastTopic="";
+ let statusKey="ready",uiLang="en",canReconnect=false,callState="idle",editing=false,memoryCleared=false;
+ const t=k=>(UI[uiLang]&&UI[uiLang][k])||UI.en[k]||k;
+ const store={
+  get(k){try{return localStorage.getItem(k)}catch{return null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},
+  del(k){try{localStorage.removeItem(k)}catch{}}
+ };
+ const optedIn=()=>store.get(OPT_KEY)==="on";
+ function savedMemory(){
+  if(!optedIn())return null;
+  try{const m=JSON.parse(store.get(NOTE_KEY)||"null");return m&&typeof m==="object"?m:null}catch{return null}
+ }
+ function memoryLine(m){
+  if(!m)return "";
+  const parts=[];
+  if(m.topic)parts.push(m.topic);
+  if(m.note)parts.push(m.note);
+  return parts.join(" — ").slice(0,240);
+ }
+ function applyLanguage(lang){
+  uiLang=UI[lang]?lang:"en";
+  const rtl=uiLang==="ar";
+  panel.setAttribute("lang",uiLang);panel.setAttribute("dir",rtl?"rtl":"ltr");
+  const report=el("ai-report");
+  if(report){report.setAttribute("lang",uiLang);report.setAttribute("dir",rtl?"rtl":"ltr")}
+  const set=(id,key)=>{const n=el(id);if(n)n.textContent=t(key)};
+  set("live-call-eyebrow","eyebrow");
+  el("live-call-close").setAttribute("aria-label",t("close"));
+  timer.setAttribute("aria-label",t("timeLeft"));
+  set("live-mic-consent-text","consent");
+  set("live-call-start","start");
+  muteBtn.textContent=muted?t("unmute"):t("mute");
+  set("live-call-end","end");set("live-call-reconnect","reconnect");set("live-call-urgent","urgent");set("live-call-report","report");
+  set("live-memory-toggle-text","memoryToggle");set("live-first-name-label","firstNameLabel");if(firstNameInput)firstNameInput.placeholder=t("firstNamePlaceholder");set("live-memory-note-label","noteLabel");
+  noteInput.placeholder=t("notePlaceholder");
+  set("live-memory-info","memoryInfo");set("live-call-info","callInfo");
+  status.textContent=t(statusKey);
+  document.querySelectorAll("[data-live-heading]").forEach(n=>{n.textContent=t(n.getAttribute("data-live-heading"))});
+  document.querySelectorAll("[data-voice-preview]").forEach(b=>{
+   const g=b.getAttribute("data-voice-preview");
+   const playing=b.dataset.playing==="1";
+   b.textContent=playing?t("previewStop"):t("preview");
+   b.setAttribute("aria-label",playing?t("previewStop"):t(g==="Daniel"?"previewDaniel":"previewMaya"));
+   b.setAttribute("lang",uiLang);b.setAttribute("dir",rtl?"rtl":"ltr");
+  });
+  document.querySelectorAll("[data-report-open]").forEach(b=>{b.textContent=t("report")});
+  if(report){
+   set("ai-report-title","reportTitle");set("ai-report-intro","reportIntro");set("ai-report-reason-label","reportReason");
+   const sel=el("ai-report-reason");
+   const map={"":"reasonChoose",harmful:"reasonHarmful",offensive:"reasonOffensive",wrong:"reasonWrong",other:"reasonOther"};
+   [...sel.options].forEach(o=>{o.textContent=t(map[o.value])});
+   set("ai-report-note-label","reportNote");set("ai-report-send","reportSend");set("ai-report-email","reportEmail");set("ai-report-urgent","urgent");
+   el("ai-report-close").setAttribute("aria-label",t("reportClose"));
+  }
+  refreshMemory();
+ }
+
+ function cleanFirstName(value){
+  return String(value||"").replace(/<[^>]*>[\s\S]*?<\/[^>]*>/g,"").replace(/<[^>]*>/g,"").replace(/[\u0000-\u001f\u007f]/g,"").replace(/[^\p{L}\p{M} '’-]/gu,"").trim().replace(/\s+/g," ").slice(0,40);
+ }
+ function currentFirstName(){
+  return cleanFirstName(firstNameInput&&firstNameInput.value);
+ }
+ function persistFirstName(){
+  if(!optedIn()||!firstNameInput)return;
+  const name=cleanFirstName(firstNameInput.value);
+  const prev=savedMemory()||{};
+  if(!name&&!prev.note&&!prev.topic&&!prev.firstName)return;
+  const next={...prev,firstName:name,savedAt:new Date().toISOString()};
+  if(!name)delete next.firstName;
+  if(!next.firstName&&!next.note&&!next.topic)store.del(NOTE_KEY);
+  else store.set(NOTE_KEY,JSON.stringify(next));
+ }
+ function fillFirstName(){
+  if(!firstNameInput)return;
+  const m=savedMemory();
+  if(optedIn()&&m&&m.firstName&&!firstNameInput.value)firstNameInput.value=cleanFirstName(m.firstName);
+ }
+ function refreshMemory(){
+  const on=optedIn();
+  toggle.checked=on;
+  const m=savedMemory();
+  const line=memoryLine(m)||(m&&m.firstName?cleanFirstName(m.firstName):"");
+  fillFirstName();
+  clearBtn.hidden=!(on&&line);
+  editBtn.hidden=!(on&&line)||editing;
+  editBtn.textContent=t("editLabel");clearBtn.textContent=t("clearLabel");
+  savedText.hidden=!(on&&line);
+  if(on&&line)savedText.textContent=t("saved")+" "+line;
+  const showEditor=on&&!memoryCleared&&(!line||editing||(hadCall&&!conversation&&callState!=="live"));
+  saveBox.hidden=!showEditor;
+  keepBtn.textContent=line?t("saveEdit"):t("save");
+  if(showEditor&&line&&editing&&document.activeElement!==noteInput&&!noteInput.dataset.dirty)noteInput.value=m.note||"";
+  const showWelcome=on&&line&&!conversation;
+  welcome.hidden=!showWelcome;
+  if(showWelcome)welcome.textContent=t("welcome")+" "+line;
+ }
+ function loadSdk(){
+  if(window.ElevenLabsClient&&window.ElevenLabsClient.Conversation)return Promise.resolve(window.ElevenLabsClient);
+  if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{
+   const s=document.createElement("script");
+   s.src="elevenlabs-client.js";s.async=true;
+   s.onload=()=>window.ElevenLabsClient&&window.ElevenLabsClient.Conversation?resolve(window.ElevenLabsClient):reject(new Error("sdk"));
+   s.onerror=()=>{sdkPromise=null;reject(new Error("sdk"))};
+   document.head.appendChild(s);
+  });
+  return sdkPromise;
+ }
+ function fmt(sec){sec=Math.max(0,sec);return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}
+ function setStatus(key){statusKey=key;status.textContent=t(key);panel.dataset.state=key}
+ function showError(text){errorBox.textContent=text;errorBox.hidden=!text}
+ function stopTick(){if(tick){clearInterval(tick);tick=null}}
+ function selectedTopic(){
+  try{const s=document.getElementById("session"),u=document.getElementById("setup");if(((s&&s.open)||(u&&u.open))&&typeof chosen!=="undefined"&&chosen&&chosen.title)return String(chosen.title)}catch{}
+  return "";
+ }
+ function setControls(state){
+  callState=state;
+  const live=state==="live",connecting=state==="connecting";
+  startBtn.hidden=live||connecting||canReconnect;
+  startBtn.disabled=connecting||!consent.checked;
+  muteBtn.disabled=!live;
+  endBtn.disabled=!(live||connecting);
+  reconnectBtn.hidden=!canReconnect||live||connecting;
+  reconnectBtn.disabled=!consent.checked;
+ }
+ async function endCall(reason){
+  const c=conversation;conversation=null;callEpoch++;
+  stopTick();
+  if(c){try{await c.endSession()}catch{}}
+  muted=false;muteBtn.textContent=t("mute");muteBtn.setAttribute("aria-pressed","false");
+  if(reason==="disconnect"){canReconnect=true;setStatus("disconnected");showError(t("disconnectedNote"))}
+  else{
+   canReconnect=reason!=="close"&&hadCall;
+   if(reason==="limit")setStatus("endedLimit");
+   else if(hadCall)setStatus("ended");
+   else setStatus("ready");
+  }
+  setControls("idle");
+  if(hadCall&&optedIn()){
+   saveBox.hidden=false;
+   if(!noteInput.value&&lastTopic)noteInput.placeholder=t("notePlaceholder");
+  }
+  refreshMemory();
+ }
+ function openPanel(button){
+  stopPreview();
+  const guide=button.getAttribute("data-live-guide")==="Daniel"?"Daniel":"Maya";
+  const agentId=button.getAttribute("data-live-agent");
+  if(!agentId)return;
+  current={guide,agentId,lang:button.getAttribute("lang")||"en",label:button.textContent};
+  el("live-call-name").textContent=guide;
+  const art=el("live-call-art");art.src=guide==="Daniel"?"daniel.svg":"maya.svg";art.alt="";
+  applyLanguage(current.lang);
+  caption.textContent="";showError("");
+  if(!conversation){canReconnect=false;setStatus("ready");timer.textContent=fmt(LIMIT);setControls("idle")}
+  refreshMemory();
+  if(!panel.open)panel.showModal();
+  loadSdk().catch(()=>{});
+ }
+ async function startCall(){
+  if(!current||conversation)return;
+  if(!consent.checked){showError(t("consentNeeded"));return}
+  const epoch=++callEpoch;
+  canReconnect=false;
+  showError("");caption.textContent="";hadCall=false;
+  setStatus("connecting");setControls("connecting");timer.textContent=fmt(LIMIT);
+  let sdk;
+  try{sdk=await loadSdk()}catch{if(epoch===callEpoch){canReconnect=true;setStatus("disconnected");setControls("idle");showError(t("loadError"))}return}
+  if(epoch!==callEpoch)return;
+  try{await navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop()))}
+  catch{if(epoch===callEpoch){setStatus("ready");setControls("idle");showError(t("micError"))}return}
+  if(epoch!==callEpoch)return;
+  const mem=savedMemory();
+  const context=memoryLine(mem);
+  const firstName=currentFirstName();
+  persistFirstName();
+  lastTopic=selectedTopic();
+  try{
+   const c=await sdk.Conversation.startSession({
+    agentId:current.agentId,
+    dynamicVariables:{returning_context:context,user_first_name:firstName},
+    onConnect:()=>{if(epoch!==callEpoch)return;hadCall=true;startedAt=Date.now();setStatus("listening");setControls("live");stopTick();tick=setInterval(()=>{
+      const left=LIMIT-Math.floor((Date.now()-startedAt)/1000);
+      timer.textContent=fmt(left);
+      if(left<=0)endCall("limit");
+     },500)},
+    onModeChange:({mode})=>{if(epoch!==callEpoch||!conversation)return;setStatus(mode==="speaking"?"speaking":"listening")},
+    onStatusChange:({status:s})=>{if(epoch!==callEpoch)return;if(s==="connecting")setStatus("connecting")},
+    onMessage:(msg)=>{
+     if(epoch!==callEpoch)return;
+     const text=msg&&(msg.message||msg.text);
+     if(typeof text==="string"&&text.trim()&&(!msg.source||msg.source==="ai"))caption.textContent=current.guide+": "+text.trim();
+    },
+    onDisconnect:()=>{if(epoch!==callEpoch)return;conversation=null;endCall("disconnect")},
+    onError:()=>{if(epoch!==callEpoch)return;showError(t("callError"))}
+   });
+   if(epoch!==callEpoch){try{await c.endSession()}catch{}return}
+   conversation=c;
+  }catch(e){
+   if(epoch!==callEpoch)return;
+   conversation=null;canReconnect=true;setStatus("disconnected");setControls("idle");
+   showError(t("connectError"));
+  }
+ }
+ document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-live-guide]"):null;
+  if(!b)return;
+  e.preventDefault();
+  openPanel(b);
+ });
+ consent.onchange=()=>{setControls(callState);if(consent.checked&&errorBox.textContent===t("consentNeeded"))showError("")};
+ startBtn.onclick=startCall;
+ reconnectBtn.onclick=startCall;
+ muteBtn.onclick=()=>{if(!conversation)return;muted=!muted;try{conversation.setMicMuted(muted)}catch{}muteBtn.textContent=muted?t("unmute"):t("mute");muteBtn.setAttribute("aria-pressed",String(muted))};
+ endBtn.onclick=()=>endCall("user");
+ async function closePanel(){await endCall("close");if(panel.open)panel.close()}
+ el("live-call-close").onclick=closePanel;
+ panel.addEventListener("cancel",e=>{e.preventDefault();closePanel()});
+ async function openUrgent(){
+  const help=document.getElementById("help");
+  if(conversation||callState==="connecting")await endCall("user");
+  if(panel.open)panel.close();
+  const setup=document.getElementById("setup");
+  if(setup&&setup.open)setup.close();
+  if(help)help.click();
+ }
+ el("live-call-urgent").onclick=openUrgent;
+ toggle.onchange=()=>{
+  editing=false;noteInput.dataset.dirty="";memoryCleared=false;
+  if(toggle.checked)store.set(OPT_KEY,"on");
+  else{store.del(OPT_KEY);store.del(NOTE_KEY);noteInput.value="";saveBox.hidden=true}
+  refreshMemory();
+ };
+ noteInput.addEventListener("input",()=>{noteInput.dataset.dirty="1"});
+ if(firstNameInput)firstNameInput.addEventListener("change",()=>{if(optedIn())persistFirstName();});
+ editBtn.onclick=()=>{
+  const m=savedMemory();if(!m)return;
+  editing=true;noteInput.value=m.note||"";noteInput.dataset.dirty="";
+  refreshMemory();noteInput.focus();
+ };
+ keepBtn.onclick=()=>{
+  if(!optedIn())return;
+  const prev=savedMemory();
+  const note=noteInput.value.trim().slice(0,160);
+  const topic=editing&&prev?(prev.topic||""):(lastTopic||selectedTopic()||(prev&&prev.topic)||"");
+  if(!note&&!topic){savedText.hidden=false;savedText.textContent=t("needNote");return}
+  store.set(NOTE_KEY,JSON.stringify({topic,note,firstName:cleanFirstName(firstNameInput&&firstNameInput.value)||((prev&&prev.firstName)||""),guide:current?current.guide:"",language:current?current.lang:"",savedAt:new Date().toISOString()}));
+  noteInput.value="";noteInput.dataset.dirty="";editing=false;memoryCleared=false;
+  refreshMemory();
+ };
+ clearBtn.onclick=()=>{store.del(NOTE_KEY);if(firstNameInput)firstNameInput.value="";noteInput.value="";noteInput.dataset.dirty="";editing=false;memoryCleared=true;refreshMemory();savedText.hidden=false;savedText.textContent=t("cleared")};
+ window.addEventListener("pagehide",()=>{if(conversation){try{conversation.endSession()}catch{}}stopPreview()});
+
+ // 5-second local studio voice preview (no live call, no provider credits)
+ let previewAudio=null,previewTimer=null,previewBtn=null;
+ function stopPreview(){
+  if(previewTimer){clearTimeout(previewTimer);previewTimer=null}
+  if(previewAudio){const a=previewAudio;previewAudio=null;a.pause();a.removeAttribute("src");a.load()}
+  if(previewBtn){previewBtn.dataset.playing="";previewBtn=null}
+  document.querySelectorAll("[data-voice-preview]").forEach(b=>{b.dataset.playing=""});
+  applyPreviewLabels();
+ }
+ function applyPreviewLabels(){
+  document.querySelectorAll("[data-voice-preview]").forEach(b=>{
+   const g=b.getAttribute("data-voice-preview");
+   const playing=b.dataset.playing==="1";
+   b.textContent=playing?t("previewStop"):t("preview");
+   b.setAttribute("aria-label",playing?t("previewStop"):t(g==="Daniel"?"previewDaniel":"previewMaya"));
+  });
+ }
+ function playPreview(btn){
+  const wasThis=previewBtn===btn;
+  stopPreview();
+  if(wasThis)return;
+  const guide=btn.getAttribute("data-voice-preview")==="Daniel"?"daniel":"maya";
+  const topicsForPreview=["marriage","family","work","change","confidence","loss","illness","distress","singleparent","financial"];
+  let topic="marriage";
+  try{if(typeof chosen!=="undefined"&&chosen&&topicsForPreview.includes(chosen.id))topic=chosen.id}catch{}
+  const a=new Audio("audio/"+guide+"-"+topic+".mp3");
+  a.preload="auto";
+  previewAudio=a;previewBtn=btn;btn.dataset.playing="1";
+  applyPreviewLabels();
+  a.onended=()=>{if(previewAudio===a)stopPreview()};
+  a.onerror=()=>{if(previewAudio===a)stopPreview()};
+  const p=a.play();if(p&&p.catch)p.catch(()=>{if(previewAudio===a)stopPreview()});
+  previewTimer=setTimeout(()=>{if(previewAudio===a)stopPreview()},5000);
+ }
+ document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-voice-preview]"):null;
+  if(!b)return;
+  e.preventDefault();
+  playPreview(b);
+ });
+
+ // AI response report sheet (in-page only; nothing is sent to Koralife servers)
+ const report=el("ai-report");
+ function openReport(){
+  if(!report)return;
+  el("ai-report-status").hidden=true;
+  if(!report.open)report.showModal();
+ }
+ document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-report-open],#live-call-report"):null;
+  if(!b)return;
+  e.preventDefault();
+  openReport();
+ });
+ if(report){
+  el("ai-report-close").onclick=()=>report.close();
+  el("ai-report-form").addEventListener("submit",e=>{
+   e.preventDefault();
+   const st=el("ai-report-status");
+   if(!el("ai-report-reason").value){st.hidden=false;st.textContent=t("reportNeedReason");return}
+   st.hidden=false;st.textContent=t("reportThanks");
+   el("ai-report-note").value="";
+  });
+  el("ai-report-urgent").onclick=()=>{report.close();openUrgent()};
+ }
+ const languageSel=document.getElementById("language");
+ function langFromSelect(){
+  const map={English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig"};
+  return languageSel&&map[languageSel.value]?map[languageSel.value]:"en";
+ }
+ if(languageSel)languageSel.addEventListener("change",()=>{if(!panel.open)applyLanguage(langFromSelect())});
+ const sessionLang=document.getElementById("session-language");
+ if(sessionLang)sessionLang.addEventListener("change",()=>{if(!panel.open)applyLanguage(langFromSelect())});
+ applyLanguage(langFromSelect());
+ window.KoralifeLiveVoice={open:openPanel,strings:UI};
+})();
+// Live voice in-page call: end

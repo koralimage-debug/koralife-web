@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" role="img" aria-labelledby="daniel-title daniel-desc">
+  <title id="daniel-title">Daniel, illustrated AI guide</title>
+  <desc id="daniel-desc">An original, stylized editorial illustration of a fictional guide wearing a sage jacket with an abstract golden sun and muted navy mountains. Not a photograph of a person.</desc>
+  <defs>
+    <linearGradient id="daniel-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8eada4"/><stop offset="1" stop-color="#325b5b"/></linearGradient>
+    <linearGradient id="daniel-skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b98563"/><stop offset=".6" stop-color="#996247"/><stop offset="1" stop-color="#805042"/></linearGradient>
+    <linearGradient id="daniel-jacket" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#779d8d"/><stop offset="1" stop-color="#426a65"/></linearGradient>
+    <linearGradient id="daniel-hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#40504e"/><stop offset="1" stop-color="#192e36"/></linearGradient>
+    <pattern id="daniel-grain" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.2" r=".4" fill="#f4e1bb" opacity=".23"/><circle cx="5" cy="5.3" r=".35" fill="#16303a" opacity=".16"/></pattern>
+    <clipPath id="daniel-frame"><circle cx="180" cy="180" r="160"/></clipPath>
+    <clipPath id="daniel-cloth"><path d="M35 339Q53 275 91 254Q114 241 145 233L215 233Q246 241 271 254Q308 281 325 339V360H35Z"/></clipPath>
+  </defs>
+  <circle cx="180" cy="180" r="167" fill="none" stroke="#e8d6ad" stroke-width="1.1" opacity=".65"/>
+  <g clip-path="url(#daniel-frame)">
+    <rect width="360" height="360" fill="url(#daniel-bg)"/>
+    <circle cx="90" cy="89" r="43" fill="#e4c17b" opacity=".82"/>
+    <circle cx="90" cy="89" r="53" fill="none" stroke="#eed6a2" stroke-width="1.2" opacity=".55"/>
+    <path d="M-10 179Q45 124 104 146 T199 157 Q289 91 372 144V360H-10Z" fill="#638a7d"/>
+    <path d="M-10 235Q49 190 118 229Q224 279 372 205V360H-10Z" fill="#3c6a65" opacity=".9"/>
+    <path d="M-8 292Q41 246 123 276 T249 267Q303 237 370 257V360H-8Z" fill="#173c44" opacity=".9"/>
+    <path d="M52 279Q48 246 55 218M55 237Q33 220 23 223M54 252Q72 226 85 225M294 278Q301 251 293 219M299 254Q322 243 333 226M296 239Q279 221 270 222" fill="none" stroke="#d6c28b" stroke-width="1.6" opacity=".63" stroke-linecap="round"/>
+    <path d="M259 57q17-17 31 0m-20 45q11-10 23 0" fill="none" stroke="#f0e0bf" stroke-width="1.4" opacity=".65"/>
+    <g fill="#f0ddb1" opacity=".62"><circle cx="120" cy="42" r="1.2"/><circle cx="240" cy="83" r="1.3"/><circle cx="310" cy="127" r="1.2"/><circle cx="62" cy="132" r="1"/></g>
+    <rect width="360" height="360" fill="url(#daniel-grain)"/>
+    <!-- Editorial jacket and contrast collar. -->
+    <path d="M35 339Q53 275 91 254Q114 241 145 233L215 233Q246 241 271 254Q308 281 325 339V360H35Z" fill="url(#daniel-jacket)"/>
+    <g clip-path="url(#daniel-cloth)" stroke="#cbd4ad" fill="none" stroke-width="1" opacity=".27">
+      <path d="M47 263L91 360M65 250l46 110M86 242l47 118M108 240l46 120M132 236l45 124M156 236l43 124M181 234l43 126M207 234l43 126M232 242l43 118M255 247l45 113M281 260l38 100"/>
+      <path d="M53 308Q180 270 307 308M49 331Q180 293 311 331"/>
+    </g>
+    <path d="M145 202L143 235Q159 255 180 264Q201 255 217 235L215 201Z" fill="url(#daniel-skin)"/>
+    <path d="M145 211Q180 234 215 211L215 224Q179 244 144 224Z" fill="#663e35" opacity=".5"/>
+    <path d="M146 239Q179 270 214 239L226 360H134Z" fill="#e9d7ac"/>
+    <path d="M143 234L111 248L130 286L156 276L147 303L134 360H175Q157 271 143 234ZM217 234L249 248L230 286L204 276L213 303L226 360H185Q203 271 217 234Z" fill="#416861" stroke="#9bb8a5" stroke-width="1.25" stroke-linejoin="round"/>
+    <path d="M251 312H280" stroke="#c9d1ac" stroke-width="1.5" opacity=".65"/>
+    <!-- Ears, short textured hair, face. -->
+    <path d="M116 134Q99 125 101 147Q102 166 120 168ZM244 134Q260 125 259 147Q258 166 241 168Z" fill="#ad7758"/>
+    <path d="M118 98Q131 62 180 61Q229 62 242 98L243 146Q240 189 211 211Q196 223 180 223Q164 223 149 211Q119 189 117 147Z" fill="url(#daniel-skin)"/>
+    <path d="M121 123Q132 139 149 141L144 160Q151 201 171 215Q132 200 121 164Z" fill="#754a3c" opacity=".2"/>
+    <path d="M199 108Q227 119 237 143Q235 181 212 200Q224 170 218 146Z" fill="#d19a74" opacity=".21"/>
+    <path d="M113 119Q105 107 108 89Q97 79 111 65Q105 49 124 44Q131 32 146 40Q158 27 174 37Q193 28 205 39Q225 32 238 49Q254 51 253 68Q267 78 257 91L249 119L239 107L237 94Q224 88 212 72Q199 79 181 76Q164 82 148 75Q134 89 124 94L122 113Z" fill="url(#daniel-hair)"/>
+    <g stroke="#829086" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".65">
+      <path d="M121 63q8-14 14-8m8-8q11-2 14 7m6-9q9-8 15 2m9-3q8-8 13 4m10-2q9-5 15 4m6 4q10 2 9 11"/>
+      <path d="M116 80q4-10 12-12m8-5q10-8 17-2m9-5q12-3 19 1m10-3q12-2 18 3m9 4q13-1 18 10"/>
+      <path d="M110 93q3-6 8-9m127-4q7 5 8 13"/>
+    </g>
+    <!-- Beard in a quiet graphic shape with fine textured linework. -->
+    <path d="M120 164Q130 180 150 179Q159 170 171 175L181 180L191 175Q206 171 211 180Q231 179 243 163Q239 196 213 216Q195 231 180 231Q162 231 148 216Q122 196 120 164Z" fill="#253b3b"/>
+    <g stroke="#6b7770" stroke-width="1.15" stroke-linecap="round" fill="none" opacity=".5">
+      <path d="M130 180l6 15m2-12 7 17m3-15 6 18m3-10 5 16m3-5 3 16m9-10 1 12m9-12-1 12m9-18-3 16m10-24-5 18m14-25-7 19m13-22-5 14m13-18-5 14"/>
+    </g>
+    <path d="M165 184Q179 189 195 184Q189 200 180 200Q170 199 165 184Z" fill="#ad765c"/>
+    <path d="M169 186Q180 192 191 186" stroke="#f0c19b" stroke-width="1.25" fill="none" stroke-linecap="round"/>
+    <!-- Gentle, direct gaze and facial details. -->
+    <g stroke="#2a3436" fill="none" stroke-linecap="round" stroke-width="2.4">
+      <path d="M130 133Q144 123 159 130M201 130Q215 123 230 133"/>
+      <path d="M133 146Q145 138 157 146M203 146Q215 138 227 146"/>
+    </g>
+    <g fill="#203638"><ellipse cx="145" cy="146" rx="3.1" ry="4.3"/><ellipse cx="215" cy="146" rx="3.1" ry="4.3"/></g>
+    <g fill="#efd7bc"><circle cx="146" cy="144.6" r=".9"/><circle cx="216" cy="144.6" r=".9"/></g>
+    <path d="M180 145Q173 158 176 167L182 168L187 164" stroke="#70493a" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M130 169q9 4 17 0m67 0q9 4 17 0" fill="none" stroke="#bd825f" stroke-width="1.15" stroke-linecap="round" opacity=".39"/>
+    <path d="M108 139q5 4 6 14m138-14q-5 4-6 14" fill="none" stroke="#80513e" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <circle cx="180" cy="180" r="160" fill="none" stroke="#e8d7ad" stroke-width="2"/>
+</svg>
