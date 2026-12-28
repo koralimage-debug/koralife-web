@@ -75,7 +75,7 @@ const stopSpeech=()=>{
 };
 function stopCamera(){cameraEpoch++; if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$("self");v.srcObject=null;v.hidden=true;$("camera").textContent="Turn on camera (local)"}
 function endSession(){stopSpeech();stopCamera();paused=false;$("pause-session").disabled=false;$("listen").disabled=false;$("camera").disabled=false;$("paused").hidden=true;$("conversation-content").hidden=false;$("takeaway").hidden=true;goal="";action="";if($("session").open)$("session").close()}
-function showHelp(region){stopSpeech();stopCamera();$("us-resource").hidden=typeof region==="string"?region!=="US":$("country").value!=="United States";open($("human"))}
+function showHelp(region){stopSpeech();stopCamera();$("us-resource").hidden=false;open($("human"));$("human").scrollTop=0;}
 window.KoralifeStopLegacyAudio=()=>{stopSpeech();};
 window.KoralifeHelp=showHelp;
 $("session-knowledge").onclick=()=>{stopSpeech();stopCamera();window.KoralifeKnowledge?.openFor(chosen.id,$("country").value)};

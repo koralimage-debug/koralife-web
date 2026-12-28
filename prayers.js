@@ -42,7 +42,10 @@ function renderLibrary(){
  passage.textContent="\u201c"+data.scripture+"\u201d \u2014 "+data.ref;
  const prayer=document.createElement("p");
  prayer.textContent=data.prayer;
- box.append(title,passage);
+ const tradition=document.createElement("p");tradition.className="tiny prayer-tradition";
+ const selectedFaith=(lib.faiths||[]).find(f=>f.id===faith);
+ tradition.textContent=(selectedFaith?selectedFaith.title:faith)+" · Optional prayer";
+ box.append(tradition,title,passage);
  if(data.url){
   const a=document.createElement("a");a.href=data.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open this passage";box.append(a);
  }
@@ -57,11 +60,12 @@ function renderLibrary(){
  const music=document.createElement("button");music.type="button";music.className="secondary prayer-music-toggle";
  const paint=()=>{const on=window.KoralifeSoftMusic?window.KoralifeSoftMusic.enabled(faith):faith!=="muslim"; music.textContent=on?"Soft music: On":"Soft music: Off"; music.setAttribute("aria-pressed",String(on));};
  paint();
+ if(faith==="muslim"){music.disabled=true;music.textContent="Voice only";}
  music.dataset.faith=faith;music.dataset.onLabel="Soft music: On";music.dataset.offLabel="Soft music: Off";
  music.onclick=()=>{window.KoralifeVoice.toggleMusic(faith);paint();};
  row.append(music);
  box.append(row);
- if(faith==="muslim"){const note=document.createElement("p");note.className="tiny muted prayer-music-note";note.textContent="Pure voice is the default for Islamic prayers. You can turn soft music on anytime.";box.append(note);}
+ if(faith==="muslim"){const note=document.createElement("p");note.className="tiny muted prayer-music-note";note.textContent="Islamic prayers are always voice-only, without background music.";box.append(note);}
  const live=document.createElement("div");live.className="pray-live-row";
  ["Maya","Daniel"].forEach(guide=>{
   const src=[...document.querySelectorAll("[data-live-guide]")].find(el=>el.getAttribute("data-live-guide")===guide&&!el.hasAttribute("data-pray-live"));

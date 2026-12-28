@@ -240,7 +240,7 @@ function buildPrayer(opts){
 function musicDefault(faith){ return faith !== "muslim"; }
 
 const UI = {
-  en:{title:"Daily Prayer Companion",optional:"Optional — stay with you in prayer through hard times, for all faiths.",morning:"Morning",night:"Night",day:"Day",listen:"Listen / Read aloud",stop:"Stop",musicOn:"Soft music: On",musicOff:"Soft music: Off",islamNote:"Pure voice is the default for Islamic prayers. You can turn soft music on anytime.",feel:"Are you feeling better?",peaceful:"Yes, more peaceful",lighter:"A little lighter",heavy:"Still heavy — talk with Maya or Leo",peaceReply:"I’m glad there is a little more peace. You can return to this prayer whenever you need it.",lightReply:"A little lighter is still a real step. Be gentle with yourself.",heavyReply:"It is all right if it still feels heavy. Maya or Leo can stay with you in prayer.",pray:"Click to pray",month:"This month’s rotation",special:"Special Day prayer",browse:"Browse any day"},
+  en:{title:"Daily Prayer Companion",optional:"Optional — stay with you in prayer through hard times, for all faiths.",morning:"Morning",night:"Night",day:"Day",listen:"Listen / Read aloud",stop:"Stop",musicOn:"Soft music: On",musicOff:"Soft music: Off",islamNote:"Islamic prayers are always voice-only, without background music.",feel:"Are you feeling better?",peaceful:"Yes, more peaceful",lighter:"A little lighter",heavy:"Still heavy — talk with Maya or Leo",peaceReply:"I’m glad there is a little more peace. You can return to this prayer whenever you need it.",lightReply:"A little lighter is still a real step. Be gentle with yourself.",heavyReply:"It is all right if it still feels heavy. Maya or Leo can stay with you in prayer.",pray:"Click to pray",month:"This month’s rotation",special:"Special Day prayer",browse:"Browse any day"},
   es:{title:"Compañero diario de oración",optional:"Opcional: para acompañarte en oración en los tiempos difíciles, para todas las fes.",morning:"Mañana",night:"Noche",day:"Día",listen:"Escuchar / Leer en voz alta",stop:"Detener",musicOn:"Música suave: activada",musicOff:"Música suave: desactivada",islamNote:"La voz sola es lo habitual en las oraciones islámicas. Puedes activar la música suave cuando quieras.",feel:"¿Te sientes mejor?",peaceful:"Sí, más en paz",lighter:"Un poco más ligero",heavy:"Todavía pesado — hablar con Maya o Leo",peaceReply:"Me alegra que haya un poco más de paz. Puedes volver a esta oración cuando la necesites.",lightReply:"Un poco más ligero también es un paso real. Sé tierno contigo.",heavyReply:"Está bien si todavía se siente pesado. Maya o Leo pueden acompañarte en oración.",pray:"Pulsa para orar",month:"La rotación de este mes",special:"Oración de día especial",browse:"Ver cualquier día"},
   fr:{title:"Compagnon de prière quotidien",optional:"Facultatif — pour rester avec vous en prière dans les temps difficiles, pour toutes les fois.",morning:"Matin",night:"Soir",day:"Jour",listen:"Écouter / Lire à voix haute",stop:"Arrêter",musicOn:"Musique douce : activée",musicOff:"Musique douce : désactivée",islamNote:"La voix seule est le choix habituel pour les prières islamiques. Vous pouvez activer la musique douce quand vous voulez.",feel:"Vous sentez-vous mieux ?",peaceful:"Oui, plus paisible",lighter:"Un peu plus léger",heavy:"Encore lourd — parler avec Maya ou Leo",peaceReply:"Je suis heureux qu’il y ait un peu plus de paix. Vous pouvez revenir à cette prière quand vous en avez besoin.",lightReply:"Un peu plus léger est déjà un vrai pas. Soyez doux avec vous-même.",heavyReply:"C’est bien si cela reste lourd. Maya ou Leo peuvent rester avec vous en prière.",pray:"Appuyez pour prier",month:"La rotation de ce mois",special:"Prière de jour spécial",browse:"Parcourir n’importe quel jour"},
   pt:{title:"Companheiro diário de oração",optional:"Opcional — para ficar consigo em oração nos tempos difíceis, para todas as fés.",morning:"Manhã",night:"Noite",day:"Dia",listen:"Ouvir / Ler em voz alta",stop:"Parar",musicOn:"Música suave: ligada",musicOff:"Música suave: desligada",islamNote:"A voz pura é o padrão nas orações islâmicas. Pode ligar a música suave quando quiser.",feel:"Está a sentir-se melhor?",peaceful:"Sim, mais em paz",lighter:"Um pouco mais leve",heavy:"Ainda pesado — falar com Maya ou Leo",peaceReply:"Fico feliz que haja um pouco mais de paz. Pode voltar a esta oração quando precisar.",lightReply:"Um pouco mais leve já é um passo real. Seja gentil consigo.",heavyReply:"Está bem se ainda parecer pesado. Maya ou Leo podem ficar consigo em oração.",pray:"Toque para orar",month:"A rotação deste mês",special:"Oração de dia especial",browse:"Ver qualquer dia"},
@@ -263,6 +263,7 @@ let speaking = false;
 let state = {day:null, period:null, faith:null, lang:null, useSpecial:true, browsed:false};
 
 function musicEnabled(faith){
+  if (faith === "muslim" || faith === "islam") return false;
   if (musicPref === true || musicPref === false) return musicPref;
   return musicDefault(faith);
 }
@@ -290,6 +291,14 @@ function unlockMusic(){
 }
 function startMusic(){
   stopMusic();
+  if(window.KoralifeRadio){
+    const radio=window.KoralifeRadio.state();
+    if(radio.active&&radio.playing&&radio.track&&(radio.track.faith==="muslim"||radio.track.voiceOnly))return;
+  }
+  if(window.KoralifeVoice&&window.KoralifeVoice.active){
+    const voice=window.KoralifeVoice.active();
+    if(voice&&(voice.faith==="muslim"||voice.faith==="islam"))return;
+  }
   unlockMusic();
   if(!audioCtx)return;
   const now = audioCtx.currentTime;
@@ -387,6 +396,7 @@ function listenRow(container, lang, faith, prayer, listenId){
   music.dataset.faith=faith;music.dataset.onLabel=UI[lang].musicOn;music.dataset.offLabel=UI[lang].musicOff;
   const paint = () => { music.textContent = musicEnabled(faith) ? UI[lang].musicOn : UI[lang].musicOff; music.setAttribute("aria-pressed", String(musicEnabled(faith))); };
   paint();
+  if(faith==="muslim"){music.disabled=true;music.textContent="Voice only";}
   music.onclick = () => {window.KoralifeVoice.toggleMusic(faith);paint();};
   row.append(listen, music);
   container.append(row);

@@ -111,7 +111,7 @@ function topicalVoice(faith,theme){
 function musicStop(){if(window.KoralifeSoftMusic)window.KoralifeSoftMusic.stop();}
 function musicStart(s){
  if(!s||current!==s||!s.audio||s.audio.paused)return;
- if(s.opts.music!==false&&window.KoralifeSoftMusic&&window.KoralifeSoftMusic.enabled(s.data.faith||"other")){
+ if(s.data.faith!=="muslim"&&s.data.faith!=="islam"&&s.opts.music!==false&&window.KoralifeSoftMusic&&window.KoralifeSoftMusic.enabled(s.data.faith||"other")){
    if(!s.musicPlaying){window.KoralifeSoftMusic.start();s.musicPlaying=true;}
  }
 }
@@ -258,7 +258,7 @@ function toggle(data,voice,opts){
  play(data,voice,opts);
 }
 function toggleMusic(faith){
- const m=window.KoralifeSoftMusic;if(!m)return;
+ const m=window.KoralifeSoftMusic;if(!m||faith==="muslim"||faith==="islam")return;
  const on=m.enabled(faith);m.setPref(!on);
  if(on){musicStop();if(current)current.musicPlaying=false;}
  else if(current)musicStart(current);
@@ -287,7 +287,7 @@ document.addEventListener("play",e=>{
  if(current&&a&&a!==current.audio&&a.tagName==="AUDIO")stop();
 },true);
 window.KoralifeVoice={toggle,play,stop,lookup,dailyVoice,topicalVoice,toggleMusic,label,payload,
- active:()=>current?{button:current.opts.button,voice:current.voice,audio:current.audio}:null,
+ active:()=>current?{button:current.opts.button,voice:current.voice,audio:current.audio,faith:current.data.faith}:null,
  stopFor(button){if(current&&(!button||current.opts.button===button))stop();}};
 
 function mountHome(){
