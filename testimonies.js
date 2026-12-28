@@ -134,35 +134,85 @@
   section.querySelectorAll("[data-testimony-topic]").forEach(b=>b.addEventListener("click",()=>{
    topic.value=b.dataset.testimonyTopic;
    text.focus({preventScroll:true});
-   keepVisible();
+   beginEditing(text);
   }));
 
-  // Keep the focused field and the submit control above the on-screen keyboard.
+  // Position the form once for the initial focus and, if needed, once when the
+  // keyboard first opens. Safari owns all subsequent scrolling and panning.
   function keepVisible(){
    const active=document.activeElement;
    if(!active||!form.contains(active)||!active.matches("input,textarea,select"))return;
    const vv=window.visualViewport;
-   const top=(vv?vv.offsetTop:0)+(document.querySelector(".main-nav")?.getBoundingClientRect().height||0)+12;
-   const bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
-   const r=active.getBoundingClientRect(),s=submit.getBoundingClientRect();
-   if(s.bottom>bottom-12){
-     const desired=s.bottom-(bottom-12);
-     const allowed=Math.max(0,r.top-top);
-     window.scrollBy({top:Math.min(desired,allowed),behavior:"instant"});
+   if(vv&&vv.scale>1.05)return;
+   const offset=vv?vv.offsetTop:0;
+   const nav=document.querySelector(".main-nav");
+   const navRect=nav?nav.getBoundingClientRect():null;
+   const navBottom=navRect&&navRect.bottom>offset?Math.min(navRect.bottom,offset+navRect.height):offset;
+   const top=Math.max(offset,navBottom)+12;
+   const bottom=(vv?offset+vv.height:window.innerHeight)-12;
+   const r=active.getBoundingClientRect();
+   let delta=0;
+   if(active===text){
+    const actions=form.querySelector(".testimony-actions");
+    const end=actions?actions.getBoundingClientRect().bottom:submit.getBoundingClientRect().bottom;
+    if(end>bottom)delta=Math.min(end-bottom,Math.max(0,r.top-top));
    }
-   const after=active.getBoundingClientRect();
-   if(after.top<top)window.scrollBy({top:after.top-top,behavior:"instant"});
-   else if(after.bottom>bottom-12)window.scrollBy({top:Math.min(after.bottom-(bottom-12),after.top-top),behavior:"instant"});
+   if(r.top-delta<top)delta=r.top-top;
+   else if(r.bottom-delta>bottom)delta=Math.max(delta,Math.min(r.bottom-bottom,r.top-top));
+   if(Math.abs(delta)>=2)window.scrollBy({top:delta,behavior:"instant"});
   }
-  let focusTimer;
-  form.addEventListener("focusin",()=>{
+
+  let editingField=null,focusTimer=null;
+  let positioned=false,keyboardPositioned=false,interrupted=false,keyboardSeen=false;
+  function keyboardOpen(){
+   const vv=window.visualViewport;
+   return !!vv&&vv.scale<=1.05&&Math.max(window.innerHeight,document.documentElement.clientHeight)-vv.height>100;
+  }
+  function cancelPosition(){clearTimeout(focusTimer);focusTimer=null;}
+  function schedulePosition(){
+   if(!editingField||interrupted||focusTimer!==null)return;
+   if(positioned&&(keyboardPositioned||!keyboardOpen()))return;
+   focusTimer=setTimeout(()=>{
+    focusTimer=null;
+    if(!editingField||document.activeElement!==editingField||interrupted)return;
+    const open=keyboardOpen();
+    if(positioned&&(keyboardPositioned||!open))return;
+    positioned=true;
+    if(open)keyboardPositioned=true;
+    keepVisible();
+   },350);
+  }
+  function beginEditing(field){
+   if(!field||!form.contains(field)||!field.matches("input,textarea,select"))return;
+   if(editingField===field)return;
+   cancelPosition();
+   editingField=field;positioned=false;keyboardPositioned=false;interrupted=false;keyboardSeen=false;
    document.body.classList.add("testimony-editing");
-   clearTimeout(focusTimer);focusTimer=setTimeout(keepVisible,250);
-  });
+   schedulePosition();
+  }
+  form.addEventListener("focusin",e=>beginEditing(e.target));
   form.addEventListener("focusout",()=>setTimeout(()=>{
-   if(!form.contains(document.activeElement))document.body.classList.remove("testimony-editing");
+   const active=document.activeElement;
+   if(active&&form.contains(active)&&active.matches("input,textarea,select"))return;
+   cancelPosition();editingField=null;
+   document.body.classList.remove("testimony-editing");
   },0));
-  if(window.visualViewport)window.visualViewport.addEventListener("resize",keepVisible);
+  function stopAutomaticPosition(){
+   if(!editingField)return;
+   interrupted=true;cancelPosition();
+  }
+  form.addEventListener("input",stopAutomaticPosition);
+  window.addEventListener("wheel",stopAutomaticPosition,{passive:true});
+  window.addEventListener("touchmove",stopAutomaticPosition,{passive:true});
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",()=>{
+   if(!editingField||interrupted)return;
+   // Ignore panning, repeated resize events, pinch zoom, and keyboard dismissal.
+   if(!keyboardPositioned&&keyboardOpen()){
+    // Give the keyboard one settling period, even if it opens during the initial delay.
+    if(!keyboardSeen){keyboardSeen=true;cancelPosition();}
+    schedulePosition();
+   }
+  });
   document.addEventListener("koralife:language",render);
   render();
  }

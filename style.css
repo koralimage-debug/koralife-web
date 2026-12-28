@@ -185,7 +185,8 @@ button.secondary.prayer-listen-btn:hover{background:#14532d;color:#fff}
 .radio-card h3{font:normal clamp(1.7rem,5vw,2.5rem)/1.15 Georgia,serif;margin:7px 0;color:#fff}
 .radio-guide{margin:0 0 12px;color:#e0e9e3}
 .radio-progress{height:5px;background:rgba(255,255,255,.18);border-radius:8px;overflow:hidden;margin:24px 0 20px}
-.radio-progress span{display:block;height:100%;width:0;background:#e4bb76}
+.radio-progress span{display:block;height:100%;width:100%;background:#e4bb76;transform:scaleX(0);transform-origin:left center}
+[dir="rtl"] .radio-progress span{transform-origin:right center}
 .radio-controls{display:flex;gap:10px;flex-wrap:wrap}
 .radio-controls #radio-play{flex:2 1 0;min-width:0;padding-left:10px;padding-right:10px}
 .radio-controls #radio-next{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px}
@@ -206,7 +207,7 @@ button.secondary.prayer-listen-btn:hover{background:#14532d;color:#fff}
 #radio-mini .launch-green,#radio-mini .radio-secondary{min-height:44px;padding:7px 11px;font-size:.82rem;flex:none}
 .radio-mini-close{width:36px;min-width:36px;height:44px;border:0;background:transparent;color:#fff;font-size:1.5rem;padding:0}
 body.radio-mini-visible{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
-body.testimony-editing #radio-mini{display:none}
+body.testimony-editing #radio-mini,body.radio-editing #radio-mini{display:none}
 @media(max-width:680px){
  .launch-section{padding-top:22px}
  .testimony-prompts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -240,3 +241,12 @@ body.testimony-editing #radio-mini{display:none}
 .radio-featured-track[aria-current="true"]{border-color:#22534d;background:#edf5ef}
 .radio-featured-track:focus-visible{outline:3px solid #22534d;outline-offset:2px}
 #radio-music:disabled{opacity:.55;cursor:default}
+
+/* Keep mobile editing stable without changing the visual design. */
+html{scroll-behavior:auto;overscroll-behavior-y:contain}
+#radio-mini,.radio-progress,#testimony-count,#live-call-phase{font-variant-numeric:tabular-nums}
+#radio-mini .launch-green,#radio-mini .radio-secondary{white-space:nowrap}
+#testimony-form textarea{overscroll-behavior:contain}
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file]),textarea,select{scroll-margin-top:calc(120px + env(safe-area-inset-top,0px));scroll-margin-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#testimony-form input,#testimony-form select,#testimony-form textarea{scroll-margin-top:calc(120px + env(safe-area-inset-top,0px));scroll-margin-bottom:120px}
+dialog input,dialog textarea,dialog select{scroll-margin-top:12px;scroll-margin-bottom:12px}

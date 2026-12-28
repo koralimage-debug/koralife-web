@@ -119,37 +119,83 @@
      if(want&&!musicOn){m.start();musicOn=true;}
      else if(!want)stopMusic();
    }
+   let progressValue=0,progressDirty=true;
+   function setProgress(value){
+     progressValue=Math.max(0,Math.min(1,Number(value)||0));
+     progressDirty=true;
+     if(section.hidden||isEditing())return;
+     paintProgress();
+   }
+   function paintProgress(){
+     if(!progressDirty)return;
+     const el=$("radio-progress");
+     const value="scaleX("+progressValue.toFixed(4)+")";
+     if(el.style.transform!==value)el.style.transform=value;
+     progressDirty=false;
+   }
+   function isEditing(e=document.activeElement){
+     if(!e||e.nodeType!==1)return false;
+     if(e.isContentEditable||e.tagName==="TEXTAREA"||e.tagName==="SELECT")return true;
+     if(e.tagName!=="INPUT")return false;
+     return !["button","submit","reset","checkbox","radio","range","color","file","image","hidden"].includes(e.type);
+   }
+   function putText(el,value){
+     const text=String(value);
+     if(el.textContent!==text)el.textContent=text;
+   }
+   function putAttr(el,name,value){
+     if(el.getAttribute(name)!==value)el.setAttribute(name,value);
+   }
+   function putClass(el,name,on){
+     if(el.classList.contains(name)!==on)el.classList.toggle(name,on);
+   }
+   let metadataKey="";
+   let initialize=true;
    function render(){
      const t=current();if(!t)return;
-     $("radio-title").textContent=t.title;
-     $("radio-guide").textContent=isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice;
-     $("radio-badge").textContent=FAITHS[t.faith]+" · "+t.topic;
-     $("radio-state").textContent=playing?(bridge?tr("A gentle pause","Ɗan hutu"):tr("On air","Ana watsawa")):active?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare");
      const label=playing?tr("Pause","Dakata"):active?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
-     $("radio-play").textContent=label;
-     $("radio-play").setAttribute("aria-pressed",String(playing));
-     $("radio-mini-play").textContent=playing?tr("Pause","Dakata"):tr("Play","Kunna");
-     $("radio-mini-title").textContent=t.title;
-     $("radio-mini-guide").textContent=t.voice+" · "+FAITHS[t.faith];
+     putText($("radio-mini-play"),playing?tr("Pause","Dakata"):tr("Play","Kunna"));
+     putText($("radio-mini-title"),t.title);
+     putText($("radio-mini-guide"),t.voice+" · "+FAITHS[t.faith]);
+     const radioOpen=!section.hidden;
+     const hide=!active||radioOpen;
+     if(mini.hidden!==hide)mini.hidden=hide;
+     putClass(document.body,"radio-mini-visible",!mini.hidden);
+     putClass(section,"is-playing",playing);
+     updateMetadata(t);
+     if(!radioOpen&&!initialize){return;}
+     initialize=false;
+     paintProgress();
+     putText($("radio-title"),t.title);
+     putText($("radio-guide"),isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
+     putText($("radio-badge"),FAITHS[t.faith]+" · "+t.topic);
+     putText($("radio-state"),playing?(bridge?tr("A gentle pause","Ɗan hutu"):tr("On air","Ana watsawa")):active?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
+     putText($("radio-play"),label);
+     putAttr($("radio-play"),"aria-pressed",String(playing));
      const n=list[(index+1)%list.length];
-     $("radio-upnext").textContent=n?n.title+" — "+n.voice+" · "+FAITHS[n.faith]:"";
+     putText($("radio-upnext"),n?n.title+" — "+n.voice+" · "+FAITHS[n.faith]:"");
      const enabled=!isMusic(t)&&(music()?music().enabled(t.faith):t.faith!=="muslim");
      const mb=$("radio-music");
-     mb.disabled=isMusic(t);
-     mb.dataset.faith=t.faith;
-     mb.dataset.onLabel=tr("Soft music: On","Kiɗa mai laushi: A kunne");
-     mb.dataset.offLabel=tr("Soft music: Off","Kiɗa mai laushi: A kashe");
-     mb.textContent=enabled?mb.dataset.onLabel:mb.dataset.offLabel;
-     mb.setAttribute("aria-pressed",String(enabled));
-     const radioOpen=!section.hidden;
-     mini.hidden=!active||radioOpen;
-     document.body.classList.toggle("radio-mini-visible",!mini.hidden);
-     section.classList.toggle("is-playing",playing);
-     if("mediaSession" in navigator&&root.MediaMetadata){
-       try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:isMusic(t)?t.voice:t.voice+" · Koralife Radio",album:"24-Hour Koralife Radio"});}catch{}
-     }
+     if(mb.disabled!==isMusic(t))mb.disabled=isMusic(t);
+     putAttr(mb,"data-faith",t.faith);
+     putAttr(mb,"data-on-label",tr("Soft music: On","Kiɗa mai laushi: A kunne"));
+     putAttr(mb,"data-off-label",tr("Soft music: Off","Kiɗa mai laushi: A kashe"));
+     putText(mb,enabled?mb.dataset.onLabel:mb.dataset.offLabel);
+     putAttr(mb,"aria-pressed",String(enabled));
      for(const b of section.querySelectorAll("[data-radio-featured]")){
-       if(b.dataset.radioFeatured===t.id)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");
+       if(b.dataset.radioFeatured===t.id)putAttr(b,"aria-current","true");
+       else if(b.hasAttribute("aria-current"))b.removeAttribute("aria-current");
+     }
+   }
+   function updateMetadata(t){
+     if("mediaSession" in navigator&&root.MediaMetadata){
+       const artist=isMusic(t)?t.voice:t.voice+" · Koralife Radio";
+       const key=t.title+"\n"+artist;
+       if(key===metadataKey&&navigator.mediaSession.metadata)return;
+       try{
+         navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist,album:"24-Hour Koralife Radio"});
+         metadataKey=key;
+       }catch{}
      }
    }
    function clearBridge(){clearTimeout(timer);timer=null;}
@@ -166,7 +212,7 @@
      const t=current(),g=++generation;
      active=true;playing=true;loaded=true;
      $("radio-status").textContent="";
-     $("radio-progress").style.width="0%";
+     setProgress(0);
      audio.src=t.file;
      audio.setAttribute("data-voice",t.voice);
      if(offset>0){
@@ -222,7 +268,7 @@
      audio.pause();stopMusic();
      audio.removeAttribute("src");
      try{audio.load();}catch{}
-     $("radio-progress").style.width="0%";
+     setProgress(0);
      render();
    }
    function scheduleBridge(){
@@ -238,7 +284,7 @@
      else{
        generation++;index=(index+1)%list.length;bridge=false;clearBridge();
        audio.src=current().file;loaded=true;
-       $("radio-progress").style.width="0%";render();
+       setProgress(0);render();
      }
    }
    function toggle(){if(playing)pause();else play();}
@@ -253,7 +299,7 @@
    });
    audio.addEventListener("error",()=>{if(active&&loaded&&audio.getAttribute("src"))failed(generation,new Error("audio"));});
    audio.addEventListener("timeupdate",()=>{
-     if(audio.duration>0&&Number.isFinite(audio.duration))$("radio-progress").style.width=Math.min(100,audio.currentTime/audio.duration*100)+"%";
+     if(audio.duration>0&&Number.isFinite(audio.duration))setProgress(audio.currentTime/audio.duration);
    });
 
    $("radio-play").onclick=toggle;
@@ -301,7 +347,7 @@
      if(wasPlaying){startTrack(p.index);}
      else{
        index=p.index;audio.pause();loaded=false;
-       $("radio-progress").style.width="0%";render();
+       setProgress(0);render();
      }
    };
 
@@ -325,6 +371,15 @@
    const observer=new MutationObserver(render);
    observer.observe(section,{attributes:true,attributeFilter:["hidden"]});
    document.addEventListener("koralife:language",render);
+
+   function syncEditing(e){
+     const editing=isEditing(e);
+     putClass(document.body,"radio-editing",editing);
+     if(!editing&&!section.hidden&&progressDirty)paintProgress();
+   }
+   document.addEventListener("focusin",e=>syncEditing(e.target));
+   document.addEventListener("focusout",()=>setTimeout(()=>syncEditing(document.activeElement),0));
+
    setInterval(()=>{if(!active){const p=position(list);if(p.index!==index){index=p.index;render();}}},15000);
 
    if("mediaSession" in navigator){

@@ -390,9 +390,11 @@ function liveLanguageContext(lang){
  function showPhase(left){
   if(!phaseEl)return;
   const api=sessionApi();
-  phaseEl.hidden=false;
-  phaseEl.textContent=api?api.phaseLabel(uiLang,left):"";
-  phaseEl.dataset.phase=api?api.phaseForRemaining(left):"encouragement";
+  if(phaseEl.hidden)phaseEl.hidden=false;
+  const phaseText=api?api.phaseLabel(uiLang,left):"";
+  const phase=api?api.phaseForRemaining(left):"encouragement";
+  if(phaseEl.textContent!==phaseText)phaseEl.textContent=phaseText;
+  if(phaseEl.dataset.phase!==phase)phaseEl.dataset.phase=phase;
  }
  function hidePhase(){if(phaseEl)phaseEl.hidden=true}
  function showComplete(){
@@ -540,7 +542,8 @@ function liveLanguageContext(lang){
     overrides:greeting?{agent:{firstMessage:greeting}}:undefined,
     onConnect:()=>{if(epoch!==callEpoch)return;hadCall=true;store.set("koralife.liveSeen","1");startedAt=Date.now();setStatus("listening");setControls("live");showPhase(LIMIT);stopTick();tick=setInterval(()=>{
       const left=LIMIT-Math.floor((Date.now()-startedAt)/1000);
-      timer.textContent=fmt(left);
+      const remaining=fmt(left);
+      if(timer.textContent!==remaining)timer.textContent=remaining;
       showPhase(Math.max(0,left));
       if(left<=0)endCall("limit");
      },500)},
