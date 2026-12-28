@@ -481,7 +481,7 @@ function renderCompanion(){
   langLabel.textContent = "Language";
   const langSel = document.createElement("select");
   langSel.id = "companion-language";
-  [["en","English"],["es","Spanish"],["fr","French"],["pt","Portuguese"],["ar","Arabic"],["yo","Yoruba"],["ig","Igbo"],["ha","Hausa"]].forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; langSel.append(o); });
+  [["en","English"],["es","Spanish"],["fr","French"],["pt","Portuguese"],["ar","Arabic"],["yo","Yoruba"],["ig","Igbo"]].forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; langSel.append(o); });
   langSel.value = lang;
   langLabel.append(langSel);
   const dayLabel = document.createElement("label");

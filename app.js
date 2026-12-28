@@ -175,13 +175,13 @@ $("camera").onclick=async()=>{if(stream){stopCamera();return}if(!navigator.media
 open($("welcome"));
 
 // Direct language links (?lang=): start
-(()=>{const language=document.getElementById("language");if(!language)return;let raw="";try{raw=new URLSearchParams(location.search).get("lang")||""}catch{return}const key=raw.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!key)return;const aliases={en:"English",eng:"English",english:"English",yo:"Yoruba",yor:"Yoruba",yoruba:"Yoruba",ig:"Igbo",ibo:"Igbo",igbo:"Igbo",ha:"Hausa",hau:"Hausa",hausa:"Hausa","ha-ng":"Hausa",es:"Spanish",spa:"Spanish",spanish:"Spanish",espanol:"Spanish",fr:"French",fra:"French",french:"French",francais:"French",pt:"Portuguese",por:"Portuguese",portuguese:"Portuguese",portugues:"Portuguese",ar:"Arabic",ara:"Arabic",arabic:"Arabic"};const want=aliases[key];if(!want)return;if(![...language.options].some(o=>o.value===want))return;language.value=want;const sessionLanguage=document.getElementById("session-language");if(sessionLanguage)sessionLanguage.value=want;language.dataset.fromLink=want;document.documentElement.dataset.langLink=want})();
+(()=>{const language=document.getElementById("language");if(!language)return;let raw="";try{raw=new URLSearchParams(location.search).get("lang")||""}catch{return}const key=raw.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!key)return;const aliases={en:"English",eng:"English",english:"English",yo:"Yoruba",yor:"Yoruba",yoruba:"Yoruba",ig:"Igbo",ibo:"Igbo",igbo:"Igbo",ha:"English",hau:"English",hausa:"English","ha-ng":"English",es:"Spanish",spa:"Spanish",spanish:"Spanish",espanol:"Spanish",fr:"French",fra:"French",french:"French",francais:"French",pt:"Portuguese",por:"Portuguese",portuguese:"Portuguese",portugues:"Portuguese",ar:"Arabic",ara:"Arabic",arabic:"Arabic"};const want=aliases[key];if(!want)return;if(![...language.options].some(o=>o.value===want))return;language.value=want;const sessionLanguage=document.getElementById("session-language");if(sessionLanguage)sessionLanguage.value=want;language.dataset.fromLink=want;document.documentElement.dataset.langLink=want})();
 // Direct language links (?lang=): end
 // Live voice language wiring: start
 function liveLanguageContext(lang){
- if(["Spanish","French","Portuguese","Arabic","Yoruba","Igbo","Hausa"].includes(lang))return "The guided reflection is in English. Live voice is available in "+lang+".";
- if(lang==="Other")return "The guided reflection is in English. Live voice is available in English, Spanish, French, Portuguese, Arabic, Yoruba, Igbo and Hausa.";
- return "The guided reflection is in English. Live voice is available in English, Spanish, French, Portuguese, Arabic, Yoruba, Igbo and Hausa.";
+ if(["Spanish","French","Portuguese","Arabic","Yoruba","Igbo"].includes(lang))return "The guided reflection is in English. Live voice is available in "+lang+".";
+ if(lang==="Other")return "The guided reflection is in English. Live voice is available in English, Spanish, French, Portuguese, Arabic, Yoruba and Igbo.";
+ return "The guided reflection is in English. Live voice is available in English, Spanish, French, Portuguese, Arabic, Yoruba and Igbo.";
 }
 (()=>{
  const language=document.getElementById("language");
@@ -222,7 +222,7 @@ function liveLanguageContext(lang){
    link.setAttribute("dir",config.code==="ar"?"rtl":"ltr");
   });
   document.querySelectorAll(".live-language-note").forEach(note=>{
-   note.textContent=supported?"":"Live voice is available in English, Spanish, French, Portuguese, Arabic, Yoruba, Igbo and Hausa.";
+   note.textContent=supported?"":"Live voice is available in English, Spanish, French, Portuguese, Arabic, Yoruba and Igbo.";
    note.hidden=supported;
   });
  }
