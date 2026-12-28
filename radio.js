@@ -184,11 +184,18 @@
      }
    }
    const dramas=featured.filter(c=>c.kind==="drama");
-   const dramaOffset={morning:0,midday:1,evening:2,night:2}[part]||0;
-   if(dramas.length){
-     const offset=dramaOffset%dramas.length;
-     dramas.splice(0,dramas.length,...dramas.slice(offset),...dramas.slice(0,offset));
-   }
+   // Feature the drama written for this Atlanta daypart, then rotate through all seven.
+   const dramaOrder={
+     morning:["the-quiet-table","the-second-door","the-porch-light","the-unfinished-blueprint","the-wrong-turn-on-peachtree","the-last-train-out-of-midnight","the-2am-call"],
+     midday:["the-unfinished-blueprint","the-second-door","the-quiet-table","the-wrong-turn-on-peachtree","the-porch-light","the-last-train-out-of-midnight","the-2am-call"],
+     evening:["the-wrong-turn-on-peachtree","the-porch-light","the-second-door","the-last-train-out-of-midnight","the-quiet-table","the-unfinished-blueprint","the-2am-call"],
+     night:["the-2am-call","the-last-train-out-of-midnight","the-porch-light","the-wrong-turn-on-peachtree","the-quiet-table","the-second-door","the-unfinished-blueprint"]
+   }[part]||[];
+   const dramaRank=t=>{
+     const i=dramaOrder.indexOf(String(t.id||"").replace(/^radio-drama-/,""));
+     return i<0?dramaOrder.length:i;
+   };
+   dramas.sort((x,y)=>dramaRank(x)-dramaRank(y));
    const jingles=featured.filter(c=>c.kind==="jingle");
    const songs=featured.filter(c=>c.kind==="song");
    const sermons=featured.filter(c=>c.kind==="sermon").sort((x,y)=>Number(!!y.dedicatedDaypart)-Number(!!x.dedicatedDaypart));
@@ -228,7 +235,7 @@
      blocks.splice(at,0,[drama]);
    });
    let transitionJingles=jingles;
-   if(dramas.length&&["midday","evening","night"].includes(part)){
+   if(dramas.length&&["morning","midday","evening","night"].includes(part)){
      // A varied drive-time rotation: alternate music, encouragement, reflection and drama.
      const groups=new Map();
      for(const t of all){
@@ -295,7 +302,7 @@
      woven.push(...block);
      const last=block[block.length-1];
      // Some short reflections flow directly into the next program, leaving more airtime for content.
-     const direct=dramas.length&&["midday","evening","night"].includes(part)&&
+     const direct=dramas.length&&["morning","midday","evening","night"].includes(part)&&
        last&&["prayer","reflection"].includes(last.kind)&&next&&
        ["song","sermon"].includes(next[0].kind);
      if(transitionJingles.length&&!direct)woven.push(transitionJingles[j++%transitionJingles.length]);
