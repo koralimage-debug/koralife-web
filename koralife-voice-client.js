@@ -1,4 +1,4 @@
-var ElevenLabsClient = (function(exports) {
+var KoralifeVoiceClient = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 	//#region src/utils/BaseConnection.ts
 	var BaseConnection = class {
@@ -31436,7 +31436,7 @@ var ElevenLabsClient = (function(exports) {
 				const response = await fetch(url);
 				if (!response.ok) {
 					const message = await extractApiErrorMessage(response);
-					throw new Error(`ElevenLabs API returned ${response.status} ${message}`);
+					throw new Error(`Koralife Voice API returned ${response.status} ${message}`);
 				}
 				const data = await response.json();
 				if (!isJsonObject(data) || typeof data.token !== "string") throw new Error("No conversation token received from API");
@@ -31787,7 +31787,7 @@ var ElevenLabsClient = (function(exports) {
 	};
 	//#endregion
 	//#region src/platform/diagnostics.ts
-	let setupHint = "Import the platform-specific entry point (e.g. @elevenlabs/client via the \"browser\" export).";
+	let setupHint = "Import the platform-specific entry point (via the \"browser\" export).";
 	/** @param subject - What is missing, e.g. "voice session setup strategy". */
 	function missingRegistrationError(subject) {
 		return /* @__PURE__ */ new Error(`No ${subject} registered. ${setupHint}`);
@@ -31874,7 +31874,7 @@ var ElevenLabsClient = (function(exports) {
 				return new AudioWorkletNode(context, processorName, options);
 			} catch (error) {
 				if (!path) throw error;
-				throw new Error(`The ${name} worklet loaded from ${path} does not match this version of @elevenlabs/client: it did not register the "${processorName}" processor. Serve the copy of @elevenlabs/client/worklets/${name}.js from the installed version of the package.`, { cause: error });
+				throw new Error(`The ${name} worklet loaded from ${path} does not match this version of Koralife Voice: it did not register the "${processorName}" processor. Serve the copy of worklets/${name}.js from the installed version of the package.`, { cause: error });
 			}
 		};
 	}
@@ -31883,7 +31883,6 @@ var ElevenLabsClient = (function(exports) {
 	const loadAudioConcatProcessor = createWorkletModuleLoader("audioConcatProcessor", "e5742d9d56cdbf62", `/*
  * ulaw decoding logic taken from the wavefile library
  * https://github.com/rochars/wavefile/blob/master/lib/codecs/mulaw.js
- * USED BY @elevenlabs/client
  */
 
 const decodeTable = [0, 132, 396, 924, 1980, 4092, 8316, 16764];
@@ -32319,7 +32318,6 @@ registerProcessor("audioConcatProcessor@e5742d9d56cdbf62", AudioConcatProcessor)
 	const loadRawAudioProcessor = createWorkletModuleLoader("rawAudioProcessor", "934df7d37ace6c88", `/*
  * ulaw encoding logic taken from the wavefile library
  * https://github.com/rochars/wavefile/blob/master/lib/codecs/mulaw.js
- * USED BY @elevenlabs/client
  */
 
 const BIAS = 0x84;
@@ -33230,7 +33228,6 @@ registerProcessor("rawAudioProcessor@934df7d37ace6c88", RawAudioProcessor);
  * Scribe Audio Processor for converting microphone audio to PCM16 format
  * Supports resampling for browsers like Firefox that don't support
  * AudioContext sample rate constraints.
- * USED BY @elevenlabs/client
  */
 
 class ScribeAudioProcessor extends AudioWorkletProcessor {

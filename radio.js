@@ -2,12 +2,140 @@
 (function(root){
  const FAITHS={all:"All Faiths",christian:"Christianity",muslim:"Islam",jewish:"Judaism",hindu:"Hinduism",buddhist:"Buddhism",sikh:"Sikhism",other:"Interfaith"};
  const TOPICS={peace:"Peace & Anxiety",healing:"Healing & Health",addiction:"Recovery & Freedom",family:"Family & Relationships",gratitude:"Gratitude & New Beginnings",guidance:"Guidance & Wisdom",grief:"Grief & Comfort"};
- const BRIDGE=0;
- function buildPlaylist(manifest,studio,filter="all"){
+ 
+ const DAYPARTS={
+   morning:{id:"morning",label:"Morning Inspiration",start:5,end:12},
+   midday:{id:"midday",label:"Midday Encouragement",start:12,end:18},
+   evening:{id:"evening",label:"Evening Reflection",start:18,end:21},
+   night:{id:"night",label:"Night Comfort",start:21,end:5}
+ };
+ const STATION_TIMEZONE="America/New_York";
+ const stationFormat=new Intl.DateTimeFormat("en-US",{timeZone:STATION_TIMEZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+ function asDate(time=Date.now()){return time instanceof Date?new Date(time.getTime()):new Date(time);}
+ function stationParts(time=Date.now()){
+   const d=asDate(time),parts={};
+   for(const p of stationFormat.formatToParts(d))if(p.type!=="literal")parts[p.type]=Number(p.value);
+   parts.hour=parts.hour%24;
+   parts.ms=d.getUTCMilliseconds();
+   return parts;
+ }
+ function stationInstant(year,month,day,hour=0){
+   const wall=Date.UTC(year,month-1,day,hour,0,0);
+   let instant=wall;
+   for(let i=0;i<3;i++){
+     const p=stationParts(instant);
+     const represented=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+     const diff=wall-represented;
+     if(!diff)break;
+     instant+=diff;
+   }
+   return new Date(instant);
+ }
+ function daypart(time=Date.now()){
+   const d=asDate(time),p0=stationParts(d),h=p0.hour;
+   const id=h>=5&&h<12?"morning":h>=12&&h<18?"midday":h>=18&&h<21?"evening":"night";
+   const p=DAYPARTS[id];
+   const start=stationInstant(p0.year,p0.month,p0.day-(id==="night"&&h<5?1:0),p.start);
+   const end=stationInstant(p0.year,p0.month,p0.day+(id==="night"&&h>=21?1:0),p.end);
+   const sp=stationParts(start);
+   return {...p,key:id+":"+sp.year+"-"+sp.month+"-"+sp.day,
+     elapsed:Math.max(0,(d-start)/1000),remaining:Math.max(0,(end-d)/1000)};
+ }
+ const BROADCAST_CALENDAR=root.KoralifeBroadcastCalendar||[];
+ const pad=n=>String(n).padStart(2,"0");
+ function stationDate(time=Date.now()){
+   const p=stationParts(time);
+   return p.year+"-"+pad(p.month)+"-"+pad(p.day);
+ }
+ function stationMidnight(time=Date.now(),offset=0){
+   const p=stationParts(time);
+   return stationInstant(p.year,p.month,p.day+offset,0);
+ }
+ function calendarMatch(entry,date){
+   const annual=entry.start.length===5&&entry.end.length===5;
+   const value=annual?date.slice(5):date;
+   return entry.start<=entry.end?(value>=entry.start&&value<=entry.end):(value>=entry.start||value<=entry.end);
+ }
+ function season(time=Date.now()){
+   const date=stationDate(time);
+   return BROADCAST_CALENDAR.find(e=>calendarMatch(e,date))||null;
+ }
+ function broadcastKey(time=Date.now()){
+   const s=season(time);
+   return daypart(time).key+"|"+(s?s.id:"evergreen");
+ }
+ function nextBoundary(time=Date.now()){
+   const d=asDate(time);
+   const midnight=stationMidnight(d,1);
+   return Math.min(daypart(time).remaining*1000,midnight-d);
+ }
+
+ function allowedDayparts(t){
+   if(Array.isArray(t.dayparts))return t.dayparts;
+   const id=String(t.id||""),file=String(t.file||"");
+   const text=(id+" "+file+" "+String(t.title||"")).toLowerCase();
+   if(t.kind==="jingle")return ["morning","midday","evening","night"];
+   if(/(^|[-_ /])(night|sleep|bedtime|evening)([-_ /]|$)/.test(text))return ["night"];
+   if(t.kind!=="song"&&/(^|[-_ /])(morning|dawn)([-_ /]|$)/.test(text))return ["morning"];
+   const name=file.split("/").pop().replace(/\.mp3$/,"");
+   const songs={
+     "morning-will-find-us":["morning"],
+     "morning-will-find-us-2":["morning"],
+     "hand-in-hand":["morning","midday","evening"],
+     "i-will-make-it-to-the-top":["morning","midday"],
+     "you-will-be-fine":["midday","evening","night"],
+     "i-cant-bear-this-pain-alone":["evening","night"],
+     "i-cant-bear-this-pain-alone-2":["night"]
+   };
+   if(t.kind==="song")return songs[name]||["morning","midday","evening","night"];
+   const sermons={
+     "sermon-christianity-grace-for-today":["morning","midday"],
+     "sermon-islam-with-hardship-comes-ease":["morning","midday","evening","night"],
+     "sermon-judaism-light-in-the-quiet-hours":["evening","night"],
+     "sermon-buddhism-breathing-through-the-storm":["evening","night"],
+     "sermon-hinduism-steady-heart-clear-path":["morning","midday","evening"],
+     "sermon-sikhism-chardi-kala":["morning","midday","evening","night"],
+     "sermon-interfaith-a-fresh-start":["morning"]
+   };
+   if(sermons[name])return sermons[name];
+   let m;
+   if((m=/^topical-[a-z]+-[a-z]+-([a-z]+)$/.exec(id))){
+     return ({
+       peace:["midday","evening","night"],
+       healing:["midday","evening","night"],
+       addiction:["morning","midday"],
+       family:["morning","midday","evening"],
+       gratitude:["morning","midday","evening"],
+       guidance:["morning","midday"],
+       grief:["evening","night"]
+     })[m[1]]||["morning","midday","evening","night"];
+   }
+   if((m=/^(?:maya|daniel)-(.+)$/.exec(name))){
+     return ({
+       marriage:["evening","night"],
+       family:["midday","evening"],
+       work:["morning","midday"],
+       change:["morning","midday","evening"],
+       confidence:["morning","midday"],
+       loss:["evening","night"],
+       illness:["midday","evening","night"],
+       distress:["midday","evening","night"],
+       singleparent:["midday","evening"],
+       financial:["midday","evening"],
+       addiction:["morning","midday"]
+     })[m[1]]||["morning","midday","evening","night"];
+   }
+   return ["morning","midday","evening","night"];
+ }
+ function spanOf(t){return Number(t.segueAt)>0?Number(t.segueAt):t.duration;}
+ function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
+   const part=typeof when==="string"&&DAYPARTS[when]?when:daypart(when).id;
+   const special=typeof when==="string"&&DAYPARTS[when]?null:season(when);
+   const timing=root.KoralifeRadioTiming||{};
    const prayers=[];
    const seen=new Set();
    for(const c of Object.values((manifest&&manifest.clips)||{})){
-     if(!c||c.provider!=="ElevenLabs"||!c.file||seen.has(c.file))continue;
+     if(!c||c.provider!=="Koralife Voice"||!c.file||seen.has(c.file))continue;
      seen.add(c.file);
      const duration=Number(c.durationSeconds);
      if(!(duration>0))continue;
@@ -17,7 +145,10 @@
        prayers.push({id:c.id,file:c.file,voice:c.voice,faith:m[1],title:topic,topic:"Scripture & Prayer",duration,kind:"prayer"});
      }else if((m=/^daily-(\d{4})-(\d{2})-(\d{2})-(morning|night)-([a-z]+)-[a-z]+$/.exec(c.id))){
        const special=m[2]==="01"&&m[3]==="01"?"New Year's Day":m[2]==="12"&&m[3]==="31"?"New Year's Eve":m[2]==="12"&&m[3]==="25"?"Christmas":"Daily Prayer";
-       prayers.push({id:c.id,file:c.file,voice:c.voice,faith:m[5],title:special+" · "+(m[4]==="morning"?"Morning":"Night"),topic:"Scripture & Prayer",duration,kind:"prayer"});
+       const prayer={id:c.id,file:c.file,voice:c.voice,faith:m[5],title:special+" · "+(m[4]==="morning"?"Morning":"Night"),topic:"Scripture & Prayer",duration,kind:"prayer"};
+       if(m[2]==="12"&&m[3]==="31")prayer.seasonal="pre-new-year";
+       if(m[2]==="01"&&m[3]==="01")prayer.seasonal="new-year";
+       prayers.push(prayer);
      }else{
        prayers.push({id:c.id,file:c.file,voice:c.voice,faith:"other",title:"A quiet moment",topic:"Guided reflection",duration,kind:"reflection"});
      }
@@ -31,9 +162,30 @@
      if((i+1)%2===0&&r<reflections.length)all.push(reflections[r++]);
    });
    while(r<reflections.length)all.push(reflections[r++]);
+   const timingFor=t=>{
+     const cue=timing[t.file]||{};
+     return {...t,...cue,dayparts:allowedDayparts(t)};
+   };
+   const fits=t=>allowedDayparts(t).includes(part)&&(!t.seasonal||!!(special&&special.include.includes(t.seasonal)));
+   all.splice(0,all.length,...all.filter(fits).map(timingFor));
+   featured.splice(0,featured.length,...featured.filter(fits).map(timingFor));
+   const seasonal=[...featured,...all].filter(t=>t.seasonal);
+   if(special){
+     // Seasonal recordings receive their own place in the rotation.
+     featured.splice(0,featured.length,...featured.filter(t=>!t.seasonal));
+     all.splice(0,all.length,...all.filter(t=>!t.seasonal));
+     if(special.emphasize){
+       const score=t=>{
+         const text=(t.id+" "+t.title+" "+t.topic+" "+(t.tags||[]).join(" ")).toLowerCase();
+         return special.emphasize.some(word=>text.includes(word))?1:0;
+       };
+       all.sort((x,y)=>score(y)-score(x));
+       featured.sort((x,y)=>score(y)-score(x));
+     }
+   }
    const jingles=featured.filter(c=>c.kind==="jingle");
    const songs=featured.filter(c=>c.kind==="song");
-   const sermons=featured.filter(c=>c.kind==="sermon");
+   const sermons=featured.filter(c=>c.kind==="sermon").sort((x,y)=>Number(!!y.dedicatedDaypart)-Number(!!x.dedicatedDaypart));
    songs.sort((x,y)=>Number(!!y.addedRotation)-Number(!!x.addedRotation));
    jingles.sort((x,y)=>Number(!!y.addedRotation)-Number(!!x.addedRotation));
    const programs=[];
@@ -54,32 +206,44 @@
        while(d<target)blocks.push(devotional[d++]);
      });
    }
+   if(seasonal.length){
+     // Spread seasonal prayers evenly throughout the daypart.
+     const initial=blocks.length;
+     seasonal.forEach((t,i)=>{
+       const at=Math.min(blocks.length,1+Math.floor((i+0.5)*Math.max(1,initial)/seasonal.length)+i);
+       blocks.splice(at,0,[t]);
+     });
+   }
    const woven=[];
    let j=0;
    for(const block of blocks){
      woven.push(...block);
      if(jingles.length)woven.push(jingles[j++%jingles.length]);
    }
-   while(j<jingles.length)woven.push(jingles[j++]);
+   // Additional jingles remain available in other dayparts; never play two jingles consecutively.
    if(!filter||filter==="all")return woven;
-   return [...sermons,...all].filter(t=>t.faith===filter);
+   return [...seasonal,...sermons,...all].filter(t=>t.faith===filter);
  }
-  function position(list,time=Date.now()){
+ function position(list,time=Date.now()){
    if(!list.length)return {index:0,offset:0,bridge:false,total:0};
-   const total=list.reduce((n,t)=>n+t.duration+BRIDGE,0);
-   const day=((time%86400000)+86400000)%86400000/1000;
-   let offset=day%total;
+   const total=list.reduce((n,t)=>n+spanOf(t),0);
+   const d=asDate(time),part=daypart(time);
+   let elapsed=part.elapsed;
+   const start=new Date(d.getTime()-elapsed*1000);
+   const midnight=stationMidnight(d);
+   if(midnight>start){
+     const previous=season(new Date(midnight.getTime()-1)),currentSeason=season(midnight);
+     if((previous?previous.id:null)!==(currentSeason?currentSeason.id:null))elapsed=Math.max(0,(d-midnight)/1000);
+   }
+   let offset=elapsed%total;
    for(let i=0;i<list.length;i++){
-     const span=list[i].duration+BRIDGE;
-     if(offset<span){
-       if(offset>=list[i].duration)return {index:(i+1)%list.length,offset:0,bridge:true,total};
-       return {index:i,offset,bridge:false,total};
-     }
+     const span=spanOf(list[i]);
+     if(offset<span)return {index:i,offset,bridge:false,total};
      offset-=span;
    }
-   return {index:0,offset:0,bridge:false,total};
+   return {index:0,offset:0,bridge:false,total:0+total};
  }
- const core={FAITHS,BRIDGE,buildPlaylist,position};
+ const core={STATION_TIMEZONE,FAITHS,DAYPARTS,BROADCAST_CALENDAR,daypart,season,broadcastKey,allowedDayparts,buildPlaylist,position};
  if(typeof module!=="undefined"&&module.exports)module.exports=core;
  root.KoralifeRadioCore=core;
  if(typeof document==="undefined")return;
@@ -89,10 +253,10 @@
    const $=id=>document.getElementById(id);
    const section=L.add("radio","Radio","radio-panel",
     '<span class="eyebrow">KORALIFE RADIO</span><h2>24-Hour Koralife Radio</h2>'+
-    '<p class="muted">A peaceful station of scripture, prayer, short sermons from many faiths, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
+    '<p class="muted">Broadcasting from Atlanta, USA · ET. A peaceful station of scripture, prayer, short sermons from many faiths, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
     '<div class="radio-card"><div class="radio-top"><span class="radio-live"><span class="radio-dot" aria-hidden="true"></span><span id="radio-state">Ready to listen</span></span><span>24 / 7</span></div>'+
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
-    '<span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
+    '<p id="radio-daypart" class="radio-daypart" style="margin:0 0 12px;color:#f0d49c;font-weight:700;overflow-wrap:anywhere"></p><span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
     '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>'+
     '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-next" class="radio-secondary">Next</button></div>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
@@ -118,13 +282,16 @@
    });
    let audio=audioA;
    const standby=()=>audio===audioA?audioB:audioA;
-   const unlocked=new Set(),priming=new Map();
-   let handoffTimer=null,tailTimer=null;
+   const unlocked=new Set(),unlocking=new Map();
+   let handoffTimer=null,tailTimer=null,boundaryTimer=null;
+   const cache=new Map(),CACHE_LIMIT=5;
+   let cacheEpoch=0;
 
-   const featuredTracks=(root.KoralifeRadioCatalog||[]).filter(c=>c.kind==="song"||c.kind==="jingle"||c.kind==="sermon");
-   let filter="all",list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
-   let index=position(list).index,active=false,playing=false,bridge=false,generation=0,failures=0;
-   let musicOn=false,loaded=false;
+   let filter="all",schedule=daypart(),scheduleKey=broadcastKey();
+   const playlist=()=>buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,Date.now());
+   let list=playlist();
+   let index=position(list).index,active=false,playing=false,generation=0,failures=0;
+   let musicOn=false,loaded=false,tailing=false,preloadToken=0;
    const current=()=>list[index];
    const ha=()=>L.lang()==="ha";
    const tr=(en,h)=>ha()?h:en;
@@ -147,7 +314,7 @@
      if(!t)return "";
      if(t.kind==="song")return "Music";
      if(t.kind==="jingle")return "Station Jingle";
-     if(t.kind==="sermon")return "Short Sermon · "+FAITHS[t.faith];
+     if(t.kind==="sermon")return (t.seasonal?"Seasonal Prayer":"Short Sermon")+" · "+FAITHS[t.faith];
      return FAITHS[t.faith]+" · "+t.topic;
    }
    let progressValue=0,progressDirty=true;
@@ -170,31 +337,32 @@
      if(e.tagName!=="INPUT")return false;
      return !["button","submit","reset","checkbox","radio","range","color","file","image","hidden"].includes(e.type);
    }
-   function putText(el,value){
-     const text=String(value);
-     if(el.textContent!==text)el.textContent=text;
-   }
-   function putAttr(el,name,value){
-     if(el.getAttribute(name)!==value)el.setAttribute(name,value);
-   }
-   function putClass(el,name,on){
-     if(el.classList.contains(name)!==on)el.classList.toggle(name,on);
-   }
-   let metadataKey="";
-   let initialize=true;
+   function putText(el,value){const text=String(value);if(el.textContent!==text)el.textContent=text;}
+   function putAttr(el,name,value){if(el.getAttribute(name)!==value)el.setAttribute(name,value);}
+   function putClass(el,name,on){if(el.classList.contains(name)!==on)el.classList.toggle(name,on);}
+
+   let metadataKey="",initialize=true;
    function render(){
-     const t=current();if(!t)return;
+     const t=current();
+     const part=daypart(),special=season();
+     const liveLabel=(special?special.label+" · ":"")+part.label+" · Live · Atlanta, USA · ET";
+     putText($("radio-daypart"),liveLabel);
+     if(!t){
+       putText($("radio-title"),"No recordings for this selection");
+       putText($("radio-upnext"),"");
+       return;
+     }
      const label=playing?tr("Pause","Dakata"):active?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
      putText($("radio-mini-play"),playing?tr("Pause","Dakata"):tr("Play","Kunna"));
      putText($("radio-mini-title"),t.title);
-     putText($("radio-mini-guide"),category(t));
+     putText($("radio-mini-guide"),part.label+" · "+category(t));
      const radioOpen=!section.hidden;
      const hide=!active||radioOpen;
      if(mini.hidden!==hide)mini.hidden=hide;
      putClass(document.body,"radio-mini-visible",!mini.hidden);
      putClass(section,"is-playing",playing);
      updateMetadata(t);
-     if(!radioOpen&&!initialize){return;}
+     if(!radioOpen&&!initialize)return;
      initialize=false;
      paintProgress();
      putText($("radio-title"),t.title);
@@ -234,96 +402,205 @@
        }catch{}
      }
    }
-   function clearTimers(){
-     clearTimeout(handoffTimer);handoffTimer=null;
-     clearTimeout(tailTimer);tailTimer=null;
-   }
+
+   function clearHandoff(){clearTimeout(handoffTimer);handoffTimer=null;}
+   function clearTimers(){clearHandoff();clearTimeout(tailTimer);tailTimer=null;tailing=false;}
    function stopOthers(){
      try{if(root.KoralifeVoice)root.KoralifeVoice.stop();}catch{}
      try{if(typeof root.KoralifeStopLegacyAudio==="function")root.KoralifeStopLegacyAudio();}catch{}
      if(music())music().stop();
      musicOn=false;
    }
-   function loadDeck(d,file){
+
+   function evict(){
+     if(cache.size<=CACHE_LIMIT)return;
+     const protectedFiles=new Set(decks.map(d=>d.dataset.file).filter(Boolean));
+     for(const [file,entry] of cache){
+       if(cache.size<=CACHE_LIMIT)break;
+       if(protectedFiles.has(file))continue;
+       cache.delete(file);
+       if(entry.url)URL.revokeObjectURL(entry.url);
+       else entry.discard=true;
+     }
+   }
+   const updatedAudio=new Set(["audio/radio/hand-in-hand.mp3", "audio/radio/i-cant-bear-this-pain-alone-2.mp3", "audio/radio/i-cant-bear-this-pain-alone.mp3", "audio/radio/i-will-make-it-to-the-top.mp3", "audio/radio/koralife-atlanta-4.mp3", "audio/radio/koralife-atlanta.mp3", "audio/radio/koralife-radio-atlanta-jingle.mp3", "audio/radio/morning-will-find-us.mp3", "audio/radio/you-will-be-fine.mp3"]);
+   function fetchAudio(file){
+     if(cache.has(file)){
+       const entry=cache.get(file);
+       cache.delete(file);cache.set(file,entry);
+       return entry.promise;
+     }
+     if(typeof root.fetch!=="function"||!root.URL||!URL.createObjectURL)return Promise.resolve(file);
+     const epoch=cacheEpoch;
+     const entry={url:null,promise:null,discard:false,controller:typeof AbortController!=="undefined"?new AbortController():null};
+     entry.promise=(async()=>{
+       try{
+         const requestFile=updatedAudio.has(file)?file+"?v=20261228-dayparts1":file;
+         const response=await root.fetch(requestFile,entry.controller?{signal:entry.controller.signal}:undefined);
+         if(!response.ok)throw new Error("Audio request failed");
+         let blob=await response.blob();
+         if(!blob.size)throw new Error("Empty audio");
+         if(blob.type!=="audio/mpeg")blob=new Blob([blob],{type:"audio/mpeg"});
+         if(epoch!==cacheEpoch||entry.discard)return file;
+         entry.url=URL.createObjectURL(blob);
+         evict();
+         return entry.url;
+       }catch(e){
+         if(cache.get(file)===entry)cache.delete(file);
+         if(e&&e.name==="AbortError")throw e;
+         return file;
+       }
+     })();
+     cache.set(file,entry);
+     evict();
+     return entry.promise;
+   }
+   function cached(file){
+     const entry=cache.get(file);
+     if(entry&&entry.url){
+       cache.delete(file);cache.set(file,entry);
+       return entry.url;
+     }
+     return null;
+   }
+
+   // A short silent recording unlocks both media elements during the listener's first tap.
+   let silenceUrl=null;
+   function silentSource(){
+     if(silenceUrl)return silenceUrl;
+     const samples=800,buffer=new ArrayBuffer(44+samples),v=new DataView(buffer);
+     const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+     str(0,"RIFF");v.setUint32(4,36+samples,true);str(8,"WAVE");str(12,"fmt ");
+     v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+     v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);
+     str(36,"data");v.setUint32(40,samples,true);
+     new Uint8Array(buffer,44).fill(128);
+     silenceUrl=URL.createObjectURL(new Blob([buffer],{type:"audio/wav"}));
+     return silenceUrl;
+   }
+   function unlockDecks(){
+     for(const d of decks){
+       if(unlocked.has(d)||unlocking.has(d))continue;
+       // Only unused decks are unlocked with silence; an existing recording is resumed directly.
+       if(d.dataset.file)continue;
+       const token={};
+       unlocking.set(d,token);
+       d.muted=true;
+       d.src=silentSource();
+       let p;
+       try{p=d.play();}catch{unlocking.delete(d);d.muted=false;continue;}
+       Promise.resolve(p).then(()=>{
+         unlocked.add(d);
+         if(unlocking.get(d)===token){
+           unlocking.delete(d);
+           d.pause();d.muted=false;
+         }
+       }).catch(()=>{
+         if(unlocking.get(d)===token){unlocking.delete(d);d.muted=false;}
+       });
+     }
+   }
+   function loadDeck(d,file,source){
+     unlocking.delete(d);
+     d.muted=false;
      d.preload="auto";
-     d.src=file;
+     d.dataset.file=file;
+     d.src=source;
      d.load();
    }
-   function rewind(d){
-     try{if(d.currentTime!==0)d.currentTime=0;}catch{}
-   }
-   function finishPriming(d){
-     if(!priming.has(d))return;
-     const saved=priming.get(d);
-     priming.delete(d);
-     if(d!==audio){d.pause();rewind(d);}
-     else rewind(d);
-     d.muted=saved.muted;
-   }
-   function preloadNext(){
-     if(!active||!list.length)return;
-     const d=standby(),n=list[(index+1)%list.length];
-     if(!n)return;
-     if(priming.has(d))finishPriming(d);
-     d.pause();
-     if(d.getAttribute("src")!==n.file||d.error)loadDeck(d,n.file);
-     else rewind(d);
-   }
+   function rewind(d){try{if(d.currentTime!==0)d.currentTime=0;}catch{}}
    function selectDeck(d){
      audio=d;
      audio.id="koralife-radio-audio";
      standby().id="koralife-radio-audio-b";
    }
-   function primeStandby(){
-     if(!active||!playing||!list.length)return;
-     const d=standby();
-     if(unlocked.has(d)||priming.has(d)||!d.getAttribute("src"))return;
-     const token={muted:d.muted};
-     priming.set(d,token);
-     d.muted=true;
-     let p;
-     try{p=d.play();}catch{
-       priming.delete(d);d.muted=token.muted;return;
-     }
-     Promise.resolve(p).then(()=>{
-       unlocked.add(d);
-       if(priming.get(d)===token)finishPriming(d);
-     }).catch(()=>{
-       if(priming.get(d)===token){priming.delete(d);d.muted=token.muted;}
-     });
+   function upcoming(){
+     if(!list.length)return [];
+     const out=[];
+     for(let k=1;k<=Math.min(2,list.length-1);k++)out.push(list[(index+k)%list.length]);
+     return out;
    }
+   function prepareStandby(){
+     if(!active||!list.length)return;
+     const token=++preloadToken,g=generation;
+     const items=upcoming();
+     if(!items.length)return;
+     const nextTrack=items[0];
+     fetchAudio(nextTrack.file).then(source=>{
+       if(token!==preloadToken||g!==generation||!active)return;
+       if(!tailing){
+         const d=standby();
+         d.pause();
+         if(d.dataset.file!==nextTrack.file||d.getAttribute("src")!==source||d.error)loadDeck(d,nextTrack.file,source);
+         else rewind(d);
+       }
+       if(items[1])fetchAudio(items[1].file).catch(()=>{});
+     }).catch(()=>{});
+   }
+   function finishTail(){
+     clearTimeout(tailTimer);tailTimer=null;
+     if(!tailing)return;
+     tailing=false;
+     standby().pause();
+     prepareStandby();
+   }
+
+   function cue(t,d=audio){
+     const duration=d&&Number.isFinite(d.duration)&&d.duration>0?d.duration:t.duration;
+     const target=Number(t&&t.segueAt)>0?Number(t.segueAt):duration;
+     return Math.min(target,duration);
+   }
+   function scheduleHandoff(){
+     clearHandoff();
+     const d=audio,t=current(),g=generation;
+     if(!t||!active||!playing||!loaded||d.dataset.file!==t.file)return;
+     if(d.paused||d.seeking)return;
+     const remaining=(cue(t,d)-d.currentTime)/(d.playbackRate||1);
+     if(remaining<=0.005){advance();return;}
+     // Wake shortly before the cue, then hand off at the exact cue without relying on timeupdate.
+     const delay=remaining>0.15?(remaining-0.15)*1000:remaining*1000;
+     handoffTimer=setTimeout(()=>{
+       handoffTimer=null;
+       if(g!==generation||d!==audio||!playing)return;
+       const left=(cue(t,d)-d.currentTime)/(d.playbackRate||1);
+       if(left<=0.005){advance();return;}
+       if(d.paused||d.seeking)return;
+       handoffTimer=setTimeout(()=>{
+         handoffTimer=null;
+         if(g!==generation||d!==audio||!playing)return;
+         const rest=(cue(t,d)-d.currentTime)/(d.playbackRate||1);
+         if(rest<=0.02)advance();else scheduleHandoff();
+       },Math.max(0,left*1000));
+     },Math.max(0,delay));
+   }
+
    function playCurrent(){
      const d=audio,g=generation;
      let p;
      try{p=d.play();}catch(e){failed(g,e);return;}
      if(p&&p.then)p.then(()=>{
        unlocked.add(d);
-       if(g!==generation||d!==audio||!playing){
-         if(d!==audio||!playing){if(!priming.has(d))d.pause();}
-       }
+       if(d===audio&&g===generation&&playing)scheduleHandoff();
+       else if(d!==audio&&!tailing)d.pause();
+       else if(d===audio&&!playing)d.pause();
      }).catch(e=>failed(g,e));
    }
+
    function startTrack(i,offset=0,automatic=false){
      if(!list.length)return;
-     clearTimers();bridge=false;
+     clearTimers();++preloadToken;
      index=((i%list.length)+list.length)%list.length;
      const t=current();
      ++generation;
      const previous=audio,other=standby();
-     let useOther=other.getAttribute("src")===t.file&&!other.error;
-     if(priming.has(other))finishPriming(other);
-     if(priming.has(previous))finishPriming(previous);
-
-     const overlap=automatic&&!previous.ended&&!voiceOnly(t)&&previous.dataset.voiceOnly!=="true"&&previous.readyState>=2;
-     if(useOther){
-       selectDeck(other);
-       rewind(audio);
+     const overlap=automatic&&!previous.ended&&!previous.paused&&!voiceOnly(t)&&previous.dataset.voiceOnly!=="true";
+     const ready=other.dataset.file===t.file&&!other.error&&!!other.getAttribute("src");
+     if(ready){
+       selectDeck(other);rewind(audio);
      }else{
-       previous.pause();
-       // Use the idle deck for a new selection, leaving the previous deck available to preload.
+       if(!overlap)previous.pause();
        other.pause();
        selectDeck(other);
-       loadDeck(audio,t.file);
      }
      active=true;playing=true;loaded=true;
      $("radio-status").textContent="";
@@ -331,27 +608,51 @@
      audio.setAttribute("data-voice",t.voice);
      audio.dataset.voiceOnly=String(voiceOnly(t));
      const d=audio,g=generation;
-     if(offset>0){
-       const seek=()=>{if(g===generation){try{d.currentTime=offset;}catch{}}};
-       if(d.readyState>=1)seek();else d.addEventListener("loadedmetadata",seek,{once:true});
-     }
      if(voiceOnly(t)&&music())music().stop();
-     // Start the prepared deck before doing any further loading or rendering.
-     playCurrent();
-     syncMusic();
-     render();
+
+     const begin=source=>{
+       if(g!==generation||d!==audio||!active)return;
+       if(!ready||d.getAttribute("src")!==source&&source.startsWith("blob:")){
+         if(!(ready&&d.dataset.file===t.file))loadDeck(d,t.file,source);
+       }
+       if(offset>0){
+         const seek=()=>{if(g===generation){try{d.currentTime=offset;}catch{}scheduleHandoff();}};
+         if(d.readyState>=1)seek();else d.addEventListener("loadedmetadata",seek,{once:true});
+       }
+       if(playing)playCurrent();
+       syncMusic();render();
+       if(!tailing)prepareStandby();
+       else{
+         // Fetch the following recordings while the outgoing deck finishes its natural tail.
+         const items=upcoming();
+         if(items[0])fetchAudio(items[0].file).then(()=>{if(items[1]&&g===generation)return fetchAudio(items[1].file);}).catch(()=>{});
+       }
+     };
+
      if(overlap){
-       tailTimer=setTimeout(()=>{
-         tailTimer=null;
-         if(g===generation)preloadNext();
-       },Math.max(30,Math.min(300,((previous.duration-previous.currentTime)||0)*1000+20)));
+       tailing=true;
+       const remaining=Number.isFinite(previous.duration)?Math.max(0,previous.duration-previous.currentTime):0;
+       tailTimer=setTimeout(()=>{if(g===generation)finishTail();},Math.min(3200,remaining*1000+40));
+     }else previous.pause();
+
+     const hit=cached(t.file);
+     if(ready){
+       begin(d.getAttribute("src"));
+     }else if(hit){
+       begin(hit);
      }else{
-       previous.pause();
-       preloadNext();
+       // Clear the previous source identity while this deck waits for its recording.
+       d.pause();
+       unlocking.delete(d);d.muted=false;
+       d.dataset.file=t.file;
+       d.removeAttribute("src");
+       syncMusic();render();
+       fetchAudio(t.file).then(begin).catch(e=>failed(g,e));
      }
    }
    function advance(){
      if(!active||!playing||!loaded)return;
+     if(broadcastKey()!==scheduleKey){changeSchedule();return;}
      startTrack(index+1,0,true);
    }
    function failed(g,e){
@@ -366,139 +667,173 @@
      }
      startTrack(index+1);
    }
+   function livePosition(){
+     const p=position(list);
+     if(!list.length)return p;
+     const t=list[p.index];
+     if(spanOf(t)-p.offset<2)return {index:(p.index+1)%list.length,offset:0};
+     return p;
+   }
+   function refreshSchedule(){
+     schedule=daypart();scheduleKey=broadcastKey();
+     list=playlist();
+     buildFeatured();
+     armBoundary();
+   }
+   function changeSchedule(){
+     const wasPlaying=playing,wasActive=active;
+     refreshSchedule();
+     const p=livePosition();
+     if(wasPlaying&&list.length){
+       // Begin the new daypart at the opening of its scheduled program.
+       startTrack(p.index,0,false);
+     }else{
+       clearTimers();++generation;++preloadToken;
+       for(const d of decks){d.pause();delete d.dataset.file;d.removeAttribute("src");try{d.load();}catch{}}
+       index=p.index;loaded=false;
+       if(wasActive)active=true;
+       stopMusic();setProgress(0);render();
+     }
+   }
+   function armBoundary(){
+     clearTimeout(boundaryTimer);
+     const delay=Math.max(20,nextBoundary()+20);
+     boundaryTimer=setTimeout(()=>{
+       boundaryTimer=null;
+       checkSchedule();
+       armBoundary();
+     },Math.min(delay,2147483647));
+   }
+   function checkSchedule(){
+     if(broadcastKey()!==scheduleKey)changeSchedule();
+   }
+
    function play(){
      if(playing)return;
      stopOthers();
      if(music())music().unlock();
      failures=0;
+     unlockDecks();
+     if(broadcastKey()!==scheduleKey){refreshSchedule();loaded=false;}
      if(!active){
-       list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
-       const p=position(list);
-       // Begin the scheduled recording at its opening so every listener hears the scripture first.
-       startTrack(p.index);
-       primeStandby();
+       refreshSchedule();
+       const p=livePosition();
+       startTrack(p.index,p.offset);
        return;
      }
      playing=true;
-     if(!loaded){startTrack(index);primeStandby();return;}
-     if(audio.ended){startTrack(index+1);primeStandby();return;}
+     if(!loaded){startTrack(index);return;}
+     if(!audio.getAttribute("src")){startTrack(index);return;}
+     if(audio.ended||audio.currentTime>=cue(current())){startTrack(index+1);return;}
      syncMusic();render();
      playCurrent();
-     preloadNext();
-     primeStandby();
+     prepareStandby();
    }
    function pause(){
      if(!active)return;
-     const hadTail=tailTimer!==null;
+     const hadTail=tailing;
      clearTimers();
      playing=false;
-     for(const d of decks){
-       if(priming.has(d))finishPriming(d);
-       d.pause();
-     }
-     if(hadTail)preloadNext();
+     for(const d of decks)d.pause();
+     if(hadTail)prepareStandby();
      stopMusic();render();
    }
    function stop(){
-     clearTimers();generation++;
-     active=false;playing=false;bridge=false;loaded=false;
+     clearTimers();generation++;++preloadToken;
+     active=false;playing=false;loaded=false;
      for(const d of decks){
-       if(priming.has(d)){d.muted=priming.get(d).muted;priming.delete(d);}
-       d.pause();d.removeAttribute("src");
+       unlocking.delete(d);d.muted=false;
+       d.pause();delete d.dataset.file;d.removeAttribute("src");
        try{d.load();}catch{}
      }
+     cacheEpoch++;
+     for(const entry of cache.values()){
+       if(entry.controller)entry.controller.abort();
+       if(entry.url)URL.revokeObjectURL(entry.url);
+     }
+     cache.clear();
      stopMusic();
      setProgress(0);
      render();
    }
    function next(){
      if(!list.length)return;
-     if(!active){
-       index=(index+1)%list.length;render();return;
-     }
-     if(playing){failures=0;startTrack(index+1);primeStandby();}
+     if(broadcastKey()!==scheduleKey){changeSchedule();return;}
+     if(!active){index=(index+1)%list.length;render();return;}
+     if(playing){failures=0;unlockDecks();startTrack(index+1);}
      else{
-       clearTimers();generation++;index=(index+1)%list.length;bridge=false;
-       const other=standby();
-       audio.pause();other.pause();
-       if(other.getAttribute("src")===current().file&&!other.error){selectDeck(other);rewind(audio);}
-       else{selectDeck(other);loadDeck(audio,current().file);}
-       loaded=true;preloadNext();
-       setProgress(0);render();
+       clearTimers();generation++;++preloadToken;
+       index=(index+1)%list.length;
+       for(const d of decks)d.pause();
+       loaded=false;setProgress(0);render();
      }
    }
    function toggle(){if(playing)pause();else play();}
 
-   function checkHandoff(d){
-     if(d!==audio||!active||!playing||!loaded||d.paused||d.seeking)return;
-     const duration=d.duration;
-     if(!(duration>0)||!Number.isFinite(duration))return;
-     const remaining=(duration-d.currentTime)/(d.playbackRate||1);
-     if(remaining<=0.25){advance();return;}
-     if(remaining<=1.5&&handoffTimer===null){
-       const g=generation;
-       handoffTimer=setTimeout(()=>{
-         handoffTimer=null;
-         if(g===generation)checkHandoff(d);
-       },Math.max(10,(remaining-0.25)*1000));
-     }
-   }
    for(const d of decks){
      d.addEventListener("playing",()=>{
-       if(priming.has(d))return;
-       if(d===audio&&active&&playing){failures=0;syncMusic();render();}
+       if(unlocking.has(d)||!d.dataset.file)return;
+       if(d===audio&&active&&playing){failures=0;syncMusic();render();scheduleHandoff();}
      });
      d.addEventListener("ended",()=>{
-       if(d===audio){advance();return;}
-       if(tailTimer!==null&&active){
-         clearTimeout(tailTimer);tailTimer=null;
-         preloadNext();
-       }
+       if(!d.dataset.file||unlocking.has(d))return;
+       if(d===audio){if(d.getAttribute("src"))advance();return;}
+       if(tailing&&active)finishTail();
      });
      d.addEventListener("error",()=>{
-       if(d===audio&&active&&loaded&&d.getAttribute("src"))failed(generation,new Error("audio"));
+       if(d===audio&&active&&loaded&&d.dataset.file&&d.getAttribute("src"))failed(generation,new Error("audio"));
      });
      d.addEventListener("timeupdate",()=>{
-       if(d!==audio)return;
+       if(d!==audio||!d.dataset.file)return;
        if(d.duration>0&&Number.isFinite(d.duration))setProgress(d.currentTime/d.duration);
-       checkHandoff(d);
+       scheduleHandoff();
      });
-     d.addEventListener("seeking",()=>{
-       if(d===audio){clearTimeout(handoffTimer);handoffTimer=null;}
-     });
+     d.addEventListener("waiting",()=>{if(d===audio)clearHandoff();});
+     d.addEventListener("seeking",()=>{if(d===audio)clearHandoff();});
+     d.addEventListener("seeked",()=>{if(d===audio)scheduleHandoff();});
+     d.addEventListener("ratechange",()=>{if(d===audio)scheduleHandoff();});
    }
 
    $("radio-play").onclick=toggle;
    $("radio-mini-play").onclick=toggle;
-   $("radio-next").onclick=()=>{
-     if(!active){play();return;}
-     next();
-   };
+   $("radio-next").onclick=()=>{if(!active){play();return;}next();};
    $("radio-mini-next").onclick=next;
    $("radio-mini-close").onclick=stop;
    $("radio-mini-open").onclick=()=>L.open("radio");
+
    const featuredList=$("radio-featured");
-   const ordered=[...featuredTracks.filter(t=>t.kind==="song"),...featuredTracks.filter(t=>t.kind==="sermon"),...featuredTracks.filter(t=>t.kind==="jingle")];
-   for(const t of ordered){
-     const li=document.createElement("li"),b=document.createElement("button");
-     b.type="button";b.className="radio-featured-track";b.dataset.radioFeatured=t.id;
-     const name=document.createElement("span"),label=document.createElement("strong"),detail=document.createElement("small"),time=document.createElement("span");
-     label.textContent=t.title;detail.textContent=category(t);
-     const seconds=Math.round(t.duration);
-     time.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
-     name.append(label,detail);b.append(name,time);li.append(b);featuredList.append(li);
-     b.onclick=()=>{
-       if(filter!=="all"){
-         filter="all";select.value="all";
-         list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
-       }
-       const i=list.findIndex(x=>x.id===t.id);
-       if(i<0)return;
-       stopOthers();
-       if(music())music().unlock();
-       failures=0;startTrack(i);primeStandby();
-     };
+   function buildFeatured(){
+     if(!featuredList)return;
+     featuredList.textContent="";
+     const seen=new Set();
+     const available=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,"all",Date.now()).filter(t=>{
+       if(!["song","sermon","jingle"].includes(t.kind)||seen.has(t.id))return false;
+       seen.add(t.id);return true;
+     });
+     const ordered=[...available.filter(t=>t.kind==="song"),...available.filter(t=>t.kind==="sermon"),...available.filter(t=>t.kind==="jingle")];
+     for(const t of ordered){
+       const li=document.createElement("li"),b=document.createElement("button");
+       b.type="button";b.className="radio-featured-track";b.dataset.radioFeatured=t.id;
+       const name=document.createElement("span"),label=document.createElement("strong"),detail=document.createElement("small"),time=document.createElement("span");
+       label.textContent=t.title;detail.textContent=category(t);
+       const seconds=Math.round(t.duration);
+       time.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+       name.append(label,detail);b.append(name,time);li.append(b);featuredList.append(li);
+       b.onclick=()=>{
+         if(broadcastKey()!==scheduleKey)refreshSchedule();
+         if(filter!=="all"){filter="all";select.value="all";refreshSchedule();}
+         const i=list.findIndex(x=>x.id===t.id);
+         if(i<0)return;
+         stopOthers();
+         if(music())music().unlock();
+         failures=0;
+         unlockDecks();
+         startTrack(i);
+       };
+     }
    }
+   buildFeatured();
+
    $("radio-music").onclick=()=>{
      const m=music(),t=current();if(!m||!t||noAddedMusic(t))return;
      m.setPref(!m.enabled(t.faith));
@@ -507,17 +842,16 @@
    select.onchange=()=>{
      const wasPlaying=playing;
      filter=select.value;
-     list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
-     const p=position(list);
-     clearTimers();bridge=false;generation++;
-     for(const d of decks){if(priming.has(d))finishPriming(d);}
-     if(wasPlaying){startTrack(p.index);primeStandby();}
+     refreshSchedule();
+     const p=livePosition();
+     clearTimers();generation++;++preloadToken;
+     for(const d of decks)d.pause();
+     if(wasPlaying&&list.length){unlockDecks();startTrack(p.index,p.offset);}
      else{
-       index=p.index;for(const d of decks)d.pause();loaded=false;
+       index=p.index;loaded=false;
        stopMusic();setProgress(0);render();
      }
    };
-
    // Other recordings and live conversations take priority over the radio.
    document.addEventListener("play",e=>{
      const a=e.target;
@@ -547,15 +881,23 @@
    document.addEventListener("focusin",e=>syncEditing(e.target));
    document.addEventListener("focusout",()=>setTimeout(()=>syncEditing(document.activeElement),0));
 
-   setInterval(()=>{if(!active){const p=position(list);if(p.index!==index){index=p.index;render();}}},15000);
+   setInterval(()=>{
+     checkSchedule();
+     if(!active){const p=position(list);if(p.index!==index){index=p.index;render();}}
+   },15000);
+   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkSchedule();armBoundary();}});
+   root.addEventListener("pageshow",()=>{checkSchedule();armBoundary();});
 
    if("mediaSession" in navigator){
      const actions={play,pause,nexttrack:next,stop};
      for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn);}catch{}}
    }
    root.KoralifeRadio={play,pause,stop,next,toggle,
-     state:()=>({active,playing,bridge,index,filter,count:list.length,track:current(),music:musicOn,deck:audio===audioA?"A":"B",preloaded:standby().getAttribute("src")}),
+     state:()=>({active,playing,index,filter,count:list.length,track:current(),music:musicOn,deck:audio===audioA?"A":"B",
+       preloaded:standby().dataset.file||null,preloadedSource:standby().getAttribute("src"),
+       daypart:schedule.id,season:(season()||{}).id||null,cached:[...cache.keys()]}),
      get audio(){return audio;},decks};
+   armBoundary();
    render();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
