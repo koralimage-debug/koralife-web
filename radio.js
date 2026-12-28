@@ -1,8 +1,8 @@
 "use strict";
 (function(root){
- const FAITHS={all:"All Faiths",christian:"Christianity",muslim:"Islam",jewish:"Judaism",hindu:"Hinduism",buddhist:"Buddhism",other:"Interfaith"};
+ const FAITHS={all:"All Faiths",christian:"Christianity",muslim:"Islam",jewish:"Judaism",hindu:"Hinduism",buddhist:"Buddhism",sikh:"Sikhism",other:"Interfaith"};
  const TOPICS={peace:"Peace & Anxiety",healing:"Healing & Health",addiction:"Recovery & Freedom",family:"Family & Relationships",gratitude:"Gratitude & New Beginnings",guidance:"Guidance & Wisdom",grief:"Grief & Comfort"};
- const BRIDGE=4;
+ const BRIDGE=0;
  function buildPlaylist(manifest,studio,filter="all"){
    const prayers=[];
    const seen=new Set();
@@ -22,8 +22,8 @@
        prayers.push({id:c.id,file:c.file,voice:c.voice,faith:"other",title:"A quiet moment",topic:"Guided reflection",duration,kind:"reflection"});
      }
    }
-   const featured=(studio||[]).filter(c=>c&&c.file&&(c.kind==="song"||c.kind==="jingle"));
-   const reflections=(studio||[]).filter(c=>c&&c.file&&!seen.has(c.file)&&c.kind!=="song"&&c.kind!=="jingle");
+   const featured=(studio||[]).filter(c=>c&&c.file&&(c.kind==="song"||c.kind==="jingle"||c.kind==="sermon"));
+   const reflections=(studio||[]).filter(c=>c&&c.file&&!seen.has(c.file)&&!["song","jingle","sermon"].includes(c.kind));
    const all=[];
    let r=0;
    prayers.forEach((p,i)=>{
@@ -33,27 +33,38 @@
    while(r<reflections.length)all.push(reflections[r++]);
    const jingles=featured.filter(c=>c.kind==="jingle");
    const songs=featured.filter(c=>c.kind==="song");
-   let woven=all;
-   if(jingles.length||songs.length){
-     woven=[];
-     let j=0,k=0,segment=0;
-     const addJingle=()=>{if(jingles.length)woven.push(jingles[j++%jingles.length]);};
-     const addSong=()=>{if(songs.length)woven.push(songs[k++%songs.length]);};
-     all.forEach((t,i)=>{
-       woven.push(t);
-       const n=i+1;
-       if(n===2||(n>2&&(n-2)%6===0)){
-         if(segment%2===0)addJingle();else addSong();
-         segment++;
-       }
-     });
-     while(j<jingles.length)addJingle();
-     while(k<songs.length)addSong();
+   const sermons=featured.filter(c=>c.kind==="sermon");
+   songs.sort((x,y)=>Number(!!y.addedRotation)-Number(!!x.addedRotation));
+   jingles.sort((x,y)=>Number(!!y.addedRotation)-Number(!!x.addedRotation));
+   const programs=[];
+   for(let i=0;i<Math.max(songs.length,sermons.length);i++){
+     if(i<songs.length)programs.push([songs[i]]);
+     if(i<sermons.length)programs.push([sermons[i]]);
    }
+   // Keep the earlier short prayers and reflections together in small devotional segments.
+   const devotional=[];
+   for(let i=0;i<all.length;i+=3)devotional.push(all.slice(i,i+3));
+   const blocks=[];
+   if(!programs.length)blocks.push(...devotional);
+   else{
+     let d=0;
+     programs.forEach((p,i)=>{
+       blocks.push(p);
+       const target=Math.round((i+1)*devotional.length/programs.length);
+       while(d<target)blocks.push(devotional[d++]);
+     });
+   }
+   const woven=[];
+   let j=0;
+   for(const block of blocks){
+     woven.push(...block);
+     if(jingles.length)woven.push(jingles[j++%jingles.length]);
+   }
+   while(j<jingles.length)woven.push(jingles[j++]);
    if(!filter||filter==="all")return woven;
-   return all.filter(t=>t.faith===filter);
+   return [...sermons,...all].filter(t=>t.faith===filter);
  }
- function position(list,time=Date.now()){
+  function position(list,time=Date.now()){
    if(!list.length)return {index:0,offset:0,bridge:false,total:0};
    const total=list.reduce((n,t)=>n+t.duration+BRIDGE,0);
    const day=((time%86400000)+86400000)%86400000/1000;
@@ -78,7 +89,7 @@
    const $=id=>document.getElementById(id);
    const section=L.add("radio","Radio","radio-panel",
     '<span class="eyebrow">KORALIFE RADIO</span><h2>24-Hour Koralife Radio</h2>'+
-    '<p class="muted">A peaceful station of scripture, prayer, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
+    '<p class="muted">A peaceful station of scripture, prayer, short sermons from many faiths, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
     '<div class="radio-card"><div class="radio-top"><span class="radio-live"><span class="radio-dot" aria-hidden="true"></span><span id="radio-state">Ready to listen</span></span><span>24 / 7</span></div>'+
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
     '<span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
@@ -86,9 +97,9 @@
     '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-next" class="radio-secondary">Next</button></div>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
     '<div class="radio-options"><label for="radio-faith">Faith<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
-    '<p class="tiny muted" id="radio-note">Recorded readings are in English. Pure voice is the default for Islamic prayers unless you choose to turn soft music on.</p>'+
+    '<p class="tiny muted" id="radio-note">Recorded readings are in English. Islamic prayers and sermons are always voice-only.</p>'+
     '<div class="launch-card"><h3>Coming up next</h3><p id="radio-upnext"></p></div>'+
-    '<div class="launch-card"><h3>Songs &amp; Station IDs</h3><ul id="radio-featured" class="radio-featured"></ul></div>');
+    '<div class="launch-card"><h3>Songs, Sermons &amp; Station Jingles</h3><ul id="radio-featured" class="radio-featured"></ul></div>');
    if(!section)return;
    const select=$("radio-faith");
    for(const [id,name] of Object.entries(FAITHS)){const o=document.createElement("option");o.value=id;o.textContent=name;select.append(o);}
@@ -98,26 +109,46 @@
    mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-next" class="radio-secondary">Next</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button>';
    document.body.append(mini);
 
-   const audio=document.createElement("audio");
-   audio.id="koralife-radio-audio";audio.preload="none";audio.setAttribute("playsinline","");audio.hidden=true;
-   document.body.append(audio);
+   const audioA=document.createElement("audio"),audioB=document.createElement("audio");
+   const decks=[audioA,audioB];
+   decks.forEach((d,i)=>{
+     d.id=i===0?"koralife-radio-audio":"koralife-radio-audio-b";
+     d.preload="auto";d.setAttribute("playsinline","");d.hidden=true;
+     document.body.append(d);
+   });
+   let audio=audioA;
+   const standby=()=>audio===audioA?audioB:audioA;
+   const unlocked=new Set(),priming=new Map();
+   let handoffTimer=null,tailTimer=null;
 
-   const featuredTracks=(root.KoralifeRadioCatalog||[]).filter(c=>c.kind==="song"||c.kind==="jingle");
+   const featuredTracks=(root.KoralifeRadioCatalog||[]).filter(c=>c.kind==="song"||c.kind==="jingle"||c.kind==="sermon");
    let filter="all",list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
-   let index=position(list).index,active=false,playing=false,bridge=false,timer=null,generation=0,failures=0;
-   let musicOn=false,bridgeRemaining=BRIDGE*1000,bridgeStarted=0,loaded=false;
+   let index=position(list).index,active=false,playing=false,bridge=false,generation=0,failures=0;
+   let musicOn=false,loaded=false;
    const current=()=>list[index];
    const ha=()=>L.lang()==="ha";
    const tr=(en,h)=>ha()?h:en;
 
    function music(){return root.KoralifeSoftMusic;}
    function isMusic(t){return !!t&&(t.kind==="song"||t.kind==="jingle");}
+   function voiceOnly(t){return !!t&&(t.faith==="muslim"||t.voiceOnly===true);}
+   function noAddedMusic(t){return !t||isMusic(t)||voiceOnly(t);}
    function stopMusic(){if(musicOn){musicOn=false;if(music())music().stop();}}
    function syncMusic(){
      const t=current(),m=music();
-     const want=!!(playing&&t&&m&&!isMusic(t)&&m.enabled(t.faith));
+     const want=!!(playing&&t&&m&&!noAddedMusic(t)&&m.enabled(t.faith));
      if(want&&!musicOn){m.start();musicOn=true;}
-     else if(!want)stopMusic();
+     else if(!want){
+       stopMusic();
+       if(voiceOnly(t)&&m)m.stop();
+     }
+   }
+   function category(t){
+     if(!t)return "";
+     if(t.kind==="song")return "Music";
+     if(t.kind==="jingle")return "Station Jingle";
+     if(t.kind==="sermon")return "Short Sermon · "+FAITHS[t.faith];
+     return FAITHS[t.faith]+" · "+t.topic;
    }
    let progressValue=0,progressDirty=true;
    function setProgress(value){
@@ -156,7 +187,7 @@
      const label=playing?tr("Pause","Dakata"):active?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
      putText($("radio-mini-play"),playing?tr("Pause","Dakata"):tr("Play","Kunna"));
      putText($("radio-mini-title"),t.title);
-     putText($("radio-mini-guide"),t.voice+" · "+FAITHS[t.faith]);
+     putText($("radio-mini-guide"),category(t));
      const radioOpen=!section.hidden;
      const hide=!active||radioOpen;
      if(mini.hidden!==hide)mini.hidden=hide;
@@ -168,15 +199,20 @@
      paintProgress();
      putText($("radio-title"),t.title);
      putText($("radio-guide"),isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
-     putText($("radio-badge"),FAITHS[t.faith]+" · "+t.topic);
-     putText($("radio-state"),playing?(bridge?tr("A gentle pause","Ɗan hutu"):tr("On air","Ana watsawa")):active?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
+     putText($("radio-badge"),category(t));
+     putText($("radio-state"),playing?tr("On air","Ana watsawa"):active?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
      putText($("radio-play"),label);
      putAttr($("radio-play"),"aria-pressed",String(playing));
      const n=list[(index+1)%list.length];
-     putText($("radio-upnext"),n?n.title+" — "+n.voice+" · "+FAITHS[n.faith]:"");
-     const enabled=!isMusic(t)&&(music()?music().enabled(t.faith):t.faith!=="muslim");
+     let preview=n?n.title+" — "+category(n):"";
+     if(n&&n.kind==="jingle"&&list.length>2){
+       const following=list[(index+2)%list.length];
+       preview+=". Then: "+following.title+" — "+category(following);
+     }
+     putText($("radio-upnext"),preview);
+     const enabled=!noAddedMusic(t)&&(music()?music().enabled(t.faith):true);
      const mb=$("radio-music");
-     if(mb.disabled!==isMusic(t))mb.disabled=isMusic(t);
+     if(mb.disabled!==noAddedMusic(t))mb.disabled=noAddedMusic(t);
      putAttr(mb,"data-faith",t.faith);
      putAttr(mb,"data-on-label",tr("Soft music: On","Kiɗa mai laushi: A kunne"));
      putAttr(mb,"data-off-label",tr("Soft music: Off","Kiɗa mai laushi: A kashe"));
@@ -198,32 +234,125 @@
        }catch{}
      }
    }
-   function clearBridge(){clearTimeout(timer);timer=null;}
+   function clearTimers(){
+     clearTimeout(handoffTimer);handoffTimer=null;
+     clearTimeout(tailTimer);tailTimer=null;
+   }
    function stopOthers(){
      try{if(root.KoralifeVoice)root.KoralifeVoice.stop();}catch{}
      try{if(typeof root.KoralifeStopLegacyAudio==="function")root.KoralifeStopLegacyAudio();}catch{}
      if(music())music().stop();
      musicOn=false;
    }
-   function startTrack(i,offset=0){
+   function loadDeck(d,file){
+     d.preload="auto";
+     d.src=file;
+     d.load();
+   }
+   function rewind(d){
+     try{if(d.currentTime!==0)d.currentTime=0;}catch{}
+   }
+   function finishPriming(d){
+     if(!priming.has(d))return;
+     const saved=priming.get(d);
+     priming.delete(d);
+     if(d!==audio){d.pause();rewind(d);}
+     else rewind(d);
+     d.muted=saved.muted;
+   }
+   function preloadNext(){
+     if(!active||!list.length)return;
+     const d=standby(),n=list[(index+1)%list.length];
+     if(!n)return;
+     if(priming.has(d))finishPriming(d);
+     d.pause();
+     if(d.getAttribute("src")!==n.file||d.error)loadDeck(d,n.file);
+     else rewind(d);
+   }
+   function selectDeck(d){
+     audio=d;
+     audio.id="koralife-radio-audio";
+     standby().id="koralife-radio-audio-b";
+   }
+   function primeStandby(){
+     if(!active||!playing||!list.length)return;
+     const d=standby();
+     if(unlocked.has(d)||priming.has(d)||!d.getAttribute("src"))return;
+     const token={muted:d.muted};
+     priming.set(d,token);
+     d.muted=true;
+     let p;
+     try{p=d.play();}catch{
+       priming.delete(d);d.muted=token.muted;return;
+     }
+     Promise.resolve(p).then(()=>{
+       unlocked.add(d);
+       if(priming.get(d)===token)finishPriming(d);
+     }).catch(()=>{
+       if(priming.get(d)===token){priming.delete(d);d.muted=token.muted;}
+     });
+   }
+   function playCurrent(){
+     const d=audio,g=generation;
+     let p;
+     try{p=d.play();}catch(e){failed(g,e);return;}
+     if(p&&p.then)p.then(()=>{
+       unlocked.add(d);
+       if(g!==generation||d!==audio||!playing){
+         if(d!==audio||!playing){if(!priming.has(d))d.pause();}
+       }
+     }).catch(e=>failed(g,e));
+   }
+   function startTrack(i,offset=0,automatic=false){
      if(!list.length)return;
-     clearBridge();bridge=false;
+     clearTimers();bridge=false;
      index=((i%list.length)+list.length)%list.length;
-     const t=current(),g=++generation;
+     const t=current();
+     ++generation;
+     const previous=audio,other=standby();
+     let useOther=other.getAttribute("src")===t.file&&!other.error;
+     if(priming.has(other))finishPriming(other);
+     if(priming.has(previous))finishPriming(previous);
+
+     const overlap=automatic&&!previous.ended&&!voiceOnly(t)&&previous.dataset.voiceOnly!=="true"&&previous.readyState>=2;
+     if(useOther){
+       selectDeck(other);
+       rewind(audio);
+     }else{
+       previous.pause();
+       // Use the idle deck for a new selection, leaving the previous deck available to preload.
+       other.pause();
+       selectDeck(other);
+       loadDeck(audio,t.file);
+     }
      active=true;playing=true;loaded=true;
      $("radio-status").textContent="";
      setProgress(0);
-     audio.src=t.file;
      audio.setAttribute("data-voice",t.voice);
+     audio.dataset.voiceOnly=String(voiceOnly(t));
+     const d=audio,g=generation;
      if(offset>0){
-       audio.addEventListener("loadedmetadata",()=>{if(g===generation){try{audio.currentTime=offset;}catch{}}},{once:true});
+       const seek=()=>{if(g===generation){try{d.currentTime=offset;}catch{}}};
+       if(d.readyState>=1)seek();else d.addEventListener("loadedmetadata",seek,{once:true});
      }
-     // Keep the ambient pad continuous when the next track uses the same music setting.
+     if(voiceOnly(t)&&music())music().stop();
+     // Start the prepared deck before doing any further loading or rendering.
+     playCurrent();
      syncMusic();
      render();
-     let p;
-     try{p=audio.play();}catch(e){failed(g,e);return;}
-     if(p&&p.catch)p.catch(e=>failed(g,e));
+     if(overlap){
+       tailTimer=setTimeout(()=>{
+         tailTimer=null;
+         if(g===generation)preloadNext();
+       },Math.max(30,Math.min(300,((previous.duration-previous.currentTime)||0)*1000+20)));
+     }else{
+       previous.pause();
+       preloadNext();
+     }
+   }
+   function advance(){
+     if(!active||!playing||!loaded)return;
+     startTrack(index+1,0,true);
    }
    function failed(g,e){
      if(g!==generation||!playing)return;
@@ -247,60 +376,97 @@
        const p=position(list);
        // Begin the scheduled recording at its opening so every listener hears the scripture first.
        startTrack(p.index);
+       primeStandby();
        return;
      }
      playing=true;
-     if(bridge){scheduleBridge();syncMusic();render();return;}
-     if(!loaded){startTrack(index);return;}
-     const g=generation;
+     if(!loaded){startTrack(index);primeStandby();return;}
+     if(audio.ended){startTrack(index+1);primeStandby();return;}
      syncMusic();render();
-     try{const p=audio.play();if(p&&p.catch)p.catch(e=>failed(g,e));}catch(e){failed(g,e);}
+     playCurrent();
+     preloadNext();
+     primeStandby();
    }
    function pause(){
      if(!active)return;
-     if(bridge&&playing){bridgeRemaining=Math.max(0,bridgeRemaining-(Date.now()-bridgeStarted));}
-     clearBridge();
-     playing=false;audio.pause();stopMusic();render();
+     const hadTail=tailTimer!==null;
+     clearTimers();
+     playing=false;
+     for(const d of decks){
+       if(priming.has(d))finishPriming(d);
+       d.pause();
+     }
+     if(hadTail)preloadNext();
+     stopMusic();render();
    }
    function stop(){
-     clearBridge();generation++;
+     clearTimers();generation++;
      active=false;playing=false;bridge=false;loaded=false;
-     audio.pause();stopMusic();
-     audio.removeAttribute("src");
-     try{audio.load();}catch{}
+     for(const d of decks){
+       if(priming.has(d)){d.muted=priming.get(d).muted;priming.delete(d);}
+       d.pause();d.removeAttribute("src");
+       try{d.load();}catch{}
+     }
+     stopMusic();
      setProgress(0);
      render();
-   }
-   function scheduleBridge(){
-     clearBridge();bridgeStarted=Date.now();
-     timer=setTimeout(()=>{timer=null;if(playing&&bridge)startTrack(index+1);},bridgeRemaining);
    }
    function next(){
      if(!list.length)return;
      if(!active){
        index=(index+1)%list.length;render();return;
      }
-     if(playing){failures=0;startTrack(index+1);}
+     if(playing){failures=0;startTrack(index+1);primeStandby();}
      else{
-       generation++;index=(index+1)%list.length;bridge=false;clearBridge();
-       audio.src=current().file;loaded=true;
+       clearTimers();generation++;index=(index+1)%list.length;bridge=false;
+       const other=standby();
+       audio.pause();other.pause();
+       if(other.getAttribute("src")===current().file&&!other.error){selectDeck(other);rewind(audio);}
+       else{selectDeck(other);loadDeck(audio,current().file);}
+       loaded=true;preloadNext();
        setProgress(0);render();
      }
    }
    function toggle(){if(playing)pause();else play();}
 
-   audio.addEventListener("playing",()=>{if(active&&playing){failures=0;syncMusic();render();}});
-   audio.addEventListener("ended",()=>{
-     if(!active||!playing)return;
-     bridge=true;
-     const t=current();
-     bridgeRemaining=(music()&&music().enabled(t.faith)?BRIDGE:1.5)*1000;
-     syncMusic();scheduleBridge();render();
-   });
-   audio.addEventListener("error",()=>{if(active&&loaded&&audio.getAttribute("src"))failed(generation,new Error("audio"));});
-   audio.addEventListener("timeupdate",()=>{
-     if(audio.duration>0&&Number.isFinite(audio.duration))setProgress(audio.currentTime/audio.duration);
-   });
+   function checkHandoff(d){
+     if(d!==audio||!active||!playing||!loaded||d.paused||d.seeking)return;
+     const duration=d.duration;
+     if(!(duration>0)||!Number.isFinite(duration))return;
+     const remaining=(duration-d.currentTime)/(d.playbackRate||1);
+     if(remaining<=0.25){advance();return;}
+     if(remaining<=1.5&&handoffTimer===null){
+       const g=generation;
+       handoffTimer=setTimeout(()=>{
+         handoffTimer=null;
+         if(g===generation)checkHandoff(d);
+       },Math.max(10,(remaining-0.25)*1000));
+     }
+   }
+   for(const d of decks){
+     d.addEventListener("playing",()=>{
+       if(priming.has(d))return;
+       if(d===audio&&active&&playing){failures=0;syncMusic();render();}
+     });
+     d.addEventListener("ended",()=>{
+       if(d===audio){advance();return;}
+       if(tailTimer!==null&&active){
+         clearTimeout(tailTimer);tailTimer=null;
+         preloadNext();
+       }
+     });
+     d.addEventListener("error",()=>{
+       if(d===audio&&active&&loaded&&d.getAttribute("src"))failed(generation,new Error("audio"));
+     });
+     d.addEventListener("timeupdate",()=>{
+       if(d!==audio)return;
+       if(d.duration>0&&Number.isFinite(d.duration))setProgress(d.currentTime/d.duration);
+       checkHandoff(d);
+     });
+     d.addEventListener("seeking",()=>{
+       if(d===audio){clearTimeout(handoffTimer);handoffTimer=null;}
+     });
+   }
 
    $("radio-play").onclick=toggle;
    $("radio-mini-play").onclick=toggle;
@@ -312,12 +478,12 @@
    $("radio-mini-close").onclick=stop;
    $("radio-mini-open").onclick=()=>L.open("radio");
    const featuredList=$("radio-featured");
-   const ordered=[...featuredTracks.filter(t=>t.kind==="song"),...featuredTracks.filter(t=>t.kind==="jingle")];
+   const ordered=[...featuredTracks.filter(t=>t.kind==="song"),...featuredTracks.filter(t=>t.kind==="sermon"),...featuredTracks.filter(t=>t.kind==="jingle")];
    for(const t of ordered){
      const li=document.createElement("li"),b=document.createElement("button");
      b.type="button";b.className="radio-featured-track";b.dataset.radioFeatured=t.id;
      const name=document.createElement("span"),label=document.createElement("strong"),detail=document.createElement("small"),time=document.createElement("span");
-     label.textContent=t.title;detail.textContent=t.topic;
+     label.textContent=t.title;detail.textContent=category(t);
      const seconds=Math.round(t.duration);
      time.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
      name.append(label,detail);b.append(name,time);li.append(b);featuredList.append(li);
@@ -330,11 +496,11 @@
        if(i<0)return;
        stopOthers();
        if(music())music().unlock();
-       failures=0;startTrack(i);
+       failures=0;startTrack(i);primeStandby();
      };
    }
    $("radio-music").onclick=()=>{
-     const m=music(),t=current();if(!m||!t||isMusic(t))return;
+     const m=music(),t=current();if(!m||!t||noAddedMusic(t))return;
      m.setPref(!m.enabled(t.faith));
      syncMusic();render();
    };
@@ -343,18 +509,19 @@
      filter=select.value;
      list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
      const p=position(list);
-     clearBridge();bridge=false;generation++;
-     if(wasPlaying){startTrack(p.index);}
+     clearTimers();bridge=false;generation++;
+     for(const d of decks){if(priming.has(d))finishPriming(d);}
+     if(wasPlaying){startTrack(p.index);primeStandby();}
      else{
-       index=p.index;audio.pause();loaded=false;
-       setProgress(0);render();
+       index=p.index;for(const d of decks)d.pause();loaded=false;
+       stopMusic();setProgress(0);render();
      }
    };
 
    // Other recordings and live conversations take priority over the radio.
    document.addEventListener("play",e=>{
      const a=e.target;
-     if(a&&a!==audio&&a.tagName==="AUDIO"&&playing)pause();
+     if(a&&!decks.includes(a)&&a.tagName==="AUDIO"&&playing)pause();
    },true);
    document.addEventListener("click",e=>{
      const t=e.target;if(!t||!t.closest)return;
@@ -387,8 +554,8 @@
      for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn);}catch{}}
    }
    root.KoralifeRadio={play,pause,stop,next,toggle,
-     state:()=>({active,playing,bridge,index,filter,count:list.length,track:current(),music:musicOn}),
-     audio};
+     state:()=>({active,playing,bridge,index,filter,count:list.length,track:current(),music:musicOn,deck:audio===audioA?"A":"B",preloaded:standby().getAttribute("src")}),
+     get audio(){return audio;},decks};
    render();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
