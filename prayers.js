@@ -2,7 +2,7 @@
 (()=>{
 const lib=window.KoralifePrayerLibrary;
 if(!lib)return;
-const langMap={English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig"};
+const langMap={English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig",Hausa:"ha"};
 const topicTheme={marriage:"family",family:"family",singleparent:"family",work:"guidance",change:"gratitude",confidence:"peace",loss:"grief",illness:"healing",distress:"peace",financial:"guidance",addiction:"addiction"};
 function voiceData(faith,lang,theme){
  const d=lib.entries[faith]&&lib.entries[faith][lang]&&lib.entries[faith][lang][theme];
@@ -70,7 +70,7 @@ function renderLibrary(){
   if(src){b.setAttribute("data-live-agent",src.getAttribute("data-live-agent")||"");b.setAttribute("lang",src.getAttribute("lang")||lang);}
   const top=document.createElement("span");top.className="live-start-top";top.textContent="Click to pray";
   const sub=document.createElement("span");sub.className="live-start-sub";
-  const langName={en:"English",es:"Español",fr:"Français",pt:"Português",ar:"العربية",yo:"Yorùbá",ig:"Igbo"}[lang]||"English";
+  const langName={en:"English",es:"Español",fr:"Français",pt:"Português",ar:"العربية",yo:"Yorùbá",ig:"Igbo",ha:"Hausa"}[lang]||"English";
   const shown=guide==="Daniel"?(lang==="ar"?"ليو":"Leo"):(lang==="ar"?"مايا":"Maya");
   sub.textContent=shown+" ("+langName+")";
   b.append(top,sub);

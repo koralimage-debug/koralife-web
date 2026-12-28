@@ -3,8 +3,8 @@
 const data = window.KoralifeDailyPrayerData;
 if (!data) return;
 
-const LANGS = ["en","es","fr","pt","ar","yo","ig"];
-const LANG_NAME = {English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig"};
+const LANGS = ["en","es","fr","pt","ar","yo","ig","ha"];
+const LANG_NAME = {English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig",Hausa:"ha"};
 const FAITHS = [
   ["christian","Christianity"],["muslim","Islam"],["jewish","Judaism"],
   ["hindu","Hinduism"],["buddhist","Buddhism"],["other","Universal / Spiritual"]
@@ -123,6 +123,66 @@ const SPECIAL_ASK = {
   winter:{en:"keep me warm in hope, and near to people who care, through the quiet season",es:"mantenme abrigado en la esperanza, y cerca de quienes cuidan, en esta temporada quieta",fr:"garde-moi au chaud dans l'espérance, et près de ceux qui prennent soin, en cette saison calme",pt:"mantém-me aquecido na esperança, e perto de quem cuida, nesta época quieta",ar:"أبقني دافئًا في الرجاء، وقريبًا ممن يعتنون، في هذا الموسم الهادئ",yo:"pa mí mọ́ nínú ìrètí, kí n sì wà nítòsí àwọn tí ń tọ́jú, ní àsìkò tí ó dákẹ́ yìí",ig:"debe m n'okpomọkụ nke olileanya, na nso ndị na-elekọta, n'oge a dị jụụ"}
 };
 
+// Hausa daily prayer content
+(() => {
+  const ha = {
+"through Jesus Christ our Lord. Amen.": "ta wurin Yesu Almasihu Ubangijinmu. Amin.",
+"O Allah, send peace and blessings upon Prophet Muhammad, and accept this prayer. Ameen.": "Ya Allah, ka saukar da salama da albarka ga Annabi Muhammad, ka kuma karɓi wannan addu'a. Amin.",
+"Blessed are You, Adonai, who hears prayer. Amen.": "Albarka a gare Ka, Adonai, wanda ke jin addu'a. Amin.",
+"Om Shanti, Shanti, Shanti.": "Om Shanti, Shanti, Shanti.",
+"May you and all beings be safe, peaceful, and free from suffering.": "Bari kai da dukan halittu ku kasance cikin aminci, salama, da 'yanci daga wahala.",
+"May peace, clarity, and strength stay with you.": "Bari salama, fahimta, da ƙarfi su kasance tare da kai.",
+"Lord, as this morning begins,": "Ya Ubangiji, a farkon wannan safiya,",
+"Lord, as this night settles,": "Ya Ubangiji, a lokacin da wannan dare ya sauka,",
+"O Allah, as this morning begins,": "Ya Allah, a farkon wannan safiya,",
+"O Allah, as this night settles,": "Ya Allah, a lokacin da wannan dare ya sauka,",
+"Holy One, as this morning begins,": "Mai tsarki, a farkon wannan safiya,",
+"Holy One, as this night settles,": "Mai tsarki, a lokacin da wannan dare ya sauka,",
+"O Divine, as this morning begins,": "Ya Mai Daukaka, a farkon wannan safiya,",
+"O Divine, as this night settles,": "Ya Mai Daukaka, a lokacin da wannan dare ya sauka,",
+"Guide me toward caring people and wise help.": "Ka shiryar da ni zuwa ga mutane masu kulawa da taimako mai hikima.",
+"Hold me gently and give me rest.": "Ka riƙe ni da laushi ka kuma ba ni hutu.",
+"Keep me and those I love in Your care through the night.": "Ka kiyaye ni da waɗanda nake ƙauna a cikin kulawarka a tsawon dare.",
+"Stay near me through this day,": "ka kasance kusa da ni a tsawon wannan ranar,",
+"Stay near me through this day.": "Ka kasance kusa da ni a tsawon wannan ranar.",
+"Watch over me and give me rest.": "Ka tsare ni ka kuma ba ni hutu.",
+"watch over me and give me rest,": "ka tsare ni ka kuma ba ni hutu,",
+"As this morning begins, may the intention of": "A farkon wannan safiya, bari niyyar",
+"As this night settles, may the intention of": "A lokacin da wannan dare ya sauka, bari niyyar",
+"be held with kindness. May the heart stay steady and gentle.": "ta kasance cikin alheri. Bari zuciya ta kasance da natsuwa da laushi.",
+"stay close. May this moment be gentle and honest.": "ta kasance kusa. Bari wannan lokaci ya kasance da laushi da gaskiya.",
+"New Year's Day": "Ranar Sabuwar Shekara",
+"Christmas": "Kirsimeti",
+"New Year's Eve": "Daren Sabuwar Shekara",
+"Thanksgiving / Gratitude Day": "Ranar Godiya",
+"International Day of Peace": "Ranar Salama ta Duniya",
+"Day of Reflection and Care": "Ranar Tunani da Kulawa",
+"Spring reflection": "Tunanin bazara",
+"Summer reflection": "Tunanin lokacin rani",
+"Autumn reflection": "Tunanin kaka",
+"Winter reflection": "Tunanin hunturu",
+"be near every heart that is tired, and help me care for my own heart with gentleness": "ka kasance kusa da kowace zuciya da ta gaji, ka kuma taimaka min kula da zuciyata da laushi",
+"bless this new year, and give me a steady heart for the days ahead": "ka albarkaci wannan sabuwar shekara, ka kuma ba ni zuciya mai natsuwa ga kwanakin da ke gaba",
+"fill this day with peace, kindness, and hope for every home": "ka cika wannan ranar da salama, alheri, da fata ga kowane gida",
+"give me a grateful heart for the care, the people, and the small mercies of this season": "ka ba ni zuciyar godiya ga kulawa, mutane, da ƙananan rahamomin wannan lokaci",
+"give me light, rest, and kindness through these longer days": "ka ba ni haske, hutu, da alheri a cikin waɗannan kwanaki masu tsawo",
+"help me close this year with gratitude, and step gently into what comes next": "ka taimaka min ƙare wannan shekara da godiya, in kuma shiga abin da zai biyo baya a hankali",
+"help me release what I no longer need, and keep what is good": "ka taimaka min sakin abin da ba na buƙata kuma, in kuma riƙe abin da yake da kyau",
+"help new hope grow gently, the way new life returns in spring": "ka taimaka wa sabuwar fata ta yi girma a hankali, kamar yadda sabuwar rayuwa ke dawowa a bazara",
+"keep me warm in hope, and near to people who care, through the quiet season": "ka kiyaye ni cikin dumin fata, da kusa da mutanen da ke kulawa, a wannan lokaci mai natsuwa",
+"plant peace in my heart, in my home, and among people everywhere": "ka dasa salama a zuciyata, a gidana, da tsakanin mutane a ko'ina"
+};
+  function add(o){
+    if(!o||typeof o!=="object")return;
+    if(typeof o.en==="string"&&typeof o.ig==="string"){
+      if(Object.prototype.hasOwnProperty.call(ha,o.en))o.ha=ha[o.en];
+      return;
+    }
+    Object.values(o).forEach(add);
+  }
+  [CLOSE,OPEN,HOLD,WISH,WISH_TAIL,SPECIAL,SPECIAL_ASK].forEach(add);
+})();
+
 function composePrayer(faith, lang, period, ask, title){
   const close = CLOSE[faith][lang];
   if (faith === "buddhist" || faith === "other") {
@@ -186,13 +246,14 @@ const UI = {
   pt:{title:"Companheiro diário de oração",optional:"Opcional — para ficar consigo em oração nos tempos difíceis, para todas as fés.",morning:"Manhã",night:"Noite",day:"Dia",listen:"Ouvir / Ler em voz alta",stop:"Parar",musicOn:"Música suave: ligada",musicOff:"Música suave: desligada",islamNote:"A voz pura é o padrão nas orações islâmicas. Pode ligar a música suave quando quiser.",feel:"Está a sentir-se melhor?",peaceful:"Sim, mais em paz",lighter:"Um pouco mais leve",heavy:"Ainda pesado — falar com Maya ou Leo",peaceReply:"Fico feliz que haja um pouco mais de paz. Pode voltar a esta oração quando precisar.",lightReply:"Um pouco mais leve já é um passo real. Seja gentil consigo.",heavyReply:"Está bem se ainda parecer pesado. Maya ou Leo podem ficar consigo em oração.",pray:"Toque para orar",month:"A rotação deste mês",special:"Oração de dia especial",browse:"Ver qualquer dia"},
   ar:{title:"رفيق الصلاة اليومي",optional:"اختياري — ليبقى معك في الصلاة خلال الأوقات الصعبة، لجميع الأديان.",morning:"الصباح",night:"المساء",day:"اليوم",listen:"استمع / اقرأ بصوت",stop:"إيقاف",musicOn:"موسيقى هادئة: تشغيل",musicOff:"موسيقى هادئة: إيقاف",islamNote:"الصوت وحده هو الافتراضي للصلوات الإسلامية. يمكنك تشغيل الموسيقى الهادئة متى شئت.",feel:"هل تشعر بتحسن؟",peaceful:"نعم، أكثر سلامًا",lighter:"أخف قليلًا",heavy:"ما زال ثقيلًا — تحدث مع مايا أو ليو",peaceReply:"يسعدني أن هناك مزيدًا من السلام. يمكنك العودة إلى هذه الصلاة متى احتجت إليها.",lightReply:"أن تشعر بخفة ولو قليلًا خطوة حقيقية. كن لطيفًا مع نفسك.",heavyReply:"لا بأس إن بقي الأمر ثقيلًا. يمكن لمايا أو ليو أن يبقيا معك في الصلاة.",pray:"انقر للصلاة",month:"تناوب هذا الشهر",special:"صلاة يوم خاص",browse:"تصفح أي يوم"},
   yo:{title:"Alábàáṣepọ̀ Àdúrà Ojoojúmọ́",optional:"Àṣàyàn ni — láti bá ọ gbé nínú àdúrà ní àsìkò tí ó nira, fún gbogbo ìgbàgbọ́.",morning:"Òwúrọ̀",night:"Alẹ́",day:"Ọjọ́",listen:"Gbọ́ / Kà sókè",stop:"Dúró",musicOn:"Orin pẹ̀lẹ́: Tàn",musicOff:"Orin pẹ̀lẹ́: Pa",islamNote:"Ohùn nìkan ni àṣà fún àdúrà Ìmàle. O lè tan orin pẹ̀lẹ́ nígbàkígbà.",feel:"Ṣé ara rẹ yá díẹ̀?",peaceful:"Bẹ́ẹ̀ ni, mo ní àlàáfíà sí i",lighter:"Ó fúyẹ́ díẹ̀",heavy:"Ó ṣì wúwo — bá Maya tàbí Leo sọ̀rọ̀",peaceReply:"Inú mi dùn pé àlàáfíà díẹ̀ ti wà. O lè padà sí àdúrà yìí nígbà tí o bá nílò rẹ̀.",lightReply:"Fífúyẹ́ díẹ̀ ṣì jẹ́ ìgbésẹ̀ tòótọ́. Ṣe pẹ̀lẹ́ sí ara rẹ.",heavyReply:"Kò burú bí ó bá ṣì wúwo. Maya tàbí Leo lè bá ọ gbé nínú àdúrà.",pray:"Tẹ̀ láti gbàdúrà",month:"Yíyípadà oṣù yìí",special:"Àdúrà ọjọ́ pàtàkì",browse:"Wo ọjọ́ èyíkéyìí"},
-  ig:{title:"Onye ibe Ekpere Kwa Ụbọchị",optional:"Ọ bụ nhọrọ — ịnọnyere gị n’ekpere n’oge siri ike, maka okpukpe niile.",morning:"Ụtụtụ",night:"Abalị",day:"Ụbọchị",listen:"Gee / Gụọ n’olu",stop:"Kwụsị",musicOn:"Egwu dị nro: Gbanye",musicOff:"Egwu dị nro: Gbanyụọ",islamNote:"Olu naanị bụ ihe a na-eji eme ekpere ndị Alakụba. I nwere ike ịgbanye egwu dị nro mgbe ọ bụla.",feel:"Ahụ ọ dị gị mma karịa?",peaceful:"Ee, udo karịrị",lighter:"Ọ dị mfe ntakịrị",heavy:"Ọ ka dị arọ — gwa Maya ma ọ bụ Leo okwu",peaceReply:"Obi dị m ụtọ na udo dịkwuo. I nwere ike ịlaghachi n’ekpere a mgbe ị chọrọ ya.",lightReply:"Ịdị mfe ntakịrị bụkwa nzọụkwụ eziokwu. Dịrị onwe gị nwayọọ.",heavyReply:"Ọ dị mma ma ọ bụrụ na ọ ka dị arọ. Maya ma ọ bụ Leo nwere ike ịnọnyere gị n’ekpere.",pray:"Pịa ka i kpee ekpere",month:"Ntụgharị nke ọnwa a",special:"Ekpere ụbọchị pụrụ iche",browse:"Lee ụbọchị ọ bụla"}
+  ig:{title:"Onye ibe Ekpere Kwa Ụbọchị",optional:"Ọ bụ nhọrọ — ịnọnyere gị n’ekpere n’oge siri ike, maka okpukpe niile.",morning:"Ụtụtụ",night:"Abalị",day:"Ụbọchị",listen:"Gee / Gụọ n’olu",stop:"Kwụsị",musicOn:"Egwu dị nro: Gbanye",musicOff:"Egwu dị nro: Gbanyụọ",islamNote:"Olu naanị bụ ihe a na-eji eme ekpere ndị Alakụba. I nwere ike ịgbanye egwu dị nro mgbe ọ bụla.",feel:"Ahụ ọ dị gị mma karịa?",peaceful:"Ee, udo karịrị",lighter:"Ọ dị mfe ntakịrị",heavy:"Ọ ka dị arọ — gwa Maya ma ọ bụ Leo okwu",peaceReply:"Obi dị m ụtọ na udo dịkwuo. I nwere ike ịlaghachi n’ekpere a mgbe ị chọrọ ya.",lightReply:"Ịdị mfe ntakịrị bụkwa nzọụkwụ eziokwu. Dịrị onwe gị nwayọọ.",heavyReply:"Ọ dị mma ma ọ bụrụ na ọ ka dị arọ. Maya ma ọ bụ Leo nwere ike ịnọnyere gị n’ekpere.",pray:"Pịa ka i kpee ekpere",month:"Ntụgharị nke ọnwa a",special:"Ekpere ụbọchị pụrụ iche",browse:"Lee ụbọchị ọ bụla"},
+  ha:{"title": "Abokin Addu'a na Yau da Kullum", "optional": "Zaɓi ne — kasancewa tare da kai cikin addu'a a lokutan wahala, ga dukan addinai.", "morning": "Safiya", "night": "Dare", "day": "Rana", "listen": "Saurara / Karanta da ƙarfi", "stop": "Tsaya", "musicOn": "Kiɗa mai laushi: A kunne", "musicOff": "Kiɗa mai laushi: A kashe", "islamNote": "Murya kaɗai ita ce aka saba da ita ga addu'o'in Musulunci. Za ka iya kunna kiɗa mai laushi kowane lokaci.", "feel": "Kana jin daɗi yanzu?", "peaceful": "I, na fi samun salama", "lighter": "Na ɗan sami sauƙi", "heavy": "Har yanzu yana da nauyi — yi magana da Maya ko Leo", "peaceReply": "Ina farin ciki da ka ɗan sami salama. Za ka iya komawa ga wannan addu'a duk lokacin da kake buƙata.", "lightReply": "Samun ɗan sauƙi har yanzu mataki ne na gaskiya. Ka yi laushi da kanka.", "heavyReply": "Babu laifi idan har yanzu yana da nauyi. Maya ko Leo za su iya kasancewa tare da kai cikin addu'a.", "pray": "Danna don addu'a", "month": "Juyawar wannan watan", "special": "Addu'ar rana ta musamman", "browse": "Duba kowace rana"}
 };
 
-const LANG_LABEL = {en:"English",es:"Español",fr:"Français",pt:"Português",ar:"العربية",yo:"Yorùbá",ig:"Igbo"};
+const LANG_LABEL = {ha:"Hausa",en:"English",es:"Español",fr:"Français",pt:"Português",ar:"العربية",yo:"Yorùbá",ig:"Igbo"};
 const GUIDE_LABEL = {
   en:{Maya:"Maya",Leo:"Leo"},es:{Maya:"Maya",Leo:"Leo"},fr:{Maya:"Maya",Leo:"Leo"},pt:{Maya:"Maya",Leo:"Leo"},
-  ar:{Maya:"مايا",Leo:"ليو"},yo:{Maya:"Maya",Leo:"Leo"},ig:{Maya:"Maya",Leo:"Leo"}
+  ar:{Maya:"مايا",Leo:"ليو"},yo:{Maya:"Maya",Leo:"Leo"},ig:{Maya:"Maya",Leo:"Leo"},ha:{Maya:"Maya",Leo:"Leo"}
 };
 
 let musicPref = null;
@@ -420,7 +481,7 @@ function renderCompanion(){
   langLabel.textContent = "Language";
   const langSel = document.createElement("select");
   langSel.id = "companion-language";
-  [["en","English"],["es","Spanish"],["fr","French"],["pt","Portuguese"],["ar","Arabic"],["yo","Yoruba"],["ig","Igbo"]].forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; langSel.append(o); });
+  [["en","English"],["es","Spanish"],["fr","French"],["pt","Portuguese"],["ar","Arabic"],["yo","Yoruba"],["ig","Igbo"],["ha","Hausa"]].forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; langSel.append(o); });
   langSel.value = lang;
   langLabel.append(langSel);
   const dayLabel = document.createElement("label");

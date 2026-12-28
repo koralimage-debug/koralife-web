@@ -1,6 +1,6 @@
 "use strict";
 (function (root) {
-  const LANGS = ["en", "es", "fr", "pt", "ar", "yo", "ig"];
+  const LANGS = ["en", "es", "fr", "pt", "ar", "yo", "ig", "ha"];
   const INDEX_KEY = "koralife.greetingIndex";
   const SEEN_KEY = "koralife.liveSeen";
 
@@ -197,6 +197,43 @@
     ig: (topic) => " Ị bịara na " + topic + " n'obi gị"
   };
 
+  TOD.ha = { morning: "Ina kwana", afternoon: "Barka da rana", evening: "Barka da yamma" };
+  GUIDE.ha = { Maya: "Maya", Daniel: "Leo" };
+  Object.entries({
+    marriage: "aure da alaƙa",
+    family: "iyali da kiwon yara",
+    work: "aiki da manufar rayuwa",
+    change: "sauye-sauyen rayuwa",
+    confidence: "ƙwarin gwiwa",
+    loss: "rasuwa da baƙin ciki",
+    illness: "rashin lafiya da kula da marasa lafiya",
+    distress: "baƙin ciki ko yawan damuwa",
+    singleparent: "kiwon yara kaɗai",
+    financial: "damuwar kuɗi",
+    addiction: "jaraba da murmurewa"
+  }).forEach(([id, label]) => { TOPICS[id].ha = label; });
+  PHASES.ha = { encouragement: "Ƙarfafawa", prayer: "Addu'a / tunani", closure: "Ƙarshen tattaunawa da ƙauna" };
+  INVITE.ha = {
+    title: "Minti biyar naka na salama sun cika",
+    body: "Tattaunawa kai tsaye kyauta tana ɗaukar minti biyar. Idan kana son tattaunawa mai tsawo ba tare da gaggawa ba, za ka iya duba shirye-shiryen Koralife.",
+    button: "Duba shirye-shiryen Koralife"
+  };
+  OPENERS.ha = {
+    first: [
+      (c) => c.tod + c.name + ". Ni ne " + c.guide + ", kuma ina farin ciki da kasancewarka a nan" + c.topic + ". Muna da minti biyar na salama tare: lokacin magana da samun ƙarfafawa, gajeriyar addu'a ko tunani mai natsuwa idan kana so, da ƙarshe mai ƙauna.",
+      (c) => c.tod + c.name + ". Ka ɗauki numfashi a hankali. Waɗannan minti biyar na salama naka ne" + c.topic + ": lokacin magana da samun ƙarfafawa, gajeriyar addu'a ko tunani mai natsuwa idan kana so, da ƙarshe mai ƙauna.",
+      (c) => "Sannu" + c.name + ". " + c.tod + ". Barka da zuwa wannan wurin natsuwa" + c.topic + ". Za mu raba minti biyar na salama, tare da lokacin magana da samun ƙarfafawa, gajeriyar addu'a ko tunani idan kana so, da ƙarshe mai laushi.",
+      (c) => c.tod + c.name + ". Za ka iya yin magana cikin 'yanci a nan" + c.topic + ". Na tsawon minti biyar na salama za mu yi magana mu kuma sami ƙarfafawa, mu bar wuri ga gajeriyar addu'a ko tunani idan kana so, mu kuma ƙare da ƙauna."
+    ],
+    returning: [
+      (c) => c.tod + c.name + ". Barka da dawowa. Ni ne " + c.guide + ", kuma yana da daɗi in sake kasancewa tare da kai" + c.topic + ". Muna da minti biyar na salama tare: lokacin magana da samun ƙarfafawa, gajeriyar addu'a ko tunani mai natsuwa idan kana so, da ƙarshe mai ƙauna.",
+      (c) => c.tod + c.name + ". Ina farin ciki da ka dawo. Waɗannan minti biyar na salama suna nan don kai kuma" + c.topic + ": lokacin magana da samun ƙarfafawa, gajeriyar addu'a ko tunani mai natsuwa idan kana so, da ƙarshe mai ƙauna.",
+      (c) => "Sannu kuma" + c.name + ". " + c.tod + ". Na gode da ka dawo" + c.topic + ". Za mu raba minti biyar na salama, tare da lokacin magana da samun ƙarfafawa, gajeriyar addu'a ko tunani idan kana so, da ƙarshe mai laushi.",
+      (c) => c.tod + c.name + ". Barka da dawowa wannan wurin natsuwa" + c.topic + ". Na tsawon minti biyar na salama za mu yi magana mu kuma sami ƙarfafawa, mu bar wuri ga gajeriyar addu'a ko tunani idan kana so, mu kuma ƙare da ƙauna."
+    ]
+  };
+  TOPIC_LEAD.ha = (topic) => ". Abin da ke zuciyarka shi ne " + topic;
+
   function normLang(lang) {
     return LANGS.includes(lang) ? lang : "en";
   }
@@ -291,7 +328,7 @@
     return PHASES[l][phaseForRemaining(left)];
   }
 
-  const AGAIN = {"en": "Start another 5-minute session", "es": "Empezar otra sesión de 5 minutos", "fr": "Commencer une autre session de 5 minutes", "pt": "Começar outra sessão de 5 minutos", "ar": "ابدأ جلسة أخرى مدتها 5 دقائق", "yo": "Bẹ̀rẹ̀ ìpàdé ìṣẹ́jú márùn-ún mìíràn", "ig": "Malite oge nkeji ise ọzọ"};
+  const AGAIN = {"en": "Start another 5-minute session", "es": "Empezar otra sesión de 5 minutos", "fr": "Commencer une autre session de 5 minutes", "pt": "Começar outra sessão de 5 minutos", "ar": "ابدأ جلسة أخرى مدتها 5 دقائق", "yo": "Bẹ̀rẹ̀ ìpàdé ìṣẹ́jú márùn-ún mìíràn", "ig": "Malite oge nkeji ise ọzọ", "ha": "Fara wata tattaunawa ta minti 5"};
   function inviteCopy(lang) {
     const l = normLang(lang);
     return Object.assign({}, INVITE[l], { again: AGAIN[l] });

@@ -28,6 +28,7 @@ const translations={
  pt:{Numbers:"Números",Jeremiah:"Jeremias",Psalms:"Salmos",Psalm:"Salmo","Buddhist teaching on impermanence":"Ensinamento budista sobre a impermanência","Universal spiritual reflection":"Reflexão espiritual universal"},
  ar:{Numbers:"العدد",Jeremiah:"إرميا",Psalms:"المزامير",Psalm:"مزمور","Bhagavad Gita":"بهاغافاد غيتا","Buddhist teaching on impermanence":"تعليم بوذي عن عدم الدوام","Universal spiritual reflection":"تأمل روحي عالمي"},
  yo:{"Universal spiritual reflection":"Ìrònlè àgbáyé","Buddhist teaching on impermanence":"Ẹ̀kọ́ Buddhist nípa àìdúró"},
+ ha:{"Universal spiritual reflection":"Tunanin ruhaniya ga kowa","Buddhist teaching on impermanence":"Koyarwar Buddha game da sauyi"},
  ig:{"Universal spiritual reflection":"Ntụgharị uche mmụọ nke onye ọ bụla","Buddhist teaching on impermanence":"Nkuzi Buddhist banyere mgbanwe"}
 };
 function citation(ref,lang){
@@ -49,7 +50,7 @@ function citation(ref,lang){
  const words={
   en:["chapter","verse","verses","to"],es:["capítulo","versículo","versículos","al"],
   fr:["chapitre","verset","versets","à"],pt:["capítulo","versículo","versículos","a"],
-  ar:["","الآية","الآيات","إلى"],yo:["orí","ẹsẹ","àwọn ẹsẹ","sí"],ig:["isi","amaokwu","amaokwu","ruo"]
+  ar:["","الآية","الآيات","إلى"],yo:["orí","ẹsẹ","àwọn ẹsẹ","sí"],ig:["isi","amaokwu","amaokwu","ruo"],ha:["babi","aaya","ayoyi","zuwa"]
  }[lang]||["chapter","verse","verses","to"];
  if(/^(Qur’an|Qur'an|Quran|Corán|Coran|Alcorão|القرآن|Al-Kurani|Koran)\b/.test(c)){
    if(lang==="en")words[0]="surah";
@@ -93,6 +94,7 @@ const messages={
  pt:{preparing:"Preparando a voz...",stop:"Parar",unavailable:"Esta gravação não está disponível neste momento. Pode ler as palavras acima ou tocar em Toque para orar para orar ao vivo com Maya ou Leo.",retry:"Toque novamente para ouvir",read:"Lido por"},
  ar:{preparing:"جارٍ تحضير الصوت...",stop:"إيقاف",unavailable:"هذا التسجيل الصوتي غير متاح الآن. يمكنك قراءة الكلمات أعلاه أو الضغط على زر الصلاة للتحدث مباشرة مع مايا أو ليو.",retry:"اضغط مرة أخرى للاستماع",read:"بصوت"},
  yo:{preparing:"A ń pèsè ohùn...",stop:"Dúró",unavailable:"Ohùn yìí kò sí lọ́wọ́lọ́wọ́. Ẹ lè ka àwọn ọ̀rọ̀ tó wà lókè, tàbí tẹ bọ́tìnì àdúrà láti bá Maya tàbí Leo gbàdúrà.",retry:"Tẹ̀ ẹ́ lẹ́ẹ̀kan sí i",read:"Ohùn"},
+ ha:{preparing:"Ana shirya murya...",stop:"Tsaya",unavailable:"Wannan rikodin murya ba ya samuwa a yanzu. Za ka iya karanta kalmomin da ke sama, ko ka danna Danna don addu'a don yin addu'a kai tsaye da Maya ko Leo.",retry:"Sake dannawa don saurare",read:"Mai karatu:"},
  ig:{preparing:"Ana akwado olu...",stop:"Kwụsị",unavailable:"Olu a adịghị ugbu a. Ị nwere ike ịgụ okwu ndị dị n'elu, ma ọ bụ pịa bọtịnụ ekpere ka gị na Maya ma ọ bụ Leo kpee ekpere.",retry:"Pịa ọzọ ka ị nụrụ",read:"Olu"}
 };
 let current=null;
@@ -170,6 +172,7 @@ function silentWav(){
  return URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
 }
 function play(data,voice,opts){
+ if(window.KoralifeRadio&&window.KoralifeRadio.state().playing)window.KoralifeRadio.pause();
  const b=opts.button;
  if(current&&current.opts.button===b){stop();return;}
  stop();stopOthers();musicStop();
@@ -275,7 +278,7 @@ function label(container,voice,lang){
 document.addEventListener("click",e=>{
  const t=e.target;if(!t||!t.closest)return;
  if(t.closest("[data-live-guide]")){stop();}
- else if(t.closest("[data-view],[data-voice-preview]")){stop();musicStop();}
+ else if(t.closest("[data-view],[data-voice-preview]")){stop();if(!(window.KoralifeRadio&&window.KoralifeRadio.state().playing&&t.closest("[data-view]")))musicStop();}
 },true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){stop();}});
 window.addEventListener("pagehide",()=>{stop();musicStop();});
