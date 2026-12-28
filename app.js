@@ -271,6 +271,8 @@ function liveLanguageContext(lang){
  }
  function applyLanguage(lang){
   uiLang=UI[lang]?lang:"en";
+  if(phaseEl&&!phaseEl.hidden)showPhase(LIMIT-Math.floor((Date.now()-startedAt)/1000));
+  if(completeCard&&!completeCard.hidden)showComplete();
   const rtl=uiLang==="ar";
   panel.setAttribute("lang",uiLang);panel.setAttribute("dir",rtl?"rtl":"ltr");
   const report=el("ai-report");
@@ -366,6 +368,55 @@ function liveLanguageContext(lang){
   try{const s=document.getElementById("session"),u=document.getElementById("setup");if(((s&&s.open)||(u&&u.open))&&typeof chosen!=="undefined"&&chosen&&chosen.title)return String(chosen.title)}catch{}
   return "";
  }
+ function selectedTopicId(){
+  try{const s=document.getElementById("session"),u=document.getElementById("setup");if(((s&&s.open)||(u&&u.open))&&typeof chosen!=="undefined"&&chosen&&chosen.id)return String(chosen.id)}catch{}
+  return "";
+ }
+ const phaseEl=el("live-call-phase");
+ const completeCard=el("live-session-complete");
+ function sessionApi(){return window.KoralifeSession||null}
+ function hideComplete(){if(completeCard)completeCard.hidden=true}
+ function showPhase(left){
+  if(!phaseEl)return;
+  const api=sessionApi();
+  phaseEl.hidden=false;
+  phaseEl.textContent=api?api.phaseLabel(uiLang,left):"";
+  phaseEl.dataset.phase=api?api.phaseForRemaining(left):"encouragement";
+ }
+ function hidePhase(){if(phaseEl)phaseEl.hidden=true}
+ function showComplete(){
+  if(!completeCard)return;
+  const api=sessionApi();
+  const copy=api?api.inviteCopy(uiLang):{title:"",body:"",button:""};
+  const title=el("live-session-complete-title"),body=el("live-session-complete-body"),btn=el("live-session-plans"),again=el("live-session-again");
+  if(title)title.textContent=copy.title;
+  if(body)body.textContent=copy.body;
+  if(btn)btn.textContent=copy.button;
+  if(again)again.textContent=copy.again||"Start another 5-minute session";
+  completeCard.hidden=false;
+ }
+ function rememberSessionContext(){
+  if(!optedIn())return;
+  const prev=savedMemory()||{};
+  const topic=lastTopic||selectedTopic()||prev.topic||"";
+  const note=(prev.note||"").trim();
+  const firstName=cleanFirstName((firstNameInput&&firstNameInput.value)||prev.firstName||"");
+  if(!topic&&!note&&!firstName)return;
+  const next={...prev,topic,note,firstName,guide:current?current.guide:(prev.guide||""),language:current?current.lang:(prev.language||""),savedAt:new Date().toISOString()};
+  if(!next.note)delete next.note;
+  if(!next.topic)delete next.topic;
+  if(!next.firstName)delete next.firstName;
+  store.set(NOTE_KEY,JSON.stringify(next));
+ }
+ function savedFirstName(mem){
+  if(!optedIn()||!mem||!mem.firstName)return "";
+  return cleanFirstName(mem.firstName);
+ }
+ function isReturningVisitor(mem){
+  const seen=store.get("koralife.liveSeen")==="1";
+  const remembered=!!(mem&&(mem.note||mem.topic||mem.firstName));
+  return seen||remembered;
+ }
  function setControls(state){
   callState=state;
   const live=state==="live",connecting=state==="connecting";
@@ -381,14 +432,17 @@ function liveLanguageContext(lang){
   stopTick();
   if(c){try{await c.endSession()}catch{}}
   muted=false;muteBtn.textContent=t("mute");muteBtn.setAttribute("aria-pressed","false");
-  if(reason==="disconnect"){canReconnect=true;setStatus("disconnected");showError(t("disconnectedNote"))}
+  hidePhase();
+  if(reason==="disconnect"){canReconnect=true;setStatus("disconnected");showError(t("disconnectedNote"));hideComplete()}
   else{
    canReconnect=reason!=="close"&&hadCall;
-   if(reason==="limit")setStatus("endedLimit");
-   else if(hadCall)setStatus("ended");
-   else setStatus("ready");
+   if(reason==="limit"){setStatus("endedLimit");timer.textContent=fmt(0);showComplete()}
+   else if(hadCall){setStatus("ended");hideComplete()}
+   else {setStatus("ready");hideComplete()}
+   if(reason==="close")hideComplete();
   }
   setControls("idle");
+  if(hadCall&&optedIn())rememberSessionContext();
   if(hadCall&&optedIn()){
    saveBox.hidden=false;
    if(!noteInput.value&&lastTopic)noteInput.placeholder=t("notePlaceholder");
@@ -405,7 +459,7 @@ function liveLanguageContext(lang){
   const art=el("live-call-art");art.src=guide==="Daniel"?"daniel.svg":"maya.svg";art.alt="";
   applyLanguage(current.lang);
   caption.textContent="";showError("");
-  if(!conversation){canReconnect=false;setStatus("ready");timer.textContent=fmt(LIMIT);setControls("idle")}
+  if(!conversation){canReconnect=false;setStatus("ready");timer.textContent=fmt(LIMIT);setControls("idle");hidePhase();hideComplete()}
   refreshMemory();
   if(!panel.open)panel.showModal();
   loadSdk().catch(()=>{});
@@ -416,25 +470,37 @@ function liveLanguageContext(lang){
   const epoch=++callEpoch;
   canReconnect=false;
   showError("");caption.textContent="";hadCall=false;
-  setStatus("connecting");setControls("connecting");timer.textContent=fmt(LIMIT);
+  setStatus("connecting");setControls("connecting");timer.textContent=fmt(LIMIT);hidePhase();hideComplete();
   let sdk;
   try{sdk=await loadSdk()}catch{if(epoch===callEpoch){canReconnect=true;setStatus("disconnected");setControls("idle");showError(t("loadError"))}return}
   if(epoch!==callEpoch)return;
   try{await navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop()))}
   catch{if(epoch===callEpoch){setStatus("ready");setControls("idle");showError(t("micError"))}return}
   if(epoch!==callEpoch)return;
+  persistFirstName();
   const mem=savedMemory();
   const context=memoryLine(mem);
   const firstName=currentFirstName();
-  persistFirstName();
   lastTopic=selectedTopic();
+  const api=sessionApi();
+  const greeting=api?api.buildGreeting({
+    lang:current.lang,
+    guide:current.guide,
+    hour:new Date().getHours(),
+    firstName:savedFirstName(mem),
+    returning:isReturningVisitor(mem),
+    topicId:selectedTopicId(),
+    store
+  }).text:"";
   try{
    const c=await sdk.Conversation.startSession({
     agentId:current.agentId,
-    dynamicVariables:{returning_context:context,user_first_name:firstName},
-    onConnect:()=>{if(epoch!==callEpoch)return;hadCall=true;startedAt=Date.now();setStatus("listening");setControls("live");stopTick();tick=setInterval(()=>{
+    dynamicVariables:{returning_context:context,user_first_name:firstName,session_greeting:greeting},
+    overrides:greeting?{agent:{firstMessage:greeting}}:undefined,
+    onConnect:()=>{if(epoch!==callEpoch)return;hadCall=true;store.set("koralife.liveSeen","1");startedAt=Date.now();setStatus("listening");setControls("live");showPhase(LIMIT);stopTick();tick=setInterval(()=>{
       const left=LIMIT-Math.floor((Date.now()-startedAt)/1000);
       timer.textContent=fmt(left);
+      showPhase(Math.max(0,left));
       if(left<=0)endCall("limit");
      },500)},
     onModeChange:({mode})=>{if(epoch!==callEpoch||!conversation)return;setStatus(mode==="speaking"?"speaking":"listening")},
@@ -468,6 +534,19 @@ function liveLanguageContext(lang){
  endBtn.onclick=()=>endCall("user");
  async function closePanel(){await endCall("close");if(panel.open)panel.close()}
  el("live-call-close").onclick=closePanel;
+ const againBtn=el("live-session-again");
+ if(againBtn)againBtn.onclick=()=>{
+  hideComplete();
+  startCall();
+ };
+ const plansBtn=el("live-session-plans");
+ if(plansBtn)plansBtn.onclick=async()=>{
+  await closePanel();
+  const plus=document.querySelector('[data-view="plus"]');
+  if(plus)plus.click();
+  const membership=document.getElementById("membership");
+  if(membership)membership.scrollIntoView({block:"start"});
+ };
  panel.addEventListener("cancel",e=>{e.preventDefault();closePanel()});
  async function openUrgent(){
   const help=document.getElementById("help");

@@ -55,3 +55,11 @@ button.secondary.maya-live-link{flex-direction:column;gap:2px;line-height:1.15;p
 button.secondary.maya-live-link .live-start-top{display:block;font-weight:800;font-size:1.02rem;line-height:1.15;color:#fff}
 button.secondary.maya-live-link .live-start-sub{display:block;font-weight:650;font-size:.76rem;line-height:1.2;color:#fff}
 #listen.secondary{font-size:.95rem}
+
+.live-call-phase{margin:2px 0 0;display:inline-block;padding:4px 12px;border-radius:999px;background:#ffffff22;border:1px solid #ffffff55;color:#fff;font-size:.82rem;font-weight:750;letter-spacing:.01em}
+.live-call-phase[hidden],.live-session-complete[hidden]{display:none}
+.live-session-complete{margin:12px 0 4px;padding:14px;border:1px solid #b9d4c4;border-radius:14px;background:#f3faf5;color:var(--ink)}
+.live-session-complete-title{margin:0 0 6px;font-weight:800;color:#14532d}
+.live-session-complete p{margin:.35rem 0}
+.live-session-complete .secondary{margin-top:8px;background:#166534;color:#fff;border:2px solid #0f4d27;font-weight:800}
+dialog#live-call{margin-top:max(12px, env(safe-area-inset-top, 0px));margin-bottom:max(12px, env(safe-area-inset-bottom, 0px));max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px)}
