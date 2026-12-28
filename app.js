@@ -188,13 +188,13 @@ function liveLanguageContext(lang){
  const sessionLanguage=document.getElementById("session-language");
  if(!language)return;
  const options={
-  English:{code:"en",Maya:["agent_5901maw11xmjf52882bf4r5hf6ge","Talk Live with Maya (English)"],Daniel:["agent_4901maw3wb00e5bty6rpx8ad54vb","Talk Live with Leo (English)"]},
-  Spanish:{code:"es",Maya:["agent_5101maw4rwsbfnttxfz64jqxkf60","Habla en vivo con Maya (Español)"],Daniel:["agent_9201maw4sm2be5q9r06y2fes2yja","Habla en vivo con Leo (Español)"]},
-  French:{code:"fr",Maya:["agent_2201maw4s7yhfx0amgd169byjfkx","Parler en direct avec Maya (Français)"],Daniel:["agent_1901maw4syqre10sbeq2x03sjrx1","Parler en direct avec Leo (Français)"]},
-  Portuguese:{code:"pt",Maya:["agent_5601maw6rdhge3sryx9m06ba0bs9","Converse ao vivo com Maya (Português)"],Daniel:["agent_2401maw6s48gfk4r8gprdq8sxj23","Converse ao vivo com Leo (Português)"]},
-  Arabic:{code:"ar",Maya:["agent_3501maw6rswse4jbddy1cm80n1hv","تحدث مباشرة مع مايا (العربية)"],Daniel:["agent_0801maw6sf5aez9s26ww70yd9abe","تحدث مباشرة مع ليو (العربية)"]},
-  Yoruba:{code:"yo",Maya:["agent_0101maw70r1gfgwrqtxvpkhgw45q","Bá Maya sọ̀rọ̀ ní Yorùbá"],Daniel:["agent_4101maw70t5afsf8gfwaewg17b33","Bá Leo sọ̀rọ̀ ní Yorùbá"]},
-  Igbo:{code:"ig",Maya:["agent_5301mawh2prtff6sxt49jzskj1n8","Soro Maya kwuo okwu ugbu a (Igbo)"],Daniel:["agent_0801mawh2qm5e5ysxbrwryq9jsnd","Soro Leo kwuo okwu ugbu a (Igbo)"]},
+  English:{code:"en",Maya:["agent_9901maxca9b2fmhr91mpq2fy6wcd","Talk Live with Maya (English)"],Daniel:["agent_7201maxcaddbfegt14tes4d841fv","Talk Live with Leo (English)"]},
+  Spanish:{code:"es",Maya:["agent_8401maxcaf5tesrr50029s3y5m2v","Habla en vivo con Maya (Español)"],Daniel:["agent_1001maxcahene71rbyfkn4kdzp88","Habla en vivo con Leo (Español)"]},
+  French:{code:"fr",Maya:["agent_0901maxcakrvf1pa8c9rxjpdjzv5","Parler en direct avec Maya (Français)"],Daniel:["agent_1101maxcan2ee0tadp0q5ffpgfxc","Parler en direct avec Leo (Français)"]},
+  Portuguese:{code:"pt",Maya:["agent_0201maxcaq5aefwtaeyv75kt7jy0","Converse ao vivo com Maya (Português)"],Daniel:["agent_1201maxcasbrexttz4z84h1mg4fk","Converse ao vivo com Leo (Português)"]},
+  Arabic:{code:"ar",Maya:["agent_0201maxcavhjfv69r3ckcmrtdpc3","تحدث مباشرة مع مايا (العربية)"],Daniel:["agent_1801maxcax2den0tfq3381n7zypr","تحدث مباشرة مع ليو (العربية)"]},
+  Yoruba:{code:"yo",Maya:["agent_8301maxcaydme5yapfhyv9qh2ks7","Bá Maya sọ̀rọ̀ ní Yorùbá"],Daniel:["agent_2401maxcb0c2e9at5c7dbj5gaa7y","Bá Leo sọ̀rọ̀ ní Yorùbá"]},
+  Igbo:{code:"ig",Maya:["agent_3701maxcb2j5exrr8r84vrdf5xw0","Soro Maya kwuo okwu ugbu a (Igbo)"],Daniel:["agent_9201maxcb3wkfv7rb7avk9tvcmjd","Soro Leo kwuo okwu ugbu a (Igbo)"]},
   Hausa:{code:"ha",Maya:["agent_8901max7mereegt9t4tr9weprwmf","Yi magana kai tsaye da Maya (Hausa)"],Daniel:["agent_8301max7mhccfgcatcsq1tbtc85d","Yi magana kai tsaye da Leo (Hausa)"]}
  };
  function sync(){

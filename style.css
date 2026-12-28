@@ -230,3 +230,13 @@ body.testimony-editing #radio-mini{display:none}
 .language-bar select{min-height:44px;max-width:70%;padding:7px 12px;border:1px solid #aebfb4;border-radius:10px;background:#fff;color:var(--ink);font:16px system-ui,sans-serif}
 
 .testimony-home{margin-left:auto;margin-right:auto;width:calc(100% - 32px)}
+
+.radio-featured{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.radio-featured-track{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#22534d;text-align:left;font:inherit;cursor:pointer}
+.radio-featured-track>span:first-child{min-width:0;overflow-wrap:anywhere}
+.radio-featured-track strong,.radio-featured-track small{display:block}
+.radio-featured-track small{margin-top:2px;font-size:.85rem;color:#4d625b}
+.radio-featured-track>span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.radio-featured-track[aria-current="true"]{border-color:#22534d;background:#edf5ef}
+.radio-featured-track:focus-visible{outline:3px solid #22534d;outline-offset:2px}
+#radio-music:disabled{opacity:.55;cursor:default}

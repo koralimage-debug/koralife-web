@@ -531,6 +531,26 @@ window.KoralifeVoiceManifest={
    "model": "eleven_v4",
    "lang": "en",
    "durationSeconds": 14.99
+  },
+  "b53eb29e1765c01a": {
+   "id": "topical-christian-en-addiction",
+   "file": "audio/eleven/topical-christian-en-addiction-leo.mp3",
+   "voice": "Leo",
+   "voiceId": "nPczCjzI2devNBz1zQrb",
+   "provider": "ElevenLabs",
+   "model": "eleven_v4",
+   "lang": "en",
+   "durationSeconds": 24.45
+  },
+  "5b36a415af60677f": {
+   "id": "daily-2026-12-31-night-christian-en",
+   "file": "audio/eleven/daily-2026-12-31-night-christian-en-leo.mp3",
+   "voice": "Leo",
+   "voiceId": "nPczCjzI2devNBz1zQrb",
+   "provider": "ElevenLabs",
+   "model": "eleven_v4",
+   "lang": "en",
+   "durationSeconds": 21.89
   }
  }
 };

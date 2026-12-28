@@ -22,7 +22,8 @@
        prayers.push({id:c.id,file:c.file,voice:c.voice,faith:"other",title:"A quiet moment",topic:"Guided reflection",duration,kind:"reflection"});
      }
    }
-   const reflections=(studio||[]).filter(c=>c&&c.file&&!seen.has(c.file));
+   const featured=(studio||[]).filter(c=>c&&c.file&&(c.kind==="song"||c.kind==="jingle"));
+   const reflections=(studio||[]).filter(c=>c&&c.file&&!seen.has(c.file)&&c.kind!=="song"&&c.kind!=="jingle");
    const all=[];
    let r=0;
    prayers.forEach((p,i)=>{
@@ -30,7 +31,26 @@
      if((i+1)%2===0&&r<reflections.length)all.push(reflections[r++]);
    });
    while(r<reflections.length)all.push(reflections[r++]);
-   if(!filter||filter==="all")return all;
+   const jingles=featured.filter(c=>c.kind==="jingle");
+   const songs=featured.filter(c=>c.kind==="song");
+   let woven=all;
+   if(jingles.length||songs.length){
+     woven=[];
+     let j=0,k=0,segment=0;
+     const addJingle=()=>{if(jingles.length)woven.push(jingles[j++%jingles.length]);};
+     const addSong=()=>{if(songs.length)woven.push(songs[k++%songs.length]);};
+     all.forEach((t,i)=>{
+       woven.push(t);
+       const n=i+1;
+       if(n===2||(n>2&&(n-2)%6===0)){
+         if(segment%2===0)addJingle();else addSong();
+         segment++;
+       }
+     });
+     while(j<jingles.length)addJingle();
+     while(k<songs.length)addSong();
+   }
+   if(!filter||filter==="all")return woven;
    return all.filter(t=>t.faith===filter);
  }
  function position(list,time=Date.now()){
@@ -58,7 +78,7 @@
    const $=id=>document.getElementById(id);
    const section=L.add("radio","Radio","radio-panel",
     '<span class="eyebrow">KORALIFE RADIO</span><h2>24-Hour Koralife Radio</h2>'+
-    '<p class="muted">A peaceful station of scripture, prayer, and gentle reflections with Maya and Leo. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
+    '<p class="muted">A peaceful station of scripture, prayer, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
     '<div class="radio-card"><div class="radio-top"><span class="radio-live"><span class="radio-dot" aria-hidden="true"></span><span id="radio-state">Ready to listen</span></span><span>24 / 7</span></div>'+
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
     '<span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
@@ -67,7 +87,8 @@
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
     '<div class="radio-options"><label for="radio-faith">Faith<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
     '<p class="tiny muted" id="radio-note">Recorded readings are in English. Pure voice is the default for Islamic prayers unless you choose to turn soft music on.</p>'+
-    '<div class="launch-card"><h3>Coming up next</h3><p id="radio-upnext"></p></div>');
+    '<div class="launch-card"><h3>Coming up next</h3><p id="radio-upnext"></p></div>'+
+    '<div class="launch-card"><h3>Songs &amp; Station IDs</h3><ul id="radio-featured" class="radio-featured"></ul></div>');
    if(!section)return;
    const select=$("radio-faith");
    for(const [id,name] of Object.entries(FAITHS)){const o=document.createElement("option");o.value=id;o.textContent=name;select.append(o);}
@@ -81,6 +102,7 @@
    audio.id="koralife-radio-audio";audio.preload="none";audio.setAttribute("playsinline","");audio.hidden=true;
    document.body.append(audio);
 
+   const featuredTracks=(root.KoralifeRadioCatalog||[]).filter(c=>c.kind==="song"||c.kind==="jingle");
    let filter="all",list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
    let index=position(list).index,active=false,playing=false,bridge=false,timer=null,generation=0,failures=0;
    let musicOn=false,bridgeRemaining=BRIDGE*1000,bridgeStarted=0,loaded=false;
@@ -89,17 +111,18 @@
    const tr=(en,h)=>ha()?h:en;
 
    function music(){return root.KoralifeSoftMusic;}
+   function isMusic(t){return !!t&&(t.kind==="song"||t.kind==="jingle");}
    function stopMusic(){if(musicOn){musicOn=false;if(music())music().stop();}}
    function syncMusic(){
      const t=current(),m=music();
-     const want=!!(playing&&t&&m&&m.enabled(t.faith));
+     const want=!!(playing&&t&&m&&!isMusic(t)&&m.enabled(t.faith));
      if(want&&!musicOn){m.start();musicOn=true;}
      else if(!want)stopMusic();
    }
    function render(){
      const t=current();if(!t)return;
      $("radio-title").textContent=t.title;
-     $("radio-guide").textContent=tr("Read by ","Mai karatu: ")+t.voice;
+     $("radio-guide").textContent=isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice;
      $("radio-badge").textContent=FAITHS[t.faith]+" · "+t.topic;
      $("radio-state").textContent=playing?(bridge?tr("A gentle pause","Ɗan hutu"):tr("On air","Ana watsawa")):active?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare");
      const label=playing?tr("Pause","Dakata"):active?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
@@ -110,8 +133,9 @@
      $("radio-mini-guide").textContent=t.voice+" · "+FAITHS[t.faith];
      const n=list[(index+1)%list.length];
      $("radio-upnext").textContent=n?n.title+" — "+n.voice+" · "+FAITHS[n.faith]:"";
-     const enabled=music()?music().enabled(t.faith):t.faith!=="muslim";
+     const enabled=!isMusic(t)&&(music()?music().enabled(t.faith):t.faith!=="muslim");
      const mb=$("radio-music");
+     mb.disabled=isMusic(t);
      mb.dataset.faith=t.faith;
      mb.dataset.onLabel=tr("Soft music: On","Kiɗa mai laushi: A kunne");
      mb.dataset.offLabel=tr("Soft music: Off","Kiɗa mai laushi: A kashe");
@@ -122,7 +146,10 @@
      document.body.classList.toggle("radio-mini-visible",!mini.hidden);
      section.classList.toggle("is-playing",playing);
      if("mediaSession" in navigator&&root.MediaMetadata){
-       try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.voice+" · Koralife Radio",album:"24-Hour Koralife Radio"});}catch{}
+       try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:isMusic(t)?t.voice:t.voice+" · Koralife Radio",album:"24-Hour Koralife Radio"});}catch{}
+     }
+     for(const b of section.querySelectorAll("[data-radio-featured]")){
+       if(b.dataset.radioFeatured===t.id)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");
      }
    }
    function clearBridge(){clearTimeout(timer);timer=null;}
@@ -238,8 +265,30 @@
    $("radio-mini-next").onclick=next;
    $("radio-mini-close").onclick=stop;
    $("radio-mini-open").onclick=()=>L.open("radio");
+   const featuredList=$("radio-featured");
+   const ordered=[...featuredTracks.filter(t=>t.kind==="song"),...featuredTracks.filter(t=>t.kind==="jingle")];
+   for(const t of ordered){
+     const li=document.createElement("li"),b=document.createElement("button");
+     b.type="button";b.className="radio-featured-track";b.dataset.radioFeatured=t.id;
+     const name=document.createElement("span"),label=document.createElement("strong"),detail=document.createElement("small"),time=document.createElement("span");
+     label.textContent=t.title;detail.textContent=t.topic;
+     const seconds=Math.round(t.duration);
+     time.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+     name.append(label,detail);b.append(name,time);li.append(b);featuredList.append(li);
+     b.onclick=()=>{
+       if(filter!=="all"){
+         filter="all";select.value="all";
+         list=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter);
+       }
+       const i=list.findIndex(x=>x.id===t.id);
+       if(i<0)return;
+       stopOthers();
+       if(music())music().unlock();
+       failures=0;startTrack(i);
+     };
+   }
    $("radio-music").onclick=()=>{
-     const m=music(),t=current();if(!m||!t)return;
+     const m=music(),t=current();if(!m||!t||isMusic(t))return;
      m.setPref(!m.enabled(t.faith));
      syncMusic();render();
    };
