@@ -81,8 +81,8 @@
    const songs={
      "morning-will-find-us":["morning"],
      "morning-will-find-us-2":["morning"],
-     "hand-in-hand":["morning","midday","evening"],
-     "i-will-make-it-to-the-top":["morning","midday"],
+     "hand-in-hand":["morning","midday","evening","night"],
+     "i-will-make-it-to-the-top":["morning","midday","evening"],
      "you-will-be-fine":["midday","evening","night"],
      "i-cant-bear-this-pain-alone":["evening","night"],
      "i-cant-bear-this-pain-alone-2":["night"]
@@ -153,8 +153,8 @@
        prayers.push({id:c.id,file:c.file,voice:c.voice,faith:"other",title:"A quiet moment",topic:"Guided reflection",duration,kind:"reflection"});
      }
    }
-   const featured=(studio||[]).filter(c=>c&&c.file&&(c.kind==="song"||c.kind==="jingle"||c.kind==="sermon"));
-   const reflections=(studio||[]).filter(c=>c&&c.file&&!seen.has(c.file)&&!["song","jingle","sermon"].includes(c.kind));
+   const featured=(studio||[]).filter(c=>c&&c.file&&(c.kind==="song"||c.kind==="jingle"||c.kind==="sermon"||c.kind==="drama"));
+   const reflections=(studio||[]).filter(c=>c&&c.file&&!seen.has(c.file)&&!["song","jingle","sermon","drama"].includes(c.kind));
    const all=[];
    let r=0;
    prayers.forEach((p,i)=>{
@@ -182,6 +182,12 @@
        all.sort((x,y)=>score(y)-score(x));
        featured.sort((x,y)=>score(y)-score(x));
      }
+   }
+   const dramas=featured.filter(c=>c.kind==="drama");
+   const dramaOffset={morning:0,midday:1,evening:2,night:2}[part]||0;
+   if(dramas.length){
+     const offset=dramaOffset%dramas.length;
+     dramas.splice(0,dramas.length,...dramas.slice(offset),...dramas.slice(0,offset));
    }
    const jingles=featured.filter(c=>c.kind==="jingle");
    const songs=featured.filter(c=>c.kind==="song");
@@ -214,15 +220,89 @@
        blocks.splice(at,0,[t]);
      });
    }
+   // Spread Koralife Original Dramas across every Atlanta daypart.
+   // The existing weaving adds a station jingle after each program block.
+   const initialBlocks=blocks.length;
+   dramas.forEach((drama,i)=>{
+     const at=Math.min(blocks.length,(initialBlocks?1:0)+Math.floor(i*Math.max(1,initialBlocks-1)/dramas.length)+i);
+     blocks.splice(at,0,[drama]);
+   });
+   let transitionJingles=jingles;
+   if(dramas.length&&["midday","evening","night"].includes(part)){
+     // A varied drive-time rotation: alternate music, encouragement, reflection and drama.
+     const groups=new Map();
+     for(const t of all){
+       const key=t.topic||t.title;
+       if(!groups.has(key))groups.set(key,[]);
+       groups.get(key).push(t);
+     }
+     const spread=(items,offset=0)=>items.map((item,i)=>({item,score:(i+offset)/items.length}));
+     const mixed=[...groups.values()].flatMap((group,g,arr)=>spread(group,(g+0.5)/arr.length))
+       .sort((x,y)=>x.score-y.score).map(x=>x.item);
+     const shortSegments=[];
+     for(let i=0;i<mixed.length;i+=3)shortSegments.push(mixed.slice(i,i+3));
+
+     const seasonalSermons=seasonal.filter(t=>t.kind==="sermon");
+     const otherSeasonal=seasonal.filter(t=>t.kind!=="sermon");
+     const encouraging=[];
+     for(let i=0;i<Math.max(sermons.length,seasonalSermons.length);i++){
+       if(i<sermons.length)encouraging.push([sermons[i]]);
+       if(i<seasonalSermons.length)encouraging.push([seasonalSermons[i]]);
+     }
+     otherSeasonal.forEach((t,i)=>shortSegments.splice(Math.min(shortSegments.length,1+i*3),0,[t]));
+
+     // Bring each appropriate song back later in the rotation, keeping the music varied.
+     const musicQueue=[...songs];
+     if(songs.length>1)musicQueue.push(...songs.slice(1),songs[0]);
+     const musicBlocks=musicQueue.map(t=>[t]);
+     // Distribute every category throughout the full rotation, avoiding long runs of one type.
+     const varied=[
+       ...spread(musicBlocks,0),
+       ...spread(encouraging,0.35),
+       ...spread(shortSegments,0.7),
+       ...spread(dramas.map(t=>[t]),0.45)
+     ].sort((x,y)=>x.score-y.score).map(x=>x.item);
+     // Open with music, then bring in the first drama early.
+     const firstSong=varied.findIndex(block=>block[0].kind==="song");
+     if(firstSong>0)varied.unshift(...varied.splice(firstSong,1));
+     const firstDrama=varied.findIndex(block=>block[0].kind==="drama");
+     if(firstDrama>2)varied.splice(2,0,...varied.splice(firstDrama,1));
+     // Separate consecutive sermons with a nearby prayer, reflection, or song.
+     for(let i=1;i<varied.length;i++){
+       if(varied[i][0].kind==="sermon"&&varied[i-1][0].kind==="sermon"){
+         const k=varied.findIndex((block,j)=>j>i&&j<=i+3&&block[0].kind!=="sermon"&&block[0].kind!=="drama");
+         if(k>i){const [separator]=varied.splice(k,1);varied.splice(i,0,separator);}
+       }
+     }
+     blocks.splice(0,blocks.length,...varied);
+
+     // Keep most transitions brief while retaining every station jingle.
+     const brief=jingles.filter(t=>t.duration<=25);
+     const longer=jingles.filter(t=>t.duration>25);
+     if(brief.length){
+       transitionJingles=[];
+       let b=0,l=0;
+       for(let i=0;i<Math.max(blocks.length,jingles.length);i++){
+         if(longer.length&&i%8===7)transitionJingles.push(longer[l++%longer.length]);
+         else transitionJingles.push(brief[b++%brief.length]);
+       }
+     }
+   }
    const woven=[];
    let j=0;
-   for(const block of blocks){
+   for(let i=0;i<blocks.length;i++){
+     const block=blocks[i],next=blocks[(i+1)%blocks.length];
      woven.push(...block);
-     if(jingles.length)woven.push(jingles[j++%jingles.length]);
+     const last=block[block.length-1];
+     // Some short reflections flow directly into the next program, leaving more airtime for content.
+     const direct=dramas.length&&["midday","evening","night"].includes(part)&&
+       last&&["prayer","reflection"].includes(last.kind)&&next&&
+       ["song","sermon"].includes(next[0].kind);
+     if(transitionJingles.length&&!direct)woven.push(transitionJingles[j++%transitionJingles.length]);
    }
    // Additional jingles remain available in other dayparts; never play two jingles consecutively.
    if(!filter||filter==="all")return woven;
-   return [...seasonal,...sermons,...all].filter(t=>t.faith===filter);
+   return [...seasonal,...dramas,...sermons,...all].filter(t=>t.faith===filter);
  }
  function position(list,time=Date.now()){
    if(!list.length)return {index:0,offset:0,bridge:false,total:0};
@@ -299,7 +379,7 @@
    function music(){return root.KoralifeSoftMusic;}
    function isMusic(t){return !!t&&(t.kind==="song"||t.kind==="jingle");}
    function voiceOnly(t){return !!t&&(t.faith==="muslim"||t.voiceOnly===true);}
-   function noAddedMusic(t){return !t||isMusic(t)||voiceOnly(t);}
+   function noAddedMusic(t){return !t||isMusic(t)||voiceOnly(t)||t.kind==="drama";}
    function stopMusic(){if(musicOn){musicOn=false;if(music())music().stop();}}
    function syncMusic(){
      const t=current(),m=music();
@@ -314,6 +394,7 @@
      if(!t)return "";
      if(t.kind==="song")return "Music";
      if(t.kind==="jingle")return "Station Jingle";
+     if(t.kind==="drama")return "Koralife Original Drama";
      if(t.kind==="sermon")return (t.seasonal?"Seasonal Prayer":"Short Sermon")+" · "+FAITHS[t.faith];
      return FAITHS[t.faith]+" · "+t.topic;
    }
@@ -366,7 +447,7 @@
      initialize=false;
      paintProgress();
      putText($("radio-title"),t.title);
-     putText($("radio-guide"),isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
+     putText($("radio-guide"),t.kind==="drama"?"Koralife Original Drama · "+t.voice:isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
      putText($("radio-badge"),category(t));
      putText($("radio-state"),playing?tr("On air","Ana watsawa"):active?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
      putText($("radio-play"),label);
@@ -807,10 +888,10 @@
      featuredList.textContent="";
      const seen=new Set();
      const available=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,"all",Date.now()).filter(t=>{
-       if(!["song","sermon","jingle"].includes(t.kind)||seen.has(t.id))return false;
+       if(!["drama","song","sermon","jingle"].includes(t.kind)||seen.has(t.id))return false;
        seen.add(t.id);return true;
      });
-     const ordered=[...available.filter(t=>t.kind==="song"),...available.filter(t=>t.kind==="sermon"),...available.filter(t=>t.kind==="jingle")];
+     const ordered=[...available.filter(t=>t.kind==="drama"),...available.filter(t=>t.kind==="song"),...available.filter(t=>t.kind==="sermon"),...available.filter(t=>t.kind==="jingle")];
      for(const t of ordered){
        const li=document.createElement("li"),b=document.createElement("button");
        b.type="button";b.className="radio-featured-track";b.dataset.radioFeatured=t.id;
