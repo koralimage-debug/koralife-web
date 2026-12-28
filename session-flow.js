@@ -15,13 +15,13 @@
   };
 
   const GUIDE = {
-    en: { Maya: "Maya", Daniel: "Daniel" },
-    es: { Maya: "Maya", Daniel: "Daniel" },
-    fr: { Maya: "Maya", Daniel: "Daniel" },
-    pt: { Maya: "Maya", Daniel: "Daniel" },
-    ar: { Maya: "مايا", Daniel: "دانيال" },
-    yo: { Maya: "Maya", Daniel: "Daniel" },
-    ig: { Maya: "Maya", Daniel: "Daniel" }
+    en: { Maya: "Maya", Daniel: "Leo" },
+    es: { Maya: "Maya", Daniel: "Leo" },
+    fr: { Maya: "Maya", Daniel: "Leo" },
+    pt: { Maya: "Maya", Daniel: "Leo" },
+    ar: { Maya: "مايا", Daniel: "ليو" },
+    yo: { Maya: "Maya", Daniel: "Leo" },
+    ig: { Maya: "Maya", Daniel: "Leo" }
   };
 
   const TOPICS = {
