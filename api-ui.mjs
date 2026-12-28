@@ -11,5 +11,5 @@ button.onclick=async()=>{
  const state=await api.status();
  if(request!==epoch||!dialog.open)return;
  button.disabled=false;
- note.textContent=state.reachable?"Server responded. Live voice is active in English, Spanish, French, Portuguese, Arabic, Yoruba and Igbo. Live text and video remain planned.":"Live API is not connected to this preview. Continue using the scripted reflection or find human support.";
+ note.textContent=state.reachable?"Server responded. Live voice is active in English, Spanish, French, Portuguese, Arabic, Yoruba and Igbo. Live text and video remain planned.":"This connection is not available right now. Continue with a guided reflection or find human support.";
 };

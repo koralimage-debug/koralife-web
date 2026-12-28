@@ -96,7 +96,6 @@
   "Listen to reflection": "Saurari tunani",
   "Continue": "Ci gaba",
   "Close": "Rufe",
-  "Illustrated AI guide": "Jagoran AI na zane",
   "If you are in immediate danger, use Urgent help. In the United States, call or text 988 for emotional crisis support.": "Idan kana cikin haɗari nan take, yi amfani da Taimakon gaggawa. A Amurka, ka kira ko ka aika saƙo zuwa 988 don taimakon damuwa."
 };
  const originals=new WeakMap();

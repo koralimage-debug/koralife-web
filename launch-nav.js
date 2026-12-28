@@ -45,3 +45,41 @@
  window.addEventListener("load",deepLink);
  window.addEventListener("hashchange",deepLink);
 })();
+
+(()=>{
+ const labels={"en": ["Your AI guide", "Ready to begin", "Guided reflection"], "es": ["Tu guía de IA", "Listo para comenzar", "Reflexión guiada"], "fr": ["Votre guide IA", "Prêt à commencer", "Réflexion guidée"], "pt": ["Seu guia de IA", "Pronto para começar", "Reflexão guiada"], "ar": ["مرشدك بالذكاء الاصطناعي", "جاهز للبدء", "تأمل موجّه"], "yo": ["Olùtọ́sọ́nà AI rẹ", "Ó ti ṣetán láti bẹ̀rẹ̀", "Ìrònú pẹ̀lú ìtọ́sọ́nà"], "ig": ["Onye nduzi AI gị", "Ejikere ịmalite", "Ntụgharị uche nwere nduzi"], "ha": ["Jagoranka na AI", "A shirye don farawa", "Tunani mai jagora"]};
+ function apply(){
+   const L=window.KoralifeLaunch;
+   const code=L?L.lang():"en";
+   const t=labels[code]||labels.en;
+   for(const e of document.querySelectorAll(".caption > span,.video-tag"))if(e.textContent!==t[0])e.textContent=t[0];
+   for(const e of document.querySelectorAll(".art img,#room-art img")){
+     const name=(e.getAttribute("src")||"").includes("daniel.svg")?"Leo":"Maya";
+     e.alt=name+", "+t[0];
+   }
+   const state=document.getElementById("state");
+   if(state){
+     const value=state.textContent.trim();
+     if(value!==t[1]&&Object.values(labels).some(x=>x[1]===value))state.textContent=t[1];
+   }
+   const mode=document.getElementById("session-mode");
+   if(mode&&mode.textContent!==t[2]&&Object.values(labels).some(x=>x[2]===mode.textContent.trim()))mode.textContent=t[2];
+ }
+ function mount(){
+   apply();
+   document.addEventListener("koralife:language",apply);
+   const observer=new MutationObserver(records=>{
+     observer.disconnect();
+     apply();
+     observe();
+   });
+   function observe(){
+     for(const id of ["state","session-mode","room-art"]){
+       const e=document.getElementById(id);
+       if(e)observer.observe(e,{subtree:true,childList:true,characterData:true});
+     }
+   }
+   observe();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
+})();
