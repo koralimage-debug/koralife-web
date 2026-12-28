@@ -197,7 +197,15 @@ function liveLanguageContext(lang){
    if(!target)return;
    link.setAttribute("data-live-agent",target[0]);
    link.removeAttribute("href");
-   link.textContent=target[1];
+   const startTop=link.querySelector&&link.querySelector(".live-start-top");
+   const startSub=link.querySelector&&link.querySelector(".live-start-sub");
+   if(startTop&&startSub){
+    const subtitles={English:["Maya (English)","Daniel (English)"],Spanish:["Maya (Español)","Daniel (Español)"],French:["Maya (Français)","Daniel (Français)"],Portuguese:["Maya (Português)","Daniel (Português)"],Arabic:["مايا (العربية)","دانيال (العربية)"],Yoruba:["Maya (Yorùbá)","Daniel (Yorùbá)"],Igbo:["Maya (Igbo)","Daniel (Igbo)"]};
+    const pair=subtitles[supported?selected:"English"]||subtitles.English;
+    startTop.textContent="Click to start";
+    startSub.textContent=pair[guide==="Daniel"?1:0];
+    link.setAttribute("aria-label",target[1]);
+   }else link.textContent=target[1];
    link.setAttribute("hreflang",config.code);
    link.setAttribute("lang",config.code);
    link.setAttribute("dir",config.code==="ar"?"rtl":"ltr");

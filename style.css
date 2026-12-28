@@ -45,3 +45,13 @@ footer{min-height:68px}.section.doors{padding-top:25px;padding-bottom:24px}
 .prayer-library-result{background:#f7f4ee;border-radius:16px;padding:18px;margin-top:8px}
 .prayer-library-result h3{margin-top:0}
 .prayer-library-result a{display:inline-block;margin:4px 0 10px}
+
+/* Guided reflection primary actions: bold, high-contrast green so the buttons to press stand out in every language */
+#listen.secondary,button.secondary.maya-live-link{background:#166534;color:#fff;border:2px solid #0f4d27;font-weight:800;letter-spacing:.01em;box-shadow:0 3px 0 #0b3d1f,0 6px 14px #0f4d2740;text-shadow:none}
+#listen.secondary:hover,button.secondary.maya-live-link:hover{background:#14532d;color:#fff;border-color:#0b3d1f}
+#listen.secondary:active,button.secondary.maya-live-link:active{background:#14532d;box-shadow:0 1px 0 #0b3d1f}
+#camera.secondary{background:#fff;color:var(--ink);font-weight:650}
+button.secondary.maya-live-link{flex-direction:column;gap:2px;line-height:1.15;padding-top:9px;padding-bottom:9px}
+button.secondary.maya-live-link .live-start-top{display:block;font-weight:800;font-size:1.02rem;line-height:1.15;color:#fff}
+button.secondary.maya-live-link .live-start-sub{display:block;font-weight:650;font-size:.76rem;line-height:1.2;color:#fff}
+#listen.secondary{font-size:.95rem}
