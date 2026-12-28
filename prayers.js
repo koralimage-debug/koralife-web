@@ -4,23 +4,21 @@ const lib=window.KoralifePrayerLibrary;
 if(!lib)return;
 const langMap={English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig"};
 const topicTheme={marriage:"family",family:"family",singleparent:"family",work:"guidance",change:"gratitude",confidence:"peace",loss:"grief",illness:"healing",distress:"peace",financial:"guidance",addiction:"addiction"};
-let audioEl=null, audioBtn=null;
-function stopLibraryAudio(){
- if(audioEl){const a=audioEl;audioEl=null;a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}
- if(audioBtn){audioBtn.textContent="Listen / Read aloud";audioBtn=null}
+function voiceData(faith,lang,theme){
+ const d=lib.entries[faith]&&lib.entries[faith][lang]&&lib.entries[faith][lang][theme];
+ return d?{scripture:d.scripture,ref:d.ref,prayer:d.prayer,lang,faith}:null;
 }
+function stopLibraryAudio(){if(window.KoralifeVoice)window.KoralifeVoice.stop();}
 function audioFor(faith,lang,theme){
- return lib.audio[faith+"-"+lang+"-"+theme]||"";
+ const d=voiceData(faith,lang,theme),v=window.KoralifeVoice;
+ if(!d||!v)return "";
+ const clip=v.lookup(d,v.topicalVoice(faith,theme));
+ return clip?clip.file:"";
 }
-function playLibraryAudio(button,file){
- if(audioEl){stopLibraryAudio();return}
- const a=new Audio();audioEl=a;audioBtn=button;
- a.preload="auto";a.setAttribute("aria-label","Prayer read in a deep studio voice");
- a.onended=()=>{if(audioEl===a)stopLibraryAudio()};
- a.onerror=()=>{if(audioEl===a){stopLibraryAudio();button.textContent="Prayer audio unavailable. You can read the prayer above."}};
- button.textContent="Stop";
- a.src=file;
- const p=a.play();if(p&&p.catch)p.catch(()=>{if(audioEl===a){stopLibraryAudio();button.textContent="Prayer audio unavailable. You can read the prayer above."}});
+function playLibraryPrayer(button,faith,lang,theme){
+ const d=voiceData(faith,lang,theme),v=window.KoralifeVoice;
+ if(!d||!v)return;
+ v.toggle(d,v.topicalVoice(faith,theme),{button,label:button.dataset.listenLabel||button.textContent,stopLabel:"Stop"});
 }
 function entry(faith,lang,theme){
  return lib.entries[faith]&&lib.entries[faith][lang]&&lib.entries[faith][lang][theme];
@@ -49,25 +47,18 @@ function renderLibrary(){
   const a=document.createElement("a");a.href=data.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open this passage";box.append(a);
  }
  box.append(prayer);
- const file=audioFor(faith,lang,theme);
  const row=document.createElement("div");row.className="prayer-listen-row";
  const hear=document.createElement("button");hear.type="button";hear.className="secondary prayer-listen-btn";hear.id="library-hear-prayer";hear.textContent="Listen / Read aloud";
- hear.onclick=()=>{
-  if(file){playLibraryAudio(hear,file); if(window.KoralifeSoftMusic&&window.KoralifeSoftMusic.enabled(faith)&&hear.textContent!=="Listen / Read aloud") window.KoralifeSoftMusic.start(); return;}
-  if(!("speechSynthesis" in window)) return;
-  if(speechSynthesis.speaking){speechSynthesis.cancel(); hear.textContent="Listen / Read aloud"; if(window.KoralifeSoftMusic) window.KoralifeSoftMusic.stop(); return;}
-  const u=new SpeechSynthesisUtterance((data.scripture||"")+". "+(data.prayer||""));
-  u.lang={en:"en-US",es:"es-ES",fr:"fr-FR",pt:"pt-BR",ar:"ar-SA",yo:"yo-NG",ig:"ig-NG"}[lang]||"en-US";
-  hear.textContent="Stop";
-  u.onend=u.onerror=()=>{hear.textContent="Listen / Read aloud"; if(window.KoralifeSoftMusic) window.KoralifeSoftMusic.stop();};
-  if(window.KoralifeSoftMusic&&window.KoralifeSoftMusic.enabled(faith)) window.KoralifeSoftMusic.start();
-  speechSynthesis.speak(u);
- };
+ hear.dataset.listenLabel="Listen / Read aloud";
+ const voice=window.KoralifeVoice.topicalVoice(faith,theme);
+ window.KoralifeVoice.label(box,voice,lang);
+ hear.onclick=()=>playLibraryPrayer(hear,faith,lang,theme);
  row.append(hear);
  const music=document.createElement("button");music.type="button";music.className="secondary prayer-music-toggle";
  const paint=()=>{const on=window.KoralifeSoftMusic?window.KoralifeSoftMusic.enabled(faith):faith!=="muslim"; music.textContent=on?"Soft music: On":"Soft music: Off"; music.setAttribute("aria-pressed",String(on));};
  paint();
- music.onclick=()=>{if(!window.KoralifeSoftMusic)return; const on=window.KoralifeSoftMusic.enabled(faith); window.KoralifeSoftMusic.setPref(!on); if(on) window.KoralifeSoftMusic.stop(); paint();};
+ music.dataset.faith=faith;music.dataset.onLabel="Soft music: On";music.dataset.offLabel="Soft music: Off";
+ music.onclick=()=>{window.KoralifeVoice.toggleMusic(faith);paint();};
  row.append(music);
  box.append(row);
  if(faith==="muslim"){const note=document.createElement("p");note.className="tiny muted prayer-music-note";note.textContent="Pure voice is the default for Islamic prayers. You can turn soft music on anytime.";box.append(note);}
@@ -131,5 +122,5 @@ function mount(){
  }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-window.KoralifePrayers={entry,audioFor,topicTheme,langMap,stopLibraryAudio,playLibraryAudio};
+window.KoralifePrayers={entry,audioFor,topicTheme,langMap,stopLibraryAudio,playLibraryPrayer};
 })();

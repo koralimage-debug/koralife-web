@@ -5,7 +5,6 @@ if (!data) return;
 
 const LANGS = ["en","es","fr","pt","ar","yo","ig"];
 const LANG_NAME = {English:"en",Spanish:"es",French:"fr",Portuguese:"pt",Arabic:"ar",Yoruba:"yo",Igbo:"ig"};
-const SPEECH = {en:"en-US",es:"es-ES",fr:"fr-FR",pt:"pt-BR",ar:"ar-SA",yo:"yo-NG",ig:"ig-NG"};
 const FAITHS = [
   ["christian","Christianity"],["muslim","Islam"],["jewish","Judaism"],
   ["hindu","Hinduism"],["buddhist","Buddhism"],["other","Universal / Spiritual"]
@@ -207,15 +206,31 @@ function musicEnabled(faith){
   return musicDefault(faith);
 }
 function stopMusic(){
-  musicNodes.forEach(n => { try { n.stop(); } catch {} try { n.disconnect(); } catch {} });
-  musicNodes = [];
+  const nodes=musicNodes;
+  musicNodes=[];
+  if(!nodes.length)return;
+  const master=nodes[nodes.length-1];
+  try{
+    const now=audioCtx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001,master.gain.value),now);
+    master.gain.exponentialRampToValueAtTime(0.0001,now+0.12);
+  }catch{}
+  nodes.forEach(n=>{try{n.stop(audioCtx.currentTime+0.15);}catch{}});
+  setTimeout(()=>nodes.forEach(n=>{try{n.disconnect();}catch{}}),180);
+}
+function unlockMusic(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  try{
+    if(!audioCtx)audioCtx=new AC();
+    if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});
+  }catch{}
 }
 function startMusic(){
   stopMusic();
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  if (!audioCtx) audioCtx = new AC();
-  if (audioCtx.state === "suspended") audioCtx.resume();
+  unlockMusic();
+  if(!audioCtx)return;
   const now = audioCtx.currentTime;
   const master = audioCtx.createGain();
   master.gain.setValueAtTime(0.0001, now);
@@ -235,10 +250,11 @@ function startMusic(){
     osc.start();
     musicNodes.push(osc);
   });
-  musicNodes.push(master);
+  musicNodes.push(filter,master);
 }
 window.KoralifeSoftMusic = {
   start: startMusic,
+  unlock: unlockMusic,
   stop: stopMusic,
   enabled: musicEnabled,
   defaultFor: musicDefault,
@@ -247,8 +263,8 @@ window.KoralifeSoftMusic = {
 };
 
 function stopSpeech(){
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
-  speaking = false;
+  if(window.KoralifeVoice)window.KoralifeVoice.stop();
+  speaking=false;
 }
 
 function liveSource(guide){
@@ -289,7 +305,7 @@ function prayButtons(container, lang, payloadGetter){
   container.append(row);
 }
 
-function listenRow(container, lang, faith, textGetter, listenId){
+function listenRow(container, lang, faith, prayer, listenId){
   const row = document.createElement("div");
   row.className = "prayer-listen-row";
   const listen = document.createElement("button");
@@ -297,33 +313,20 @@ function listenRow(container, lang, faith, textGetter, listenId){
   listen.className = "secondary prayer-listen-btn";
   listen.id = listenId;
   listen.textContent = UI[lang].listen;
+  const voice=window.KoralifeVoice.dailyVoice(prayer.day);
+  window.KoralifeVoice.label(container,voice,lang);
   listen.onclick = () => {
-    if (speaking) { stopSpeech(); stopMusic(); listen.textContent = UI[lang].listen; return; }
-    if (!("speechSynthesis" in window)) { listen.textContent = UI[lang].listen; return; }
-    stopSpeech();
-    const u = new SpeechSynthesisUtterance(textGetter());
-    u.lang = SPEECH[lang] || "en-US";
-    u.rate = 0.92;
-    speaking = true;
-    listen.textContent = UI[lang].stop;
-    u.onend = u.onerror = () => { speaking = false; listen.textContent = UI[lang].listen; stopMusic(); };
-    if (musicEnabled(faith)) startMusic();
-    speechSynthesis.speak(u);
+    window.KoralifeVoice.toggle({...prayer,faith,lang},voice,{
+      button:listen,label:UI[lang].listen,stopLabel:UI[lang].stop
+    });
   };
   const music = document.createElement("button");
   music.type = "button";
   music.className = "secondary prayer-music-toggle";
+  music.dataset.faith=faith;music.dataset.onLabel=UI[lang].musicOn;music.dataset.offLabel=UI[lang].musicOff;
   const paint = () => { music.textContent = musicEnabled(faith) ? UI[lang].musicOn : UI[lang].musicOff; music.setAttribute("aria-pressed", String(musicEnabled(faith))); };
   paint();
-  music.onclick = () => {
-    musicPref = !musicEnabled(faith);
-    paint();
-    if (!musicPref) stopMusic();
-    else if (speaking) startMusic();
-    document.querySelectorAll(".prayer-music-toggle").forEach(btn => {
-      if (btn !== music) btn.textContent = musicEnabled(faith) ? UI[lang].musicOn : UI[lang].musicOff;
-    });
-  };
+  music.onclick = () => {window.KoralifeVoice.toggleMusic(faith);paint();};
   row.append(listen, music);
   container.append(row);
   if (faith === "muslim") {
@@ -390,6 +393,8 @@ function renderCompanion(){
   if (!state.period) state.period = periodForHour(now.getHours());
   if (!state.day) state.day = now.getDate();
   const t = UI[lang];
+  const active=window.KoralifeVoice&&window.KoralifeVoice.active();
+  if(active&&active.button&&root.contains(active.button))window.KoralifeVoice.stop();
   root.dir = lang === "ar" ? "rtl" : "ltr";
   root.replaceChildren();
   const eyebrow = document.createElement("span");
@@ -464,7 +469,7 @@ function renderCompanion(){
   meta.className = "tiny muted";
   meta.textContent = t.month + " · " + t.day + " " + state.day;
   card.append(title, passage, body, meta);
-  listenRow(card, lang, faith, () => prayer.scripture + ". " + prayer.prayer, "companion-listen");
+  listenRow(card, lang, faith, prayer, "companion-listen");
   prayButtons(card, lang, currentPayload);
   checkin(card, lang);
   root.append(card);
@@ -492,7 +497,9 @@ function mount(){
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.view = "companion";
-    b.textContent = "Daily Prayer Companion";
+    b.textContent = "Daily Prayer";
+    b.setAttribute("aria-label","Daily Prayer Companion");
+    b.title="Daily Prayer Companion";
     const plus = nav.querySelector('[data-view="plus"]');
     nav.insertBefore(b, plus || null);
     b.addEventListener("click", openCompanion);

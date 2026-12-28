@@ -2,7 +2,7 @@
 (()=>{
 const q=id=>document.getElementById(id),consent=q("plus-optin"),sample=q("plus-sample"),checkin=q("plus-checkin"),step=q("plus-step"),saved=q("plus-saved");
 let voiceActive=false;
-function stopAudio(){if(voiceActive&&"speechSynthesis" in window)speechSynthesis.cancel();voiceActive=false;q("plus-listen").textContent="Hear short reflection"}
+function stopAudio(){if(voiceActive&&window.KoralifeVoice)window.KoralifeVoice.stopFor(q("plus-listen"));voiceActive=false;q("plus-listen").textContent="Hear short reflection"}
 function clear(){consent.checked=false;sample.disabled=true;checkin.value="";step.value="";q("plus-save").disabled=true;saved.replaceChildren();saved.hidden=true;q("plus-delete").hidden=true}
 function update(){sample.disabled=!consent.checked;q("plus-save").disabled=!(consent.checked&&checkin.value&&step.value)}
 q("plus-demo").onclick=()=>{clear();q("plus-dialog").showModal()};
@@ -14,9 +14,15 @@ q("plus-save").onclick=()=>{if(!consent.checked||!checkin.value||!step.value)ret
 q("plus-delete").onclick=clear;
 q("plus-listen").onclick=()=>{
  if(voiceActive){stopAudio();return}
- if(!("speechSynthesis" in window)){q("plus-audio-status").textContent="On-device voice is unavailable. Read the reflection above.";return}
- const voice=speechSynthesis.getVoices().find(v=>v.localService&&/^en([-_]|$)/i.test(v.lang));if(!voice){q("plus-audio-status").textContent="No on-device English voice is available. Read the reflection above.";return}
- const u=new SpeechSynthesisUtterance(q("plus-reflection").textContent);u.voice=voice;u.rate=.85;u.onend=u.onerror=stopAudio;voiceActive=true;q("plus-listen").textContent="Stop reflection";speechSynthesis.speak(u)
+ const status=q("plus-audio-status");
+ const unavailable="This voice recording is not available right now. You can read the reflection above, or talk live with Maya or Leo.";
+ if(!window.KoralifeVoice){status.textContent=unavailable;return}
+ voiceActive=true;
+ window.KoralifeVoice.toggle({text:q("plus-reflection").textContent,lang:"en",faith:"other"},"Maya",{
+   button:q("plus-listen"),label:"Hear short reflection",stopLabel:"Stop reflection",music:false,unavailable,
+   onStatus:t=>{status.textContent=t||"Optional recorded voice. No microphone or recording.";},
+   onEnd:()=>{voiceActive=false;}
+ });
 };
 document.addEventListener("visibilitychange",()=>{if(document.hidden){stopAudio();clear()}});
 window.addEventListener("pagehide",()=>{clear();stopAudio()});
