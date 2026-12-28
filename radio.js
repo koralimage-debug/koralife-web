@@ -659,7 +659,7 @@
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
     '<p id="radio-daypart" class="radio-daypart" style="margin:0 0 12px;color:#f0d49c;font-weight:700;overflow-wrap:anywhere"></p><span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
     '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>'+
-    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-next" class="radio-secondary">Next</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
+    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-next" class="radio-secondary">Next</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
     '<div class="radio-options"><label for="radio-faith">Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
     '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are labeled by tradition and are always optional. Islamic prayers and sermons are always voice-only.</p>'+
@@ -1409,6 +1409,67 @@
      for(const t of catalog.filter(t=>t.kind==="prayer"))addFeatured($("radio-prayers"),t);
    }
    buildFeatured();
+
+   function installShare(){
+     if(document.getElementById("radio-share-dialog"))return;
+     const style=document.createElement("style");
+     style.id="radio-share-style";
+     style.textContent=`
+#radio-share{flex:1 1 100%;}
+#radio-share-dialog{border:0;border-radius:20px;background:#f5f2ea;color:#17313b;padding:0;width:min(420px,calc(100% - 28px));max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);margin-top:max(12px,env(safe-area-inset-top,0px));margin-bottom:max(12px,env(safe-area-inset-bottom,0px));}
+#radio-share-dialog::backdrop{background:#061a22b8;}
+#radio-share-dialog .dialog-body{padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));}
+#radio-share-dialog .dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;position:sticky;top:0;background:#f5f2ea;}
+#radio-share-dialog h2{font:normal 1.45rem/1.15 Georgia,serif;margin:4px 0 8px;}
+#radio-share-dialog .x{min-width:44px;min-height:44px;border:1px solid #c4d1c9;background:#fff;color:#17313b;border-radius:12px;font-size:26px;}
+.radio-share-actions{display:grid;gap:8px;margin-top:8px;}
+.radio-share-actions a,.radio-share-actions button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid #c4d1c9;background:#fff;color:#17313b;font-weight:700;text-decoration:none;padding:10px 12px;}
+.radio-share-actions .launch-green{background:#1f7a4d;border-color:#1f7a4d;color:#fff;}
+#radio-share-status{min-height:1.3em;margin:10px 0 0;}
+`;
+     document.head.append(style);
+     const dialog=document.createElement("dialog");
+     dialog.id="radio-share-dialog";
+     dialog.setAttribute("aria-labelledby","radio-share-title");
+     dialog.innerHTML='<div class="dialog-body"><div class="dialog-head"><div><span class="eyebrow">KORALIFE RADIO</span><h2 id="radio-share-title">Share Koralife Radio</h2></div><button type="button" class="x" id="radio-share-close" aria-label="Close share">×</button></div><p>Listening to Koralife Radio — music and encouragement, 24/7</p><div class="radio-share-actions"><a id="radio-share-facebook" target="_blank" rel="noopener noreferrer">Facebook</a><a id="radio-share-x" target="_blank" rel="noopener noreferrer">X</a><a id="radio-share-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" id="radio-share-copy" class="launch-green">Copy link</button><button type="button" id="radio-share-instagram">Instagram: copy link</button><button type="button" id="radio-share-tiktok">TikTok: copy link</button></div><p id="radio-share-status" class="tiny muted" role="status" aria-live="polite"></p></div>';
+     document.body.append(dialog);
+     const url="https://koralife.org/app.html?view=radio";
+     const text="Listening to Koralife Radio — music and encouragement, 24/7";
+     dialog.querySelector("#radio-share-facebook").href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);
+     dialog.querySelector("#radio-share-x").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url);
+     dialog.querySelector("#radio-share-whatsapp").href="https://wa.me/?text="+encodeURIComponent(text+" "+url);
+     const status=dialog.querySelector("#radio-share-status");
+     async function copyLink(note){
+       try{
+         if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);
+         else{
+           const area=document.createElement("textarea");
+           area.value=url;area.setAttribute("readonly","");area.style.position="fixed";area.style.left="-9999px";
+           document.body.append(area);area.select();document.execCommand("copy");area.remove();
+         }
+         status.textContent=note;
+       }catch{
+         status.textContent="Copy this link: "+url;
+       }
+     }
+     dialog.querySelector("#radio-share-copy").onclick=()=>copyLink("Link copied.");
+     dialog.querySelector("#radio-share-instagram").onclick=()=>copyLink("Link copied. Paste it in Instagram.");
+     dialog.querySelector("#radio-share-tiktok").onclick=()=>copyLink("Link copied. Paste it in TikTok.");
+     dialog.querySelector("#radio-share-close").onclick=()=>dialog.close();
+     dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+     const button=document.getElementById("radio-share");
+     if(button)button.onclick=async()=>{
+       const phone=matchMedia("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+       if(phone&&typeof navigator.share==="function"){
+         try{await navigator.share({title:"Koralife Radio",text,url});return;}
+         catch(err){if(err&&err.name==="AbortError")return;}
+       }
+       status.textContent="";
+       if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+       dialog.querySelector("#radio-share-close").focus();
+     };
+   }
+   installShare();
 
 
    function placeGuideCalls(){
