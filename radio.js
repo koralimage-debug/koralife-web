@@ -164,7 +164,7 @@
    return ["morning","midday","evening","night"];
  }
  function spanOf(t){return Number(t.segueAt)>0?Number(t.segueAt):t.duration;}
- function buildRegularPlaylist(manifest,studio,filter="all",when=Date.now()){
+ function buildRegularPlaylist(manifest,studio,filter="all",when=Date.now(),seedDepth=2){
    const part=typeof when==="string"&&DAYPARTS[when]?when:daypart(when).id;
    const special=typeof when==="string"&&DAYPARTS[when]?null:season(when);
    const timing=root.KoralifeRadioTiming||{};
@@ -287,50 +287,72 @@
    const isFounderSong=t=>t&&(t.artist==="MC Confess"||t.voice==="MC Confess");
    const stationSongs=songs.filter(t=>!isFounderSong(t));
    const founderSongs=songs.filter(isFounderSong);
-   let songCursor=0,lastSongKey="";
-   let founderCursor=0,lastFounderAt=-15*60;
-   const founderLastPlayed=new Map();
-   const pickFrom=(pool,cursor)=>{
-     if(!pool.length)return null;
-     let deferred=-1;
-     for(let k=0;k<pool.length;k++){
-       const idx=(cursor+k)%pool.length,t=pool[idx];
-       if(songKey(t)!==lastSongKey||pool.length===1){
-         return {t, next:(deferred>=0?deferred:idx+1)%pool.length};
+   let seededFounderAt=null,seededLastSongKey="";
+   let lastSongKey="";
+   let lastFounderAt=seededFounderAt===null?-15*60:seededFounderAt;
+   if(seededLastSongKey)lastSongKey=seededLastSongKey;
+   // Fair rotation (29 Dec 2026): always play the song whose last play is furthest in the past,
+   // so as more songs arrive no song repeats sooner than it has to. Reprises share their song's key.
+   const songKeyLastPlayed=new Map();
+   const songIdLastPlayed=new Map();
+   // Carry each song's last play over from the previous daypart, so a song that closed one
+   // daypart does not open the next one a few minutes later.
+   if(seedDepth>0&&!(typeof when==="string"&&DAYPARTS[when])){
+     try{
+       const segStart=countdownTimelineStart(when);
+       const prevWhen=new Date(segStart-1000);
+       if(segStart-prevWhen.getTime()<60000&&!isWatchnight(prevWhen)){
+         const prev=buildRegularPlaylist(manifest,studio,filter,prevWhen,seedDepth-1);
+         let cursor=countdownTimelineStart(prevWhen);
+         const prevEnd=segStart;
+         for(let i=0,n=0;n<4000;i++,n++){
+           const x=prev[i%prev.length];
+           if(!x)break;
+           if(cursor>=prevEnd)break;
+           if(x.kind==="song"){
+             const k=songKey(x);
+             const rel=(cursor-segStart)/1000;
+             seededLastSongKey=k;
+             if(x.artist==="MC Confess"||x.voice==="MC Confess")seededFounderAt=rel;
+             if(!songKeyLastPlayed.has(k)||songKeyLastPlayed.get(k)<rel)songKeyLastPlayed.set(k,rel);
+             if(!songIdLastPlayed.has(x.id)||songIdLastPlayed.get(x.id)<rel)songIdLastPlayed.set(x.id,rel);
+           }
+           cursor+=spanOf(x)*1000;
+           if(i>=prev.length-1&&cursor<prevEnd&&prev.length===0)break;
+         }
        }
-       if(deferred<0)deferred=idx;
-     }
-     const t=pool[cursor%pool.length];
-     return {t, next:(cursor+1)%pool.length};
-   };
+     }catch(e){}
+   }
+   const keyAge=t=>songKeyLastPlayed.has(songKey(t))?clock-songKeyLastPlayed.get(songKey(t)):Infinity;
+   const idAge=t=>songIdLastPlayed.has(t.id)?clock-songIdLastPlayed.get(t.id):Infinity;
+   // Prefer the song heard longest ago; when a song has another version (a reprise), give the turn
+   // to the version heard longest ago, so every recording stays in rotation.
+   const older=t=>[keyAge(t),idAge(t)];
+   const isOlder=(a,b)=>{const x=older(a),y=older(b);return x[0]>y[0]||(x[0]===y[0]&&x[1]>y[1]);};
+   const markSong=t=>{songKeyLastPlayed.set(songKey(t),clock);songIdLastPlayed.set(t.id,clock);lastSongKey=songKey(t);};
    const nextStationSong=()=>{
-     const picked=pickFrom(stationSongs.length?stationSongs:songs, songCursor);
-     if(!picked)return null;
-     songCursor=picked.next;
-     lastSongKey=songKey(picked.t);
-     return picked.t;
+     const pool=stationSongs.length?stationSongs:songs;
+     if(!pool.length)return null;
+     let best=null;
+     for(const t of pool){
+       if(songKey(t)===lastSongKey&&pool.length>1)continue;
+       if(!best||isOlder(t,best))best=t;
+     }
+     const t=best||pool[0];
+     markSong(t);
+     return t;
    };
    const nextFounderSong=()=>{
      if(!founderSongs.length)return null;
-     let fallback=null;
-     for(let k=0;k<founderSongs.length;k++){
-       const idx=(founderCursor+k)%founderSongs.length,t=founderSongs[idx];
-       const played=founderLastPlayed.has(t.id)?clock-founderLastPlayed.get(t.id):Infinity;
+     let best=null,bestRested=null;
+     for(const t of founderSongs){
        if(songKey(t)===lastSongKey&&founderSongs.length>1)continue;
-       if(!fallback||played>(founderLastPlayed.has(fallback.id)?clock-founderLastPlayed.get(fallback.id):Infinity))fallback=t;
-       if(played>=55*60){
-         founderCursor=(idx+1)%founderSongs.length;
-         founderLastPlayed.set(t.id,clock);
-         lastFounderAt=clock;
-         lastSongKey=songKey(t);
-         return t;
-       }
+       if(!best||isOlder(t,best))best=t;
+       if(keyAge(t)>=55*60&&(!bestRested||isOlder(t,bestRested)))bestRested=t;
      }
-     const t=fallback||founderSongs[founderCursor%founderSongs.length];
-     founderCursor=(founderSongs.indexOf(t)+1)%founderSongs.length;
-     founderLastPlayed.set(t.id,clock);
+     const t=bestRested||best||founderSongs[0];
+     markSong(t);
      lastFounderAt=clock;
-     lastSongKey=songKey(t);
      return t;
    };
    const nextSong=()=>{
@@ -681,7 +703,11 @@
  }
  function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
    const regular=isWatchnight(when)?buildLegacyPlaylist(manifest,studio,filter,when):buildRegularPlaylist(manifest,studio,filter,when);
-   if(!isWatchnight(when))return regular;
+   if(!isWatchnight(when)){
+     // The daypart list repeats, so a closing station ID must not run straight into the opening one.
+     while(regular.length>1&&regular[regular.length-1].kind==="jingle"&&regular[0].kind==="jingle")regular.pop();
+     return regular;
+   }
    const unique=[],seen=new Set();
    for(const t of regular){
      if(seen.has(t.file))continue;
