@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102732">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Koralife Radio: 24-hour prayer, scripture, encouragement and inspirational songs from Atlanta.">
+<title>Koralife Radio</title>
+<base href="https://koralife.org/">
+<link rel="icon" href="https://koralife.org/koralife-radio-192.png" type="image/png">
+<style>
+:root{--bg:#102732;--card:#173442;--gold:#e2b15a;--gold2:#f0d49c;--text:#f4efe6;--muted:#b9c6cc;--safe-top:max(env(safe-area-inset-top,0px),0px);--safe-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+button,a,input{font:inherit;-webkit-tap-highlight-color:transparent}
+.app{max-width:480px;margin:0 auto;padding:calc(var(--safe-top) + 18px) 20px calc(var(--safe-bottom) + 24px);display:flex;flex-direction:column;gap:18px;min-height:100vh;min-height:100dvh}
+header.brand{display:flex;align-items:center;gap:12px;padding-top:4px}
+header.brand img{width:52px;height:52px;border-radius:50%}
+header.brand h1{margin:0;font-size:26px;letter-spacing:.2px;color:var(--gold2);font-weight:700}
+header.brand p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.player{background:linear-gradient(180deg,#1b3c4b,#142e3a);border:1px solid rgba(226,177,90,.28);border-radius:24px;padding:20px 18px 22px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold)}
+.dot{width:9px;height:9px;border-radius:50%;background:#7f8c93;display:inline-block}
+.is-playing .dot{background:#e35d5d;box-shadow:0 0 0 4px rgba(227,93,93,.18)}
+.daypart{margin:12px 0 16px;color:var(--gold2);font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.art{height:54px;display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:0 0 16px}
+.art span{width:7px;border-radius:4px;background:var(--gold);opacity:.55;height:14px}
+.art span:nth-child(2){height:30px}.art span:nth-child(3){height:46px}.art span:nth-child(4){height:24px}.art span:nth-child(5){height:38px}.art span:nth-child(6){height:18px}.art span:nth-child(7){height:28px}
+.is-playing .art span{animation:eq 1.1s ease-in-out infinite alternate;opacity:.9}
+.is-playing .art span:nth-child(odd){animation-duration:.8s}
+@keyframes eq{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.is-playing .art span{animation:none}}
+.label{display:block;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+h2.title{margin:6px 0 4px;font-size:23px;line-height:1.25;overflow-wrap:anywhere}
+.segment{margin:-10px 0 18px;font-size:13px;letter-spacing:.6px;color:var(--gold);font-weight:600;overflow-wrap:anywhere}
+.segment:empty{display:none}
+.artist{margin:0 0 18px;color:var(--muted);font-size:16px;min-height:20px;overflow-wrap:anywhere}
+.progress{height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin:0 6px 20px}
+.progress span{display:block;height:100%;width:0;background:var(--gold)}
+.play{width:112px;height:112px;border-radius:50%;border:0;background:var(--gold);color:#102732;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(226,177,90,.35)}
+.play:active{transform:scale(.97)}
+.play:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.play svg{width:52px;height:52px;fill:#102732}
+.play .ico-pause{display:none}
+.is-playing .play .ico-play{display:none}
+.is-playing .play .ico-pause{display:block}
+.play-label{display:block;margin-top:10px;font-weight:700;color:var(--gold2)}
+.volume{display:flex;align-items:center;gap:12px;margin:22px 4px 0;text-align:left}
+.volume label{font-size:14px;color:var(--muted);min-width:58px}
+.volume input{flex:1;accent-color:var(--gold);height:44px;min-width:0}
+.volume output{min-width:42px;text-align:right;font-size:14px;color:var(--gold2)}
+.status{margin:14px 0 0;font-size:14px;color:var(--muted);min-height:18px}
+.links{display:grid;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:16px;text-decoration:none;font-weight:700;font-size:17px;padding:12px 16px;text-align:center}
+.btn.primary{background:var(--gold);color:#102732}
+.btn.secondary{border:1.5px solid var(--gold);color:var(--gold2);background:transparent}
+.soon{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.soon section{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px 14px}
+.soon h3{margin:0 0 6px;font-size:16px;color:var(--gold2)}
+.soon p{margin:0 0 10px;font-size:13px;line-height:1.4;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(226,177,90,.16);color:var(--gold2)}
+footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);padding-top:6px}
+#engine-host,.main-nav,#radio-mini,#radio-share-dialog,audio{display:none!important}
+.sleep{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.sleep>span{font-size:14px;color:var(--muted);width:100%}
+.sleep button{min-height:40px;min-width:58px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(226,177,90,.55);background:transparent;color:var(--gold2);font-size:14px;font-weight:600;cursor:pointer}
+.sleep button[aria-pressed="true"]{background:var(--gold);color:#102732;border-color:var(--gold)}
+.sleep button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#sleep-left{width:100%;margin:2px 0 0;font-size:13px;color:var(--gold2);min-height:16px}
+.offline{background:#3a2a1a;border:1px solid rgba(226,177,90,.5);color:var(--gold2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.offline[hidden]{display:none}
+.offline button{flex:none;min-height:40px;border-radius:12px;border:0;background:var(--gold);color:#102732;font-weight:700;padding:6px 14px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="brand">
+    <img src="https://koralife.org/koralife-radio-512.png" alt="" width="52" height="52">
+    <div><h1>Koralife Radio</h1><p>24 hours of prayer, hope and encouragement</p></div>
+  </header>
+
+  <div class="offline" id="offline" role="status" hidden><span id="offline-text">You're offline. Koralife Radio needs an internet connection to start.</span><button type="button" id="retry">Try again</button></div>
+
+  <main class="player" id="player" aria-label="Koralife Radio player">
+    <div class="live"><span class="dot" aria-hidden="true"></span><span id="live-state">Live Radio</span></div>
+    <p class="daypart" id="daypart">Tuning in to Koralife Radio…</p>
+    <div class="art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <span class="label">Now Playing</span>
+    <h2 class="title" id="title">Koralife Radio</h2>
+    <p class="artist" id="artist"></p>
+    <p class="segment" id="segment"></p>
+    <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+    <button type="button" class="play" id="play" aria-label="Play Koralife Radio">
+      <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    </button>
+    <span class="play-label" id="play-label" aria-hidden="true">Play</span>
+    <div class="volume">
+      <label for="volume">Volume</label>
+      <input type="range" id="volume" min="0" max="100" step="1" value="100" aria-label="Volume">
+      <output id="volume-value" for="volume">100%</output>
+    </div>
+    <div class="sleep" role="group" aria-label="Sleep timer">
+      <span>Sleep timer</span>
+      <button type="button" data-sleep="0" aria-pressed="true">Off</button>
+      <button type="button" data-sleep="15" aria-pressed="false">15 min</button>
+      <button type="button" data-sleep="30" aria-pressed="false">30 min</button>
+      <button type="button" data-sleep="60" aria-pressed="false">60 min</button>
+      <p id="sleep-left" aria-live="polite"></p>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <div class="links">
+    <a class="btn primary" id="talk" href="https://koralife.org/app.html" target="_blank" rel="noopener">Talk to Maya &amp; Leo</a>
+    <a class="btn secondary" id="visit" href="https://koralife.org/" target="_blank" rel="noopener">Visit Koralife.org</a>
+  </div>
+
+  <div class="soon">
+    <section aria-labelledby="shoutouts-h"><h3 id="shoutouts-h">Shoutouts</h3><p>Send a shoutout to someone you love and hear it on Koralife Radio.</p><span class="badge">Coming soon</span></section>
+    <section aria-labelledby="interview-h"><h3 id="interview-h">Live Interview</h3><p>Live conversations with motivational speakers.</p><span class="badge">Coming soon</span></section>
+  </div>
+
+  <footer>Koralife Radio · Broadcasting from Atlanta, USA</footer>
+</div>
+
+<!-- Hidden host that lets the Koralife Radio engine from koralife.org build its player. -->
+<div id="engine-host" aria-hidden="true"><main id="home"><nav class="main-nav"></nav></main></div>
+
+<script>
+// Keep the station playing if the page is hidden or frozen by the phone; the engine's own
+// pagehide handler is meant for leaving the website, not for locking the screen in the app.
+(function(){
+  var wAdd=window.addEventListener;
+  window.addEventListener=function(type,fn,opts){ if(type==="pagehide") return; return wAdd.call(this,type,fn,opts); };
+})();
+</script>
+<script>
+// Load the live station from koralife.org so new songs, prayers and jingles arrive without an app update.
+// If there is no connection, use the station copy saved inside the app.
+(function(){
+  var files=["launch-nav.js","voice-manifest.js","radio-catalog.js","radio.js"];
+  function get(url){
+    return new Promise(function(resolve,reject){
+      var x=new XMLHttpRequest();x.open("GET",url,true);x.timeout=12000;
+      x.onload=function(){(x.status>=200&&x.status<300)||x.status===0&&x.responseText?resolve(x.responseText):reject(new Error(String(x.status)));};
+      x.onerror=function(){reject(new Error("network"));};x.ontimeout=function(){reject(new Error("timeout"));};
+      x.send();
+    });
+  }
+  function run(code,name){var s=document.createElement("script");s.text=code+"\n//# sourceURL="+name;document.body.appendChild(s);}
+  window.KoralifeRadioSource="live";
+  (async function(){
+    var live=null;
+    if(navigator.onLine!==false){
+      try{live=await Promise.all(files.map(function(f){return get("https://koralife.org/"+f);}));}catch(e){live=null;}
+    }
+    var codes=live;
+    if(!codes){
+      window.KoralifeRadioSource="saved";
+      try{codes=await Promise.all(files.map(function(f){return get(new URL("station/"+f,location.href).href);}));}catch(e){window.__krEngineFailed=true;return;}
+    }
+    codes.forEach(function(c,i){run(c,files[i]);});
+    window.__krEngineReady=true;
+    document.dispatchEvent(new CustomEvent("koralife-radio:engine"));
+  })();
+})();
+</script>
+<script>
+"use strict";
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var player=$("player"),playBtn=$("play"),volume=$("volume"),volumeOut=$("volume-value");
+  var VOL_KEY="koralife-radio-app-volume";
+  var vol=1;
+  try{var saved=localStorage.getItem(VOL_KEY);if(saved!==null&&isFinite(+saved))vol=Math.min(1,Math.max(0,+saved));}catch(e){}
+
+  function engine(){return window.KoralifeRadio;}
+  function radioAudio(){var r=engine();return (r&&r.audio)||document.getElementById("koralife-radio-audio");}
+  function applyVolume(){
+    var a=radioAudio();
+    if(a&&Math.abs(a.volume-vol)>0.001)a.volume=vol;
+    var pct=Math.round(vol*100);
+    if(volume.value!==String(pct))volume.value=String(pct);
+    volumeOut.textContent=pct+"%";
+  }
+  volume.value=String(Math.round(vol*100));
+  volume.addEventListener("input",function(){
+    vol=Math.min(1,Math.max(0,(+volume.value)/100));
+    try{localStorage.setItem(VOL_KEY,String(vol));}catch(e){}
+    applyVolume();
+  });
+
+  function setText(el,text){text=String(text==null?"":text);if(el.textContent!==text)el.textContent=text;}
+
+  function sync(){
+    var r=engine();
+    if(!r){
+      setText($("status"),"Koralife Radio could not connect. Check your internet connection and reopen the app.");
+      return;
+    }
+    var st=r.state(),t=st.track||{};
+    var playing=!!st.playing;
+    player.classList.toggle("is-playing",playing);
+    playBtn.setAttribute("aria-label",playing?"Pause Koralife Radio":"Play Koralife Radio");
+    setText($("play-label"),playing?"Pause":"Play");
+    setText($("live-state"),playing?"Live · On Air":"Live Radio");
+    var daypart=$("radio-daypart");
+    if(daypart&&daypart.textContent)setText($("daypart"),daypart.textContent);
+    setText($("title"),t.title||"Koralife Radio");
+    var artist=t.artist||(t.kind==="drama"?"Koralife Original Drama":(t.kind==="host"?"Koralife Radio Host":"Koralife Radio"));
+    setText($("artist"),artist);
+    var badge=$("radio-badge"),guide=$("radio-guide");
+    var seg=(badge&&badge.textContent||"").trim();
+    var g=(guide&&guide.textContent||"").trim();
+    if(g&&g!==artist&&g!==seg)seg=seg?seg+" · "+g:g;
+    setText($("segment"),seg);
+    var src=$("radio-progress");
+    if(src)$("progress").style.width=src.style.width||"0";
+    var engineStatus=$("radio-status");
+    var msg=engineStatus?engineStatus.textContent:"";
+    if(/could not load|Tap again/i.test(msg))setText($("status"),msg);else setText($("status"),"");
+    applyVolume();
+    nativeSync(playing,t.title);
+  }
+
+  playBtn.addEventListener("click",function(){
+    var r=engine();
+    if(!r){sync();return;}
+    r.toggle();
+    setTimeout(sync,50);
+  });
+
+  // Native bridge: keeps Android alive in the background and feeds lock-screen controls.
+  var lastNative="";
+  function cap(){return window.Capacitor;}
+  function nativeSync(playing,title){
+    var c=cap();
+    if(!c||typeof c.nativePromise!=="function")return;
+    var key=playing+"|"+(title||"");
+    if(key===lastNative)return;
+    lastNative=key;
+    var a=radioAudio();
+    var active=!!(r&&r.state().active);
+    Promise.resolve(c.nativePromise("KoralifeRadioAudio","setPlaying",{playing:playing,active:active,title:title||"Koralife Radio",artist:($("artist").textContent||"Koralife Radio")})).catch(function(){});
+  }
+  window.KoralifeRadioApp={
+    remote:function(action){
+      var r=engine();if(!r)return;
+      if(action==="play")r.play();
+      else if(action==="pause")r.pause();
+      else if(action==="toggle")r.toggle();
+      else if(action==="next")r.next();
+      else if(action==="stop")r.stop();
+      setTimeout(sync,50);
+    },
+    setVolume:function(v){vol=Math.min(1,Math.max(0,+v||0));applyVolume();}
+  };
+
+  // Open Koralife links outside the app so the radio keeps playing.
+  document.querySelectorAll("a[href^='https://koralife.org']").forEach(function(a){
+    a.addEventListener("click",function(e){
+      var c=cap();
+      if(c&&c.isNativePlatform&&c.isNativePlatform()){e.preventDefault();window.open(a.href,"_blank","noopener");}
+    });
+  });
+
+  (function(){
+    var c=cap();
+    if(c&&typeof c.nativePromise==="function"&&c.addListener){try{c.addListener("KoralifeRadioAudio","remote",function(d){window.KoralifeRadioApp.remote(d&&d.action);});}catch(e){}}
+    else if(c&&c.Plugins&&c.Plugins.KoralifeRadioAudio){try{c.Plugins.KoralifeRadioAudio.addListener("remote",function(d){window.KoralifeRadioApp.remote(d&&d.action);});}catch(e){}}
+  })();
+  document.addEventListener("play",function(){setTimeout(sync,30);},true);
+  document.addEventListener("pause",function(){setTimeout(sync,30);},true);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(sync,50);});
+  setInterval(sync,1000);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sync);else sync();
+  setTimeout(sync,300);
+
+  // Sleep timer: pauses the radio after the chosen time, with a gentle fade.
+  var sleepEnd=0,sleepMins=0,sleepFading=false;
+  function fadeAndPause(){
+    var r=engine(),a=radioAudio();
+    if(!r||!a){if(r)r.pause();return;}
+    sleepFading=true;
+    var start=a.volume,steps=20,i=0;
+    var t=setInterval(function(){
+      i++;
+      try{a.volume=Math.max(0,start*(1-i/steps));}catch(e){}
+      if(i>=steps){clearInterval(t);r.pause();try{a.volume=vol;}catch(e){}sleepFading=false;setText($("sleep-left"),"Sleep timer finished. Tap Play to keep listening.");sync();}
+    },250);
+  }
+  function sleepTick(){
+    if(!sleepEnd)return;
+    var left=sleepEnd-Date.now();
+    if(left<=0){sleepEnd=0;sleepMins=0;markSleep(0);fadeAndPause();return;}
+    var m=Math.floor(left/60000),s=Math.floor((left%60000)/1000);
+    setText($("sleep-left"),"Radio pauses in "+m+":"+(s<10?"0":"")+s);
+  }
+  function markSleep(mins){
+    document.querySelectorAll(".sleep button").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.sleep===mins));});
+  }
+  document.querySelectorAll(".sleep button").forEach(function(b){
+    b.addEventListener("click",function(){
+      sleepMins=+b.dataset.sleep;markSleep(sleepMins);
+      if(!sleepMins){sleepEnd=0;setText($("sleep-left"),"");return;}
+      sleepEnd=Date.now()+sleepMins*60000;
+      var r=engine();
+      if(r&&!r.state().playing)r.play();
+      sleepTick();
+    });
+  });
+  setInterval(sleepTick,1000);
+  document.addEventListener("timeupdate",sleepTick,true);
+
+  // Offline-friendly behavior: the app shell is stored on the phone, and the station
+  // scripts are kept for the next launch. Show a gentle message when there is no connection.
+  function showOffline(show,text){
+    var box=$("offline");
+    if(text)setText($("offline-text"),text);
+    box.hidden=!show;
+  }
+  function checkConnection(){
+    var r=engine();
+    if(!navigator.onLine){
+      var a=radioAudio();
+      if(r&&a&&!a.paused)showOffline(true,"You're offline. Koralife Radio will keep playing what is already loaded.");
+      else showOffline(true,"You're offline. Connect to the internet to listen to Koralife Radio.");
+    }else if(!r){
+      showOffline(true,"Koralife Radio could not connect. Check your internet connection and try again.");
+    }else showOffline(false);
+  }
+  $("retry").addEventListener("click",function(){
+    if(engine()){checkConnection();var r=engine();if(!r.state().playing)r.play();}
+    else location.reload();
+  });
+  window.addEventListener("online",function(){if(!engine())location.reload();else checkConnection();});
+  window.addEventListener("offline",checkConnection);
+  setInterval(checkConnection,3000);
+  setTimeout(checkConnection,1500);
+
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register(new URL("sw.js",location.href).href).catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
