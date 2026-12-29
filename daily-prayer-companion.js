@@ -455,6 +455,201 @@ function currentPayload(){
   };
 }
 
+function scrollToPrayerArea(target){
+  if(!target)return;
+  const nav=document.querySelector(".main-nav");
+  let top=Math.max(59,0);
+  if(nav){
+    const style=getComputedStyle(nav);
+    if(style.position==="sticky"||style.position==="fixed"){
+      const offset=parseFloat(style.top)||0;
+      top=Math.max(top,offset+nav.getBoundingClientRect().height);
+    }
+  }
+  window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-top-12),behavior:"instant"});
+}
+
+// On-demand prayers for difficult times, grouped within Daily Prayer.
+const topicalGroups = [
+  ["Home and money", [
+    ["rent","Rent and eviction"],
+    ["mortgage","Mortgage and foreclosure"],
+    ["money","Money, debt and job loss"]
+  ]],
+  ["Mind and heart", [["depression","Depression and discouragement"]]],
+  ["Safety and protection", [["abuse","Abuse and safety"]]],
+  ["Faith", [["persecution","Persecution for your faith"]]]
+];
+let topicalSection = null;
+
+function buildTopicalPrayers(){
+  if (topicalSection) return topicalSection;
+  const clips = window.KoralifeLiveHostClips || {};
+  const section = document.createElement("section");
+  section.id = "daily-prayer-topics";
+  section.className = "daily-prayer-topics";
+  section.dir = "ltr";
+  section.lang = "en";
+  section.setAttribute("aria-labelledby","daily-prayer-topics-title");
+  const el = (tag, text, cls) => {
+    const n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+  const heading = el("h3","Prayers for what you're facing");
+  heading.id = "daily-prayer-topics-title";
+  heading.tabIndex = -1;
+  section.append(heading, el("p","Choose a topic and pray with us. Whatever you are going through, only God can solve it.","muted"));
+
+  const audio = document.createElement("audio");
+  audio.id = "daily-prayer-topic-audio";
+  audio.preload = "none";
+  const detail = el("article",null,"daily-prayer-card daily-prayer-topic-detail");
+  detail.hidden = true;
+  const title = el("h4");
+  const row = el("div",null,"prayer-listen-row");
+  const play = el("button","Listen to this prayer","secondary prayer-listen-btn");
+  play.type = "button";
+  play.id = "daily-prayer-topic-play";
+  row.append(play);
+  const progress = el("div",null,"daily-prayer-topic-progress");
+  progress.setAttribute("role","progressbar");
+  progress.setAttribute("aria-label","Prayer progress");
+  progress.setAttribute("aria-valuemin","0");
+  progress.setAttribute("aria-valuemax","100");
+  progress.setAttribute("aria-valuenow","0");
+  const fill = el("span");
+  progress.append(fill);
+  const time = el("span","","tiny muted daily-prayer-topic-time");
+  const status = el("p","","tiny muted");
+  status.setAttribute("aria-live","polite");
+  const read = el("details",null,"daily-prayer-topic-text");
+  const summary = el("summary","Read this prayer");
+  const text = el("p");
+  const closing = el("p","","tiny muted");
+  read.append(summary,text,closing);
+  detail.append(title,row,progress,time,status,read);
+
+  let selected = null;
+  const buttons = [];
+  const fmt = value => {
+    const s = Math.max(0,Math.floor(Number(value)||0));
+    return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  };
+  function paint(){
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (selected ? selected.duration : 0);
+    const pct = duration ? Math.min(100,audio.currentTime/duration*100) : 0;
+    fill.style.width = pct+"%";
+    progress.setAttribute("aria-valuenow",String(Math.round(pct)));
+    time.textContent = fmt(audio.currentTime)+" / "+fmt(duration);
+    play.textContent = !audio.paused ? "Pause prayer" : (audio.currentTime > 0 && !audio.ended ? "Resume prayer" : "Listen to this prayer");
+  }
+  function halt(){
+    audio.pause();
+    paint();
+  }
+  function start(){
+    if (!selected) return;
+    status.textContent = "";
+    try {
+      const radio = window.KoralifeRadio;
+      if (radio) {
+        const st = radio.state();
+        if (st && st.active) radio.pause();
+      }
+    } catch {}
+    try { if(window.KoralifeVoice) window.KoralifeVoice.stop(); } catch {}
+    stopMusic();
+    document.querySelectorAll("audio,video").forEach(media => { if(media!==audio && !media.paused) media.pause(); });
+    if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel();
+    if (audio.ended) audio.currentTime = 0;
+    const result = audio.play();
+    if (result && result.catch) result.catch(err => {
+      if (err && err.name === "AbortError") return;
+      status.textContent = "This prayer could not play. Please press Listen to this prayer to try again.";
+      paint();
+    });
+  }
+  function choose(clip, button){
+    const same = selected === clip;
+    if (same && !audio.paused) { halt(); return; }
+    if (!same) {
+      audio.pause();
+      selected = clip;
+      audio.src = clip.file;
+      title.textContent = clip.title;
+      const marker = " If you want more prayers like this,";
+      const at = clip.text.indexOf(marker);
+      text.textContent = at >= 0 ? clip.text.slice(0,at) : clip.text;
+      closing.textContent = at >= 0 ? clip.text.slice(at+1) : "";
+      read.open = false;
+    }
+    buttons.forEach(b => {
+      const active = b === button;
+      b.setAttribute("aria-pressed",String(active));
+      b.classList.toggle("is-active",active);
+    });
+    detail.hidden = false;
+    start();
+    paint();
+    scrollToPrayerArea(detail);
+  }
+
+  const groups = el("div",null,"daily-prayer-topic-groups");
+  topicalGroups.forEach(([category,items]) => {
+    const available = items.filter(([key]) => clips["prayer-hardship-"+key]);
+    if (!available.length) return;
+    const group = el("div",null,"daily-prayer-topic-group");
+    group.append(el("h4",category));
+    const list = el("div",null,"daily-prayer-topic-list");
+    available.forEach(([key,label]) => {
+      const clip = clips["prayer-hardship-"+key];
+      const b = el("button",label,"secondary companion-period-btn daily-prayer-topic");
+      b.type = "button";
+      b.dataset.prayerTopic = key;
+      b.setAttribute("aria-pressed","false");
+      b.setAttribute("aria-controls","daily-prayer-topic-detail");
+      b.addEventListener("click",() => choose(clip,b));
+      buttons.push(b);
+      list.append(b);
+    });
+    group.append(list);
+    groups.append(group);
+  });
+  detail.id = "daily-prayer-topic-detail";
+  section.append(groups,detail,audio);
+  play.addEventListener("click",() => { if(audio.paused) start(); else halt(); });
+  ["play","playing","pause","timeupdate","loadedmetadata","ended"].forEach(type => audio.addEventListener(type,paint));
+  audio.addEventListener("error",() => {
+    status.textContent = "This prayer could not load. Please check your connection and choose the topic again.";
+    selected = null;
+    paint();
+  });
+
+  document.addEventListener("play",e => {
+    if (e.target !== audio && (e.target instanceof HTMLMediaElement) && !audio.paused) halt();
+  },true);
+  document.addEventListener("click",e => {
+    const b = e.target.closest && e.target.closest("button,a");
+    if (!b || section.contains(b)) return;
+    if (b.matches(".prayer-listen-btn,[data-live-guide],#radio-play,.prayer-music-toggle")) { halt(); return; }
+    if (b.matches("[data-view]") && b.dataset.view !== "companion") halt();
+    else setTimeout(checkVisibility,0);
+  });
+  function checkVisibility(){
+    const root = document.getElementById("daily-prayer-companion");
+    if (root && root.hidden && !audio.paused) halt();
+  }
+  window.addEventListener("pagehide",halt);
+  window.addEventListener("hashchange",() => setTimeout(checkVisibility,50));
+  document.addEventListener("koralife:view",checkVisibility);
+  const root = document.getElementById("daily-prayer-companion");
+  if (root) new MutationObserver(checkVisibility).observe(root,{attributes:true,attributeFilter:["hidden"]});
+  topicalSection = section;
+  return section;
+}
+
 function renderCompanion(){
   const root = document.getElementById("daily-prayer-companion");
   if (!root) return;
@@ -477,6 +672,20 @@ function renderCompanion(){
   opt.className = "muted";
   opt.textContent = t.optional;
   root.append(eyebrow, h, opt);
+
+  const clipsAvailable=window.KoralifeLiveHostClips&&window.KoralifeLiveHostClips["prayer-hardship-rent"];
+  if(clipsAvailable){
+    const jump=document.createElement("button");
+    jump.type="button";
+    jump.id="daily-prayer-topics-jump";
+    jump.className="secondary daily-prayer-topics-jump";
+    jump.textContent="Prayers for what you're facing";
+    jump.addEventListener("click",()=>{
+      const target=document.getElementById("daily-prayer-topics");
+      if(target){scrollToPrayerArea(target);document.getElementById("daily-prayer-topics-title").focus({preventScroll:true});}
+    });
+    root.append(jump);
+  }
 
   const controls = document.createElement("div");
   controls.className = "prayer-controls companion-controls";
@@ -544,6 +753,7 @@ function renderCompanion(){
   prayButtons(card, lang, currentPayload);
   checkin(card, lang);
   root.append(card);
+  if(clipsAvailable)root.append(buildTopicalPrayers());
 
   faithSel.onchange = () => { state.faith = faithSel.value; musicPref = null; stopMusic(); renderCompanion(); };
   langSel.onchange = () => { state.lang = langSel.value; renderCompanion(); };
@@ -598,6 +808,21 @@ function mount(){
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+
+function dailyPrayerDeepLink(){
+  const params=new URLSearchParams(location.search);
+  const hash=location.hash.replace(/^#/,"");
+  const view=params.get("view");
+  if(["daily-prayer","companion","daily-prayer-topics"].includes(hash)||view==="daily-prayer"){
+    openCompanion();
+    if(hash==="daily-prayer-topics"){
+      const target=document.getElementById("daily-prayer-topics");
+      if(target)scrollToPrayerArea(target);
+    }
+  }
+}
+window.addEventListener("load",dailyPrayerDeepLink);
+window.addEventListener("hashchange",dailyPrayerDeepLink);
 
 window.KoralifeDailyPrayer = {
   buildPrayer, monthIndex, periodForHour, specialId, musicDefault, composePrayer, CLOSE, SPECIAL, data
