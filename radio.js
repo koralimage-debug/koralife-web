@@ -146,16 +146,7 @@
    if(/(^|[-_ /])(night|sleep|bedtime|evening)([-_ /]|$)/.test(text))return ["night"];
    if(t.kind!=="song"&&/(^|[-_ /])(morning|dawn)([-_ /]|$)/.test(text))return ["morning"];
    const name=file.split("/").pop().replace(/\.mp3$/,"");
-   const songs={
-     "morning-will-find-us":["morning"],
-     "morning-will-find-us-2":["morning"],
-     "sweet-like-fanta-live":["morning","midday","evening"],
-     "hand-in-hand":["morning","midday","evening","night"],
-     "i-will-make-it-to-the-top":["morning","midday","evening"],
-     "you-will-be-fine":["midday","evening","night"],
-     "i-cant-bear-this-pain-alone":["evening","night"],
-     "i-cant-bear-this-pain-alone-2":["night"]
-   };
+   const songs={};
    if(t.kind==="song")return songs[name]||["morning","midday","evening","night"];
    const sermons={
      "sermon-christianity-grace-for-today":["morning","midday"],
@@ -827,6 +818,7 @@
    return result.map(t=>({...t,watchnight:true}));
  }
  function onDemandCatalog(manifest,studio){
+   if(Array.isArray(root.KoralifeOnDemandCatalog))return root.KoralifeOnDemandCatalog.map(t=>({...t}));
    const timing=root.KoralifeRadioTiming||{};
    const result=[],seen=new Set();
    const add=t=>{
@@ -873,6 +865,12 @@
  root.KoralifeRadioCore=core;
  if(typeof document==="undefined")return;
 
+ // Server broadcast (preview/server-schedule): the live schedule is built on the private
+ // Koralife server. The page only learns what is playing now, plus an untitled link to the
+ // next recording so playback stays gapless.
+ const SERVER_LIVE=true;
+ const RADIO_SERVER=(()=>{try{const q=new URLSearchParams(location.search).get("server");if(q&&/^https?:\/\//.test(q)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return q.replace(/\/$/,"");}catch{}return "https://koralife-staging.onrender.com";})();
+ const ownerTicket=(()=>{try{return new URLSearchParams(location.search).get("ticket")||"";}catch{return "";}})();
  function mount(){
    const L=root.KoralifeLaunch;if(!L)return;
    const $=id=>document.getElementById(id);
@@ -883,7 +881,7 @@
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
     '<p id="radio-daypart" class="radio-daypart" style="margin:0 0 12px;color:#f0d49c;font-weight:700;overflow-wrap:anywhere"></p><span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
     '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>'+
-    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-next" class="radio-secondary">Next</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
+    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
     '<div class="radio-options"><label for="radio-faith">Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
     '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are labeled by tradition and are always optional. Islamic prayers and sermons are always voice-only.</p>'+
@@ -897,7 +895,7 @@
 
    const mini=document.createElement("aside");
    mini.id="radio-mini";mini.hidden=true;mini.setAttribute("aria-label","Koralife Radio mini player");
-   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-next" class="radio-secondary">Next</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
+   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
    document.body.append(mini);
 
    // One persistent media element carries the whole radio chain. Phones keep a single
@@ -937,7 +935,7 @@
    }
    let filter=savedFaith(),schedule=daypart(),scheduleKey=broadcastKey(),mode="live";
    select.value=filter;
-   const livePlaylist=()=>{const built=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,radioNow());return root.KoralifeInfoSegments?root.KoralifeInfoSegments.registerList(built):built;};
+   const livePlaylist=()=>{if(SERVER_LIVE)return list&&list.length?list:[];const built=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,radioNow());return root.KoralifeInfoSegments?root.KoralifeInfoSegments.registerList(built):built;};
    const playlist=livePlaylist;
    const FORGIVENESS_NOTE="A gentle note: healing and forgiveness look different for everyone. You are never required to reconcile with, or return to, anyone who is unsafe or abusive. Your safety and your choices come first.";
    function enterDemand(){
@@ -948,7 +946,63 @@
    function isForgiveness(t){
      return !!t&&/forgiv|porch.light/i.test([t.id,t.title,t.description,...(t.tags||[])].join(" "));
    }
-   let list=playlist();
+   let list=SERVER_LIVE?[]:playlist();
+   let serverNow=null,serverFetchedAt=0,serverNext=null,serverRetryTimer=null,serverFallback=false,serverPollTimer=null;
+   const serverUrl=()=>RADIO_SERVER+"/api/radio/now"+(ownerTicket?"?ticket="+encodeURIComponent(ownerTicket):"");
+   async function fetchServerNow(){
+     const controller=typeof AbortController!=="undefined"?new AbortController():null;
+     const timer=controller?setTimeout(()=>controller.abort(),12000):null;
+     try{
+       const res=await fetch(serverUrl(),{cache:"no-store",signal:controller?controller.signal:undefined});
+       if(!res.ok)throw new Error("radio server "+res.status);
+       const data=await res.json();
+       if(!data||!data.current||!data.current.audio)throw new Error("radio server response");
+       serverNow=data;serverFetchedAt=Date.now();
+       return data;
+     }finally{if(timer)clearTimeout(timer);}
+   }
+   function serverTrack(item,data){
+     const kind=item.kind||"host";
+     return {id:"live-"+(item.audio||"").slice(-24),file:item.audio,title:item.title||"Koralife Radio",artist:item.artist||"",kind,voice:item.artist||"Koralife Radio",faith:"all",duration:Number(item.duration)||Number(item.span)||0,segueAt:Number(item.span)||Number(item.duration)||0,serverItem:true,category:item.category||"",sponsor:item.sponsor||"",sponsorBreak:item.category==="Sponsor message",segment:data&&data.segment||""};
+   }
+   function fallbackTrack(){
+     return {id:"live-fallback",file:"audio/radio-fallback.mp3",title:"Koralife Radio Atlanta",artist:"",kind:"jingle",voice:"Koralife Radio",faith:"all",duration:0,serverItem:true,fallback:true,segment:"Live"};
+   }
+   function scheduleServerRetry(){
+     clearTimeout(serverRetryTimer);
+     serverRetryTimer=setTimeout(()=>{serverRetryTimer=null;if(mode==="live"&&playing)syncServerLive(true);},20000);
+   }
+   async function syncServerLive(force=false){
+     if(!SERVER_LIVE||mode!=="live")return;
+     try{
+       const data=await fetchServerNow();
+       serverFallback=false;
+       clearTimeout(serverRetryTimer);serverRetryTimer=null;
+       const cur=serverTrack(data.current,data);
+       const offset=Math.max(0,Number(data.current.offset)||0);
+       serverNext=data.next&&data.next.audio?{file:data.next.audio,title:data.announceNext&&data.next.title?data.next.title:"",artist:data.next.artist||""}:null;
+       const same=loaded&&current()&&current().file===cur.file&&!current().fallback;
+       list=[cur];index=0;
+       if(serverNext)list.push({...serverTrack({audio:serverNext.audio,title:serverNext.title||"Koralife Radio",kind:"host",artist:serverNext.artist},data),untitled:!serverNext.title});
+       if(!active||!playing){render();return;}
+       if(same&&Math.abs((audio.currentTime||0)-offset)<4){render();scheduleServerPoll(data);if(serverNext)fetchAudio(serverNext.file).catch(()=>{});return;}
+       startTrack(0,offset,false);
+       scheduleServerPoll(data);
+     }catch(e){
+       if(!serverFallback||!current()||!current().fallback){
+         serverFallback=true;
+         list=[fallbackTrack()];index=0;
+         if(playing){active=true;startTrack(0,0,false);}
+       }
+       const st=$("radio-status");if(st)st.textContent="Reconnecting to Koralife Radio…";
+       scheduleServerRetry();
+     }
+   }
+   function scheduleServerPoll(data){
+     clearTimeout(serverPollTimer);
+     const wait=Math.max(5000,Math.min(60000,Number(data&&data.pollAfterMs)||30000));
+     serverPollTimer=setTimeout(()=>{serverPollTimer=null;if(mode==="live"&&playing&&active)syncServerLive();},wait);
+   }
    let index=position(list).index,active=false,playing=false,generation=0,failures=0;
    let musicOn=false,loaded=false,tailing=false,preloadToken=0;
    const current=()=>list[index];
@@ -1010,7 +1064,7 @@
      const t=current();
      const part=daypart(),special=season();
      const watch=isWatchnight();
-     const liveLabel=mode==="demand"?"On Demand · Your own listening":(watch?"Watchnight Prayer":(special?special.label+" · ":"")+part.label)+" · Live · Atlanta, USA · ET";
+     const liveLabel=mode==="demand"?"On Demand · Your own listening":(SERVER_LIVE&&serverNow&&serverNow.segment?serverNow.segment:(watch?"Watchnight Prayer":(special?special.label+" · ":"")+part.label))+" · Live · Atlanta, USA · ET";
      putText($("radio-daypart"),liveLabel);
      const demand=mode==="demand";
      putText($("radio-mode"),demand?"On Demand":"Live Radio");
@@ -1053,7 +1107,10 @@
      paintProgress();
      putText($("radio-title"),t.artist?t.title+" · "+t.artist:t.title);
      putText($("radio-guide"),t.sponsorBreak?"Sponsored by "+t.sponsor:t.kind==="host"?"Koralife Radio Host":t.kind==="drama"?"Koralife Original Drama · "+t.voice:isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
-     putText($("radio-badge"),category(t));
+     putText($("radio-badge"),t.category||category(t));
+     if(SERVER_LIVE&&mode==="live"&&serverNow&&serverNow.announceNext&&serverNext&&serverNext.title){
+       putText($("radio-guide"),"Coming up: "+serverNext.title+(serverNext.artist?" · "+serverNext.artist:""));
+     }
      putText($("radio-state"),playing?(demand?"Playing On Demand":tr("On air","Ana watsawa")):active||demand?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
      putText($("radio-play"),label);
      putAttr($("radio-play"),"aria-pressed",String(playing));
@@ -1104,7 +1161,7 @@
        else entry.discard=true;
      }
    }
-   const updatedAudio=new Set(["audio/radio/hand-in-hand.mp3", "audio/radio/i-cant-bear-this-pain-alone-2.mp3", "audio/radio/i-cant-bear-this-pain-alone.mp3", "audio/radio/i-will-make-it-to-the-top.mp3", "audio/radio/koralife-atlanta-4.mp3", "audio/radio/koralife-atlanta.mp3", "audio/radio/koralife-radio-atlanta-jingle.mp3", "audio/radio/morning-will-find-us.mp3", "audio/radio/you-will-be-fine.mp3"]);
+   const updatedAudio=new Set([]);
    function fetchAudio(file){
      if(cache.has(file)){
        const entry=cache.get(file);
@@ -1359,7 +1416,9 @@
 
      const begin=source=>{
        if(g!==generation||d!==audio||!active)return;
-       if(mode==="live"&&playing&&!failures&&!manualLiveSkip){
+       if(SERVER_LIVE&&mode==="live"){
+         // The server decides the live position.
+       }else if(mode==="live"&&playing&&!failures&&!manualLiveSkip){
          if(broadcastKey()!==scheduleKey){changeSchedule();return;}
          const live=position(list);
          if(live.index!==index){
@@ -1378,7 +1437,7 @@
        }
        if(offset>0){
          const seek=()=>{if(g===generation){
-           if(mode==="live"&&playing&&!failures&&!manualLiveSkip){const live=position(list);if(live.index===index)offset=live.offset;}
+           if(!SERVER_LIVE&&mode==="live"&&playing&&!failures&&!manualLiveSkip){const live=position(list);if(live.index===index)offset=live.offset;}
            try{d.currentTime=offset;}catch{}scheduleHandoff();
          }};
          if(d.readyState>=1)seek();else d.addEventListener("loadedmetadata",seek,{once:true});
@@ -1413,6 +1472,17 @@
    }
    function advance(){
      if(!active||!playing||!loaded)return;
+     if(SERVER_LIVE&&mode==="live"){
+       if(current()&&current().fallback){audio.currentTime=0;playCurrent();scheduleServerRetry();return;}
+       // Move straight to the preloaded next recording, then confirm with the server.
+       if(index+1<list.length&&list[index+1]&&list[index+1].file){
+         startTrack(index+1,0,true);
+         setTimeout(()=>{if(mode==="live"&&playing)syncServerLive();},400);
+         return;
+       }
+       syncServerLive(true);
+       return;
+     }
      if(previewReel&&index+1>=list.length){previewReel=false;manualLiveSkip=false;returnToLive();return;}
      if(broadcastKey()!==scheduleKey){changeSchedule();return;}
      const t=current();
@@ -1440,6 +1510,7 @@
      return p;
    }
    function refreshSchedule(){
+     if(SERVER_LIVE){schedule=daypart();scheduleKey=broadcastKey();buildFeatured();return;}
      schedule=daypart();scheduleKey=broadcastKey();
      if(mode==="live")list=playlist();
      buildFeatured();
@@ -1472,6 +1543,11 @@
      },Math.min(delay,2147483647));
    }
    function checkSchedule(){
+     if(SERVER_LIVE){
+       if(mode!=="live"||!active||!playing||serverFallback)return;
+       if(serverNow&&Date.now()-serverFetchedAt>20000)syncServerLive();
+       return;
+     }
      if(broadcastKey()!==scheduleKey){changeSchedule();return;}
      if(manualLiveSkip||mode!=="live"||!active||!playing||!loaded||failures||!list.length)return;
      if(!audio.getAttribute("src")||audio.paused||audio.seeking||audio.readyState<3)return;
@@ -1483,6 +1559,14 @@
      }
    }
    function returnToLive(){
+     if(SERVER_LIVE){
+       manualLiveSkip=false;mode="live";failures=0;
+       stopOthers();if(music())music().unlock();unlockDecks();
+       active=true;playing=true;
+       syncServerLive(true);
+       render();
+       return;
+     }
      manualLiveSkip=false;
      mode="live";filter=savedFaith();select.value=filter;
      stopOthers();
@@ -1509,7 +1593,7 @@
      const sponsorItems=root.KoralifeSponsors&&overlayQuery?root.KoralifeSponsors.preview(overlayQuery):null;
      if(sponsorItems&&sponsorItems.length){
        overlayPreviewOffset=0;
-       const nextSong=catalog.find(t=>t.id==="radio-mama")||catalog.find(t=>t.kind==="song");
+       const nextSong=catalog.find(t=>t.id==="radio-original")||catalog.find(t=>t.kind==="song");
        return [...sponsorItems,...(nextSong?[nextSong]:[])];
      }
      const forced=overlayPreview&&root.KoralifeVoiceDrops?root.KoralifeVoiceDrops.previewTrack(catalog,overlayQuery):null;
@@ -1521,7 +1605,7 @@
      const pick=n=>clips[n]?{...clips[n]}:null;
      const part=daypart().id;
      const songs=catalog.filter(t=>t.kind==="song");
-     const song=songs.find(t=>t.id==="radio-mama")||songs[0];
+     const song=songs.find(t=>t.id==="radio-original")||songs[0];
      const slug=song?String(song.id).replace(/^radio-/,""):"";
      const night=part==="night";
      const items=[pick("greet-"+part+"-1"),pick("time-"+(()=>{const p=stationParts(radioNow());return String(p.hour).padStart(2,"0")+(p.minute<30?"00":"30");})()),pick(night?"halfhour-lead-night-1":"halfhour-lead-1"),pick(night?"prayer-night-healing":"prayer-healing"),pick("song-intro-"+slug),song,pick("song-back-"+slug),pick("maya-leo-1")];
@@ -1529,7 +1613,7 @@
    }
    function play(){
      if(playing)return;
-     if(previewRequested&&!previewClockOffset&&!previewReelDone&&mode==="live"){
+     if(false&&previewRequested&&!previewClockOffset&&!previewReelDone&&mode==="live"){
        previewReelDone=true;
        const reel=previewReelList();
        if(reel.length){
@@ -1645,10 +1729,8 @@
 
    $("radio-play").onclick=toggle;
    $("radio-mini-play").onclick=toggle;
-   $("radio-next").onclick=()=>{next();if(!playing&&mode==="demand")play();};
    $("radio-return-live").onclick=returnToLive;
    $("radio-mini-return-live").onclick=returnToLive;
-   $("radio-mini-next").onclick=next;
    $("radio-mini-close").onclick=stop;
    $("radio-mini-open").onclick=()=>L.open("radio");
 
@@ -1920,7 +2002,7 @@
    root.addEventListener("pageshow",()=>{checkSchedule();armBoundary();});
 
    if("mediaSession" in navigator){
-     const actions={play,pause,nexttrack:next,previoustrack:previous,stop,
+     const actions={play,pause,nexttrack:null,previoustrack:null,stop,
        seekto:details=>{
          if(!active||!loaded||!details||!Number.isFinite(details.seekTime))return;
          enterDemand();
