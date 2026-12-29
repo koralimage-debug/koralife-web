@@ -13,7 +13,8 @@
    "radio-aje-wa",
    "radio-no-pain-no-gain-instrumental",
    "radio-i-am-alive",
-   "radio-give-me-a-chance"
+   "radio-give-me-a-chance",
+   "radio-halleluyah"
  ]);
  function grief(t){
    if(!t||t.kind!=="song")return false;
@@ -24,7 +25,7 @@
  function sensitive(t){
    if(!t)return false;
    if(["prayer","sermon","reflection","drama","testimony"].includes(t.kind)||t.dramaTail||t.watchnight||grief(t))return true;
-   return /prayer|halfhour-lead|drama|sermon|reflection|motivation|testimon|watchnight/i.test(String(t.id||"")+" "+String(t.role||""));
+   return /prayer|halfhour-lead|newyear-eve-lead|newyear-day-lead|nye-|drama|sermon|reflection|motivation|testimon|watchnight/i.test(String(t.id||"")+" "+String(t.role||""));
  }
  function allowedTime(core,ms){
    const p=parts(ms);
@@ -37,7 +38,7 @@
    if(at<start+3*MIN||at>end-3*MIN)return null;
    if(!allowedTime(core,at)||!allowedTime(core,at+5000))return null;
    if(core.isWatchnight(new Date(at+10*MIN)))return null;
-   if(prev.countdownDate||next.countdownDate||prev.sponsorBreak||next.sponsorBreak||next.role==="song-back")return null;
+   if(next.countdownDate||prev.sponsorBreak||next.sponsorBreak||next.role==="song-back")return null;
    let mode="";
    if(energetic(next))mode="before-song";
    if(prev.kind==="jingle"&&prev.id!=="radio-id-you-are-not-alone"){
@@ -48,7 +49,7 @@
    for(let k=0;k<out.length;k++){
      const t=out[k],a=times[k],b=a+span(t)*1000;
      if(!t)continue;
-     if(sensitive(t)&&b>at-3*MIN&&a<at+3*MIN+5000)return null;
+     if(sensitive(t)&&b>at-2*MIN&&a<at+2*MIN+5000)return null;
      if(t.sponsorBreak&&b>at-MIN&&a<at+2*MIN)return null;
    }
    return mode;

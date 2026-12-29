@@ -7,7 +7,7 @@
  function date(ms){const p=parts(ms);return p.year+"-"+pad(p.month)+"-"+pad(p.day);}
  const span=t=>Number(t&&t.segueAt)>0?Number(t.segueAt):Number(t&&t.duration)||0;
  const catalog=()=>root.KoralifeSponsorCatalog||{ads:[],introductions:[]};
- const prayer=t=>!!t&&(t.kind==="prayer"||t.kind==="sermon"||t.kind==="reflection"||/prayer|halfhour-lead/.test(String(t.role||""))||/prayer/.test(String(t.id||"")));
+ const prayer=t=>!!t&&(t.kind==="prayer"||t.kind==="sermon"||t.kind==="reflection"||/prayer|halfhour-lead|newyear-eve-lead|newyear-day-lead/.test(String(t.role||""))||/prayer/.test(String(t.id||"")));
  function active(ad,ms){
    if(!ad||ad.approved!==true||!ad.id||!ad.sponsor||!ad.file||!(Number(ad.duration)>0)||!ad.start)return false;
    const d=date(ms);

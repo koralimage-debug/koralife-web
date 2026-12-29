@@ -324,6 +324,15 @@
        else if(!key){out.splice(i,1);i--;times.splice(i+1,1);}
      }
    }
+   // Voice-drop removal around hype moments must not leave the same drop twice in a row.
+   let lastDrop="";
+   for(let i=0;i<out.length;i++){
+     const t=out[i];
+     if(!t||!t.voiceDrop)continue;
+     if(t.voiceDrop.id===lastDrop){out[i]=root.KoralifeVoiceDrops.strip(t);continue;}
+     lastDrop=t.voiceDrop.id;
+   }
+
    return out;
  }
 
@@ -374,7 +383,7 @@
    const now=Date.now();
    let result;
    try{
-     result=await load(t.infoSegment,{now,id:t.infoId,index:t.infoIndex||0});
+     result=await load(t.infoSegment,{now:(t.infoSegment==='weather'?now:(root.KoralifeRadioNow?root.KoralifeRadioNow():now)),id:t.infoId,index:t.infoIndex||0});
    }catch(e){
      // Never announce unavailable or stale information as current.
      const fallback=clip("link-1");
@@ -413,7 +422,7 @@
    if(!query)return null;
    const q=query.get("station"),info=query.get("info"),gov=query.get("georgia");
    let items=null;
-   const now=Date.now(),p=parts(now);
+   const now=root.KoralifeRadioNow?root.KoralifeRadioNow():Date.now(),p=parts(now);
    if(gov&&gov!=="0"){
      const keys={before:"gov-1",first:"gov-1","1":"gov-1","2":"gov-2","3":"gov-3",today:"gov-today",afternoon:"gov-today-after",after:"gov-after-1"};
      if(gov==="all")items=["gov-1","gov-2","gov-3","gov-today","gov-today-after","gov-after-1"].map(clip);

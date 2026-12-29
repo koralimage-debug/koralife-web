@@ -46,6 +46,7 @@
    }catch{}
  })();
  function radioNow(){return Date.now()+previewClockOffset;}
+ root.KoralifeRadioNow=radioNow;
  function asDate(time=radioNow()){return time instanceof Date?new Date(time.getTime()):new Date(time);}
  function stationParts(time=radioNow()){
    const d=asDate(time),parts={};
@@ -1294,8 +1295,8 @@
      if(root.KoralifeSponsors){
        // Never air a sponsor message whose approval or dates no longer allow it.
        const candidateSponsor=list[((i%list.length)+list.length)%list.length];
-       if((candidateSponsor&&candidateSponsor.sponsorBreak&&!root.KoralifeSponsors.allowedNow(candidateSponsor))||
-          (candidateSponsor&&candidateSponsor.sponsorBreak&&isWatchnight(Date.now()))){
+       if((candidateSponsor&&candidateSponsor.sponsorBreak&&!root.KoralifeSponsors.allowedNow(candidateSponsor,radioNow()))||
+          (candidateSponsor&&candidateSponsor.sponsorBreak&&isWatchnight(radioNow()))){
          for(let k=1;k<list.length;k++){
            const j=(i+k)%list.length;
            if(!list[j].sponsorBreak)return startTrack(j,0,automatic);
@@ -1303,7 +1304,7 @@
        }
      }
      if(!previewReel&&root.KoralifeHype&&candidate&&candidate.hype){
-       const now=Date.now();
+       const now=radioNow();
        const blocked=!root.KoralifeHype.allowedTime(baseCore,now)||(now-lastHypePlayed<30*60000);
        if(blocked){
          for(let k=1;k<list.length;k++){
@@ -1317,11 +1318,11 @@
      if(root.KoralifeStation&&candidate&&!previewReel){
        const at=((i%list.length)+list.length)%list.length;
        if(candidate.governor){
-         if(isWatchnight(Date.now()))return startTrack(i+1,0,automatic);
-         const corrected=root.KoralifeStation.currentGovernor(candidate,Date.now());
+         if(isWatchnight(radioNow()))return startTrack(i+1,0,automatic);
+         const corrected=root.KoralifeStation.currentGovernor(candidate,radioNow());
          if(!corrected)return startTrack(i+1,0,automatic);
          if(corrected.id!==candidate.id){list=list.slice();list[at]=corrected;}
-       }else if(candidate.topHour&&(Date.now()-candidate.topHour>12*60000||Date.now()<candidate.topHour-60000)){
+       }else if(candidate.topHour&&(radioNow()-candidate.topHour>12*60000||radioNow()<candidate.topHour-60000)){
          // If a listener skips around or the clock drifts, announce the station without a wrong time.
          const link=root.KoralifeStationClips&&root.KoralifeStationClips["link-1"];
          if(link){list=list.slice();list[at]={...link,role:"station-link"};}
