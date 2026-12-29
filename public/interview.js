@@ -63,7 +63,25 @@
     return buffer;
   }
 
+  function attachRemoteStream(stream) {
+    if (!mixer || !stream) return;
+    try { mixer.ctx.createMediaStreamSource(stream).connect(mixer.mix); } catch (e) {}
+  }
+
   function installPlaybackTap(onContext) {
+    const desc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "srcObject");
+    if (desc && desc.set && !HTMLMediaElement.prototype.__koralifeTap) {
+      Object.defineProperty(HTMLMediaElement.prototype, "srcObject", {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get() { return desc.get.call(this); },
+        set(value) {
+          desc.set.call(this, value);
+          if (value instanceof MediaStream && value.getAudioTracks().length) attachRemoteStream(value);
+        }
+      });
+      HTMLMediaElement.prototype.__koralifeTap = true;
+    }
     const OrigPC = window.RTCPeerConnection;
     if (OrigPC && !OrigPC.__koralifeTap) {
       const Wrapped = function (...args) {
@@ -102,7 +120,10 @@
     mixer = { ctx, mix, chunks: [], timer: null, processor: null };
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     const micSource = ctx.createMediaStreamSource(micStream);
-    micSource.connect(mix);
+    const micGain = ctx.createGain();
+    micGain.gain.value = 0.85;
+    micSource.connect(micGain);
+    micGain.connect(mix);
 
     installPlaybackTap((stream) => {
       try { ctx.createMediaStreamSource(stream).connect(mix); } catch (e) {}
