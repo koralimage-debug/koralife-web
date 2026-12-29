@@ -11,6 +11,7 @@ const PORT = Number(process.env.PORT || 10000);
 const API_KEY = process.env.KORALIFE_VOICE_KEY || "";
 
 const broadcasts = new Map();
+const photos = new Map();
 const starts = [];
 
 let currentReq = null;
@@ -18,7 +19,7 @@ let currentReq = null;
 function corsHeaders(req) {
   const origin = req && req.headers.origin;
   if (!origin) return {};
-  const ok = origin === "http://127.0.0.1:18080" || origin === "http://localhost:18080" || /^https:\/\/koralife-interview-[a-z0-9-]+\.onrender\.com$/.test(origin);
+  const ok = origin === "http://127.0.0.1:18080" || origin === "http://localhost:18080" || origin === "https://koralife.org" || origin === "https://www.koralife.org" || /^https:\/\/koralife-interview-[a-z0-9-]+\.onrender\.com$/.test(origin);
   if (!ok) return {};
   return {
     "access-control-allow-origin": origin,
@@ -62,6 +63,82 @@ function clean(value, max) {
   return value.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 }
 
+
+function stripJpegMetadata(buf) {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return buf;
+  const parts = [buf.subarray(0, 2)];
+  let i = 2;
+  while (i + 3 < buf.length) {
+    if (buf[i] !== 0xff) { parts.push(buf.subarray(i)); break; }
+    const marker = buf[i + 1];
+    if (marker === 0xda) { parts.push(buf.subarray(i)); break; }
+    if (marker === 0xd9) { parts.push(buf.subarray(i, i + 2)); break; }
+    const len = buf.readUInt16BE(i + 2);
+    if (len < 2 || i + 2 + len > buf.length) { parts.push(buf.subarray(i)); break; }
+    const skip = marker === 0xe1 || marker === 0xed || marker === 0xe2;
+    if (!skip) parts.push(buf.subarray(i, i + 2 + len));
+    i += 2 + len;
+  }
+  return Buffer.concat(parts);
+}
+
+function stripPngExif(buf) {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (buf.length < 8 || !buf.subarray(0, 8).equals(sig)) return buf;
+  const parts = [buf.subarray(0, 8)];
+  let i = 8;
+  while (i + 12 <= buf.length) {
+    const len = buf.readUInt32BE(i);
+    const type = buf.subarray(i + 4, i + 8).toString("ascii");
+    const end = i + 12 + len;
+    if (end > buf.length) break;
+    if (type !== "eXIf" && type !== "tEXt" && type !== "iTXt" && type !== "zTXt") parts.push(buf.subarray(i, end));
+    i = end;
+    if (type === "IEND") break;
+  }
+  return Buffer.concat(parts);
+}
+
+function detectImage(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8) return "image/jpeg";
+  if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "image/png";
+  if (buf.length > 12 && buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") return "image/webp";
+  return null;
+}
+
+function publicBase(req) {
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "";
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  const proto = req.headers["x-forwarded-proto"] || (local ? "http" : "https");
+  return proto + "://" + host;
+}
+
+function currentInterview() {
+  const b = activeBroadcast();
+  if (!b) {
+    return {
+      status: "idle",
+      guestName: "",
+      guestTopic: "",
+      photoUrl: null,
+      hostName: "Micah Hart",
+      startedAt: null,
+      elapsedSeconds: 0
+    };
+  }
+  const id = [...broadcasts.entries()].find(([, v]) => v === b)?.[0] || null;
+  return {
+    status: "live",
+    broadcastId: id,
+    guestName: b.guestName || "",
+    guestTopic: b.guestTopic || "",
+    photoUrl: b.photoId ? "/api/live-interview/photo/" + b.photoId : null,
+    hostName: "Micah Hart",
+    startedAt: b.startedAt || null,
+    elapsedSeconds: b.startedAt ? Math.max(0, Math.floor((Date.now() - b.startedAt) / 1000)) : 0
+  };
+}
+
 function prune() {
   const now = Date.now();
   for (const [id, b] of broadcasts) {
@@ -100,6 +177,9 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
   ".mp3": "audio/mpeg",
   ".txt": "text/plain; charset=utf-8",
   ".ico": "image/x-icon"
@@ -141,16 +221,53 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
 
+
+    if (req.method === "POST" && url.pathname === "/api/interview/photo") {
+      const buf = await readBody(req, 2_500_000);
+      const kind = detectImage(buf);
+      if (!kind) return json(res, 400, { error: "unsupported_image" });
+      let cleanBuf = buf;
+      if (kind === "image/jpeg") cleanBuf = stripJpegMetadata(buf);
+      if (kind === "image/png") cleanBuf = stripPngExif(buf);
+      const photoId = crypto.randomBytes(8).toString("hex");
+      photos.set(photoId, { buf: cleanBuf, type: kind, createdAt: Date.now() });
+      return json(res, 200, { photoId });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/live-interview/current") {
+      const info = currentInterview();
+      if (info.photoUrl) info.photoUrl = publicBase(req) + info.photoUrl;
+      info.hostAvatarUrl = publicBase(req) + "/micah-hart.svg";
+      return json(res, 200, info);
+    }
+
+    if (req.method === "GET" && url.pathname.startsWith("/api/live-interview/photo/")) {
+      const photoId = url.pathname.slice("/api/live-interview/photo/".length);
+      const photo = photos.get(photoId);
+      if (!photo) return json(res, 404, { error: "missing" });
+      res.writeHead(200, {
+        "content-type": photo.type,
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex, nofollow",
+        "access-control-allow-origin": "*",
+        ...corsHeaders(req)
+      });
+      res.end(photo.buf);
+      return;
+    }
+
     if (req.method === "POST" && url.pathname === "/api/interview/start") {
       const now = Date.now();
       while (starts.length && now - starts[0] > 60 * 60 * 1000) starts.shift();
       if (starts.length >= 20) return json(res, 429, { error: "busy" });
-      const raw = await readBody(req, 4000);
+      const raw = await readBody(req, 8000);
       let body = {};
       try { body = JSON.parse(raw.toString("utf8") || "{}"); } catch { body = {}; }
       const guestName = clean(body.guestName, 80);
       const guestTopic = clean(body.guestTopic, 120);
       const shareLive = body.shareLive !== false;
+      const broadcastConsent = body.broadcastConsent === true;
+      const photoId = typeof body.photoId === "string" && photos.has(body.photoId) && broadcastConsent ? body.photoId : null;
       const urlSigned = await signedUrl();
       starts.push(now);
       let broadcastId = null;
@@ -165,7 +282,9 @@ const server = http.createServer(async (req, res) => {
           nextSeq: 0,
           updatedAt: now,
           guestName,
-          guestTopic
+          guestTopic,
+          photoId,
+          startedAt: now
         });
       }
       return json(res, 200, {

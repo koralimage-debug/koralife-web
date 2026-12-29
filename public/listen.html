@@ -14,12 +14,39 @@
       <img src="koralife-radio-192.png" alt="Koralife Radio">
       <div>
         <p class="eyebrow">Koralife Radio</p>
-        <h1>Listener preview</h1>
+        <h1>Radio player</h1>
       </div>
     </header>
-    <p>During a scheduled Live Interview slot, the radio switches to the host and guest while they talk. At every other time, the normal playlist continues.</p>
 
-    <section class="card">
+    <section class="player" id="player">
+      <div class="now-playing" id="nowPlaying">
+        <img class="station-art" src="koralife-radio-192.png" alt="Koralife Radio">
+        <p class="eyebrow">Now playing</p>
+        <h2 id="nowTitle">Koralife Radio</h2>
+        <p class="note" id="nowSub">Encouragement, prayer and music</p>
+      </div>
+
+      <div class="live-card" id="liveCard" hidden>
+        <p class="live-kicker"><span class="pulse" id="pulseDot"></span> LIVE INTERVIEW</p>
+        <div class="people">
+          <figure>
+            <img id="guestPhotoView" src="koralife-radio-192.png" alt="Guest">
+            <figcaption>
+              <strong id="guestNameView">Guest</strong>
+              <span id="guestTopicView"></span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="micah-hart.svg" alt="Micah Hart">
+            <figcaption>
+              <strong>Micah Hart</strong>
+              <span>Host</span>
+            </figcaption>
+          </figure>
+        </div>
+        <p class="timer" id="elapsed">0:00</p>
+      </div>
+
       <p class="pill"><span class="live-dot" id="modeDot"></span><span id="modeLabel">Normal playlist</span></p>
       <p class="status" id="clock"></p>
       <p class="note" id="detail">Press play to hear the radio.</p>
@@ -29,7 +56,7 @@
     </section>
 
     <section class="card">
-      <p class="note">Preview slot: the Live Interview slot is held open only when you open it here, so you can hear the switch without waiting for a scheduled hour. The founder can choose the real day and time later.</p>
+      <p class="note">The Live Interview slot is held open only when you open it here, so the switch can be heard without waiting for a scheduled hour. The founder can choose the real day and time later.</p>
       <p class="note"><a href="index.html">Back to the guest interview</a></p>
     </section>
   </main>

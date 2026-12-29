@@ -22,12 +22,17 @@
     <section class="card" id="setup">
       <label for="guestName">Your name <span class="note">(optional)</span></label>
       <input id="guestName" type="text" autocomplete="name" maxlength="80">
-      <label for="guestTopic">Topic <span class="note">(optional)</span></label>
+      <label for="guestTopic">Title or topic <span class="note">(optional)</span></label>
       <input id="guestTopic" type="text" maxlength="120">
+
+      <label for="guestPhoto">Your photo <span class="note">(optional)</span></label>
+      <input id="guestPhoto" class="file" type="file" accept="image/jpeg,image/png,image/webp">
+      <img id="photoPreview" class="photo-preview" alt="Selected guest photo" hidden>
 
       <label class="check"><input id="micConsent" type="checkbox"> <span>I agree to use my microphone for this interview.</span></label>
       <label class="check"><input id="recordConsent" type="checkbox"> <span>I agree that this interview may be recorded so it can be prepared for Koralife Radio.</span></label>
       <label class="check"><input id="liveShare" type="checkbox" checked> <span>Share this conversation live with Koralife Radio listeners while we talk.</span></label>
+      <label class="check"><input id="broadcastConsent" type="checkbox"> <span>I agree my photo and voice may be broadcast on Koralife Radio.</span></label>
 
       <button id="startBtn" type="button">Start interview</button>
       <p class="status" id="status" role="status"></p>

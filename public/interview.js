@@ -190,12 +190,64 @@
     mixer = null;
   }
 
+
+  let preparedPhoto = null;
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  async function preparePhoto(file) {
+    const img = await loadImage(file);
+    const max = 640;
+    const scale = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+    const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    if (!blob) throw new Error("photo");
+    return blob;
+  }
+
+  const photoInput = document.getElementById("guestPhoto");
+  const photoPreview = document.getElementById("photoPreview");
+  photoInput.addEventListener("change", async () => {
+    preparedPhoto = null;
+    photoPreview.hidden = true;
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    try {
+      preparedPhoto = await preparePhoto(file);
+      photoPreview.src = URL.createObjectURL(preparedPhoto);
+      photoPreview.hidden = false;
+      setStatus("");
+    } catch (e) {
+      photoInput.value = "";
+      setStatus("That photo could not be used. Please choose a JPEG, PNG or WebP picture.");
+    }
+  });
+
   async function startInterview() {
     const micConsent = document.getElementById("micConsent").checked;
     const recordConsent = document.getElementById("recordConsent").checked;
     const shareLive = document.getElementById("liveShare").checked;
+    const broadcastConsent = document.getElementById("broadcastConsent").checked;
     if (!micConsent) { setStatus("Please agree to use your microphone before starting."); return; }
     if (!recordConsent) { setStatus("Please agree to the recording before starting."); return; }
+    if ((shareLive || preparedPhoto) && !broadcastConsent) {
+      setStatus("Please agree that your photo and voice may be broadcast on Koralife Radio.");
+      return;
+    }
     startBtn.disabled = true;
     setStatus("Connecting you with Micah Hart…");
     const guestName = document.getElementById("guestName").value.trim();
@@ -215,12 +267,24 @@
       await stopBroadcast();
       return;
     }
+    let photoId = null;
+    if (preparedPhoto && broadcastConsent) {
+      try {
+        const up = await fetch((window.KORALIFE_API || "") + "/api/interview/photo", {
+          method: "POST",
+          headers: { "content-type": "image/jpeg" },
+          body: preparedPhoto
+        });
+        const photo = await up.json();
+        if (up.ok && photo.photoId) photoId = photo.photoId;
+      } catch (e) {}
+    }
     let grant;
     try {
       const r = await fetch((window.KORALIFE_API || "") + "/api/interview/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ guestName, guestTopic, shareLive })
+        body: JSON.stringify({ guestName, guestTopic, shareLive, photoId, broadcastConsent })
       });
       grant = await r.json();
       if (!r.ok || !grant.signedUrl) throw new Error("grant");
