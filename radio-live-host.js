@@ -21,9 +21,18 @@
  const fresh=()=>({dayPrayer:-1,nightPrayer:-1,lastPrayer:"",greet:{morning:0,midday:0,evening:0,night:0},id:0,maya:0,lead:0,halfLead:0,halfLeadNight:0,season:0,motiv:0,hours:0});
  const cache=new Map();
 
+ const seasonOf=ms=>{const list=root.KoralifeBroadcastCalendar||[];const p=parts(ms);const date=p.year+"-"+pad(p.month)+"-"+pad(p.day);const e=list.find(e=>{const annual=e.start.length===5;const v=annual?date.slice(5):date;return e.start<=e.end?(v>=e.start&&v<=e.end):(v>=e.start||v<=e.end);});return e?e.id:null;};
  function segmentStart(core,when){
    const d=new Date(when),part=core.daypart(d);
-   return d.getTime()-part.elapsed*1000;
+   let start=d.getTime()-part.elapsed*1000;
+   // Same rule as position(): when the season changes at midnight, the timeline restarts there.
+   const p=parts(d);
+   // Station midnight of d. The clock parts have no seconds, and the station offset is whole hours,
+   // so the seconds come from the timestamp itself.
+   const secondsIntoMinute=Math.floor(d.getTime()/1000)%60;
+   let midnight=d.getTime()-(((p.hour%24)*60+p.minute)*60+secondsIntoMinute)*1000-d.getMilliseconds();
+   if(midnight>start&&seasonOf(midnight-1)!==seasonOf(d.getTime()))start=midnight;
+   return start;
  }
 
  // Presenter state entering this segment, carried from earlier dayparts so rotations continue.
@@ -37,7 +46,7 @@
      if(prevStart<start){
        const prevBase=core.buildPlaylist(manifest,studio,filter,prevWhen);
        const prevIn=enteringState(core,manifest,studio,filter,prevStart,depth+1);
-       state=decorate(prevBase,core,prevStart,prevIn,prevWhen,filter).state;
+       state=decorate(prevBase,core,prevStart,prevIn,prevWhen,filter,manifest,studio).state;
      }
    }
    cache.set(key,state);
@@ -51,10 +60,13 @@
    if(!Object.keys(clips()).length)return list;
    const start=segmentStart(core,d);
    const state=enteringState(core,manifest,studio,filter,start,0);
-return decorate(list,core,start,state,d,filter).out;
+return decorate(list,core,start,state,d,filter,manifest,studio).out;
  }
 
- function decorate(list,core,start,stateIn,when,filter){
+ const decorated=new Map();
+ function decorate(list,core,start,stateIn,when,filter,manifest,studio){
+   const dkey=filter+"|"+start;
+   if(decorated.has(dkey))return decorated.get(dkey);
    const state=JSON.parse(JSON.stringify(stateIn));
    const base=list.slice();
    const n=base.length;
@@ -157,6 +169,7 @@ return decorate(list,core,start,state,d,filter).out;
 
    // Last scheduled prayer of the previous daypart, relative to this segment start (negative seconds).
    let prevTailPrayerAt=null;
+   let prevAiredHalfPrayer="";
    try{
      if(start>EPOCH){
        const prevWhen=new Date(start-1000);
@@ -168,6 +181,7 @@ return decorate(list,core,start,state,d,filter).out;
          for(const t of prevList){
            const at=(prevStart-start)/1000+z;
            if(isPrayerLike(t)&&at<0&&at>-20*60)prevTailPrayerAt=at;
+           if(t.halfHourPrayer&&at<0)prevAiredHalfPrayer=String(t.id||"").replace("live-host-prayer-","");
            z+=spanOf(t);
          }
        }
@@ -253,6 +267,9 @@ return decorate(list,core,start,state,d,filter).out;
        const key=night?"nightPrayer":"dayPrayer";
        let idx=(state[key]+1)%pool.length;
        if(pool[idx]===state.lastPrayer)idx=(idx+1)%pool.length;
+       // A season change at midnight can leave later, unaired prayers in the previous list's rotation.
+       // Keep the first half-hour prayer of this segment different from the last one that actually aired.
+       if(prevAiredHalfPrayer&&pool[idx]===prevAiredHalfPrayer)idx=(idx+1)%pool.length;
        state[key]=idx;
        const name=pool[idx];
        state.lastPrayer=name;
@@ -271,7 +288,8 @@ return decorate(list,core,start,state,d,filter).out;
      final.push(out[k]);
    }
    // Daypart edges: the next daypart opens with a station jingle, so this segment must not
-   // run a jingle across its end. Drop a jingle that would be cut off at the boundary.
+   // run a jingle across its end, and its last jingle must not be the same one the next
+   // daypart opens with. Drop a jingle that would be cut off, or that would repeat the opener.
    {
      const limit=daypartEnd;
      let z=0;
@@ -283,8 +301,26 @@ return decorate(list,core,start,state,d,filter).out;
        }
        z+=sp;
      }
+     // Cheap lookup: each daypart always opens with the same station jingle, so no playlist rebuild.
+     const nextOpener={night:"radio-id-keep-the-hope-playing",morning:"radio-id-you-are-not-alone",midday:"radio-id-music-and-encouragement",evening:"radio-id-stay-with-us"};
+     const here=String(core.daypart(new Date(start+1000)).key).split(":")[0];
+     const nextWhen=new Date(start+(limit+2)*1000);
+     const opener=core.isWatchnight(nextWhen)?null:(nextOpener[here]||null);
+     if(opener){
+       // The daypart list can be longer than the daypart, so the last jingle heard before
+       // the boundary is the last jingle that starts before the boundary, not the last in the list.
+       let last=-1,zz=0;
+       for(let k=0;k<final.length;k++){
+         if(zz>=limit)break;
+         if(final[k].kind==="jingle")last=k;
+         zz+=spanOf(final[k]);
+       }
+       if(last>0&&final[last].id===opener)final.splice(last,1);
+     }
    }
-   return {out:final,state};
+   const result={out:final,state};
+   decorated.set(dkey,result);
+   return result;
  }
 
  root.KoralifeLiveHost={schedule};
