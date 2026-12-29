@@ -40,18 +40,18 @@ window.KoralifeSponsorCatalog={
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/pivolta-jingle.mp3",
-    "duration": 7.68,
+    "duration": 9.144,
     "position": "open"
    },
    "jingles": [
     {
      "file": "audio/radio/sponsors/jingles/pivolta-jingle.mp3",
-     "duration": 10.083,
+     "duration": 9.144,
      "position": "open"
     },
     {
      "file": "audio/radio/sponsors/jingles/pivolta-jingle-2.mp3",
-     "duration": 10.083,
+     "duration": 9.456,
      "position": "open"
     }
    ],
@@ -63,7 +63,7 @@ window.KoralifeSponsorCatalog={
    "sponsor": "NISMCAA Music Academy",
    "type": "in-house",
    "file": "audio/radio/sponsors/academy-spoken-close.mp3",
-   "duration": 29.753,
+   "duration": 31.584,
    "website": "academy.nismcaa.com",
    "text": "Every musician starts with a single note! At NISMCAA Music Academy, children and learners can take online lessons in piano, guitar, drums, singing, and more. Find a sound you love, and make music part of every day. Get the app on the App Store or Google Play. Start your music journey today at academy.nismcaa.com! Our sponsor, NISMCAA Music Academy. Visit academy.nismcaa.com.",
    "start": "2026-12-29",
@@ -90,7 +90,7 @@ window.KoralifeSponsorCatalog={
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/nismtutors-jingle.mp3",
-    "duration": 9.456,
+    "duration": 9.36,
     "position": "open"
    },
    "closingText": "Our sponsor, NismTutors. Visit tutor.nismcaa.com.",
@@ -101,15 +101,15 @@ window.KoralifeSponsorCatalog={
    "sponsor": "Koravid",
    "type": "in-house",
    "file": "audio/radio/sponsors/koravid-spoken-close.mp3",
-   "duration": 24.888,
+   "duration": 21.456,
    "website": "koralimage.com",
-   "text": "Got moments you never want to forget? Turn your clips into a story with Koravid, the video editing app from Koral! Bring your video together with sound and words, arrange each on its own track, and make every edit your own. It's time to share what you've been creating. Start making your next video today at koravid.koralimage.com! Our sponsor, Koravid. Visit Koral Image dot com.",
+   "text": "Got moments you never want to forget? Turn your clips into a story with Koravid, the video editing app from Koral! Bring your video together with sound and words, arrange each on its own track, and make every edit your own. It's time to share what you've been creating. Visit Koral Image dot com. Our sponsor, Koravid. Visit Koral Image dot com.",
    "start": "2026-12-29",
    "end": null,
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/koravid-jingle.mp3",
-    "duration": 10.056,
+    "duration": 9.84,
     "position": "open"
    },
    "closingText": "Our sponsor, Koravid. Visit Koral Image dot com.",
