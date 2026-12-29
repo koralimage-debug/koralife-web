@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#102732"><title>Koralife Plus notifications · Koralife</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="legal.css"><style>
+.wl-button{display:inline-block;min-height:48px;margin:8px 0 16px;padding:12px 22px;border:1px solid #102732;border-radius:12px;background:#102732;color:#fff8e8;font:700 1rem/1.2 system-ui,sans-serif;cursor:pointer}
+.wl-button:disabled{opacity:.6;cursor:default}
+.wl-status{padding:12px 14px;border:1px solid #b2c9b9;border-radius:12px;background:#edf2e9;color:#17313b}
+.wl-status[data-error="true"]{border-color:#b95e4e;background:#fff0eb;color:#8b2d20}
+</style></head>
+<body><header><a class="brand" href="./">Kora<span>life</span></a></header><main>
+<h1 id="wl-title">Koralife Plus notifications</h1>
+<p id="wl-intro"></p>
+<button type="button" class="wl-button" id="wl-action" hidden></button>
+<p class="wl-status" id="wl-status" role="status" hidden></p>
+<p>Questions? Email <a href="mailto:info@koralife.org">info@koralife.org</a>.</p>
+<p><a href="./">Return to Koralife</a></p>
+</main><footer><nav aria-label="Policies and contact"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="contact.html">Contact</a></nav><div>Koral Image LLC, 600 W Peachtree St NW, Suite 1700, Atlanta, GA 30308</div></footer>
+<script>
+(() => {
+ const api = "https://koralife-staging.onrender.com/api/plus-waitlist";
+ const q = new URLSearchParams(location.search);
+ const confirm = q.get("confirm") || "";
+ const unsub = q.get("u") || "";
+ const title = document.getElementById("wl-title"), intro = document.getElementById("wl-intro");
+ const button = document.getElementById("wl-action"), status = document.getElementById("wl-status");
+ const show = (text, error) => { status.hidden = false; status.textContent = text; status.dataset.error = error ? "true" : "false"; };
+ const mode = confirm ? "confirm" : unsub ? "unsubscribe" : "";
+ if (mode === "confirm") {
+   title.textContent = "Confirm your Koralife Plus notification";
+   intro.textContent = "Tap Confirm to join the list. We will email you when Koralife Plus opens. No payment is taken.";
+   button.textContent = "Confirm";
+ } else if (mode === "unsubscribe") {
+   title.textContent = "Leave the Koralife Plus notification list";
+   intro.textContent = "Tap Remove me to delete your email address and first name from the Koralife Plus notification list.";
+   button.textContent = "Remove me";
+ } else {
+   intro.textContent = "This page confirms or removes a Koralife Plus notification sign-up. Please use the link in your email, or email info@koralife.org and we will remove you.";
+   return;
+ }
+ button.hidden = false;
+ button.addEventListener("click", async () => {
+   button.disabled = true;
+   try {
+     const r = await fetch(api + "/" + mode + "?t=" + encodeURIComponent(confirm || unsub), {method:"POST", cache:"no-store", credentials:"omit"});
+     const data = await r.json().catch(() => ({}));
+     if (r.ok && data.ok) { show(data.message || "Done.", false); button.hidden = true; }
+     else { show(data.message || "This link is not valid or has expired. You can email info@koralife.org for help.", true); button.disabled = false; }
+   } catch { show("We could not reach Koralife just now. Please try again in a moment.", true); button.disabled = false; }
+ });
+})();
+</script>
+</body></html>
