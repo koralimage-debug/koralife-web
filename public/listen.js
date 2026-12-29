@@ -109,6 +109,61 @@
     return r.json();
   }
 
+
+  const cue = new Audio();
+  let fallback = "none";
+  let stallSince = 0;
+  let stableSince = 0;
+  let heardLive = false;
+  let cuePlaying = false;
+
+  function playCue(src) {
+    return new Promise((resolve) => {
+      cuePlaying = true;
+      cue.src = src;
+      cue.onended = () => { cuePlaying = false; resolve(); };
+      cue.onerror = () => { cuePlaying = false; resolve(); };
+      cue.play().catch(() => { cuePlaying = false; resolve(); });
+    });
+  }
+
+  async function enterTrouble() {
+    if (fallback === "trouble" || fallback === "signoff") return;
+    fallback = "trouble";
+    stallSince = stallSince || Date.now();
+    stableSince = 0;
+    audio.pause();
+    detail.textContent = "The line is having trouble. Stay with us.";
+    await playCue("host-trouble.mp3");
+    if (fallback === "trouble") {
+      mode = "playlist";
+      playPlaylist();
+    }
+  }
+
+  async function enterBack() {
+    fallback = "back";
+    await playCue("host-back.mp3");
+    fallback = "none";
+    stallSince = 0;
+    mode = "live";
+    audio.pause();
+    detail.textContent = "And we're back with our guest.";
+  }
+
+  async function enterSignoff() {
+    if (fallback === "signoff") return;
+    fallback = "signoff";
+    audio.pause();
+    await playCue("host-signoff.mp3");
+    listenId = null;
+    heardLive = false;
+    setMode("playlist", "The interview has ended. Back to the normal schedule.");
+    if (playing) playPlaylist();
+    fallback = "none";
+    stallSince = 0;
+  }
+
   async function pullLive() {
     if (fetching) return;
     fetching = true;
@@ -116,7 +171,32 @@
       const statusRes = await fetch(api("/api/live/status"), { cache: "no-store" });
       const status = await statusRes.json();
       const current = await readCurrent();
-      const shouldLive = slotOpen && status.live && status.broadcastId;
+      const paused = Boolean(current && current.paused);
+      const stalled = Boolean(current && current.status === "live" && (current.connection === "stalled" || (current.audioAgeMs || 0) > 6000));
+      const shouldLive = slotOpen && status.live && status.broadcastId && !paused && !stalled && fallback !== "trouble" && fallback !== "signoff";
+      if (slotOpen && paused && heardLive) {
+        audio.pause();
+        if (mode !== "playlist") setMode("playlist", "The interview is paused. Back to music.");
+        else if (playing && audio.paused) playPlaylist();
+        fetching = false;
+        return;
+      }
+      if (slotOpen && stalled && heardLive) {
+        if (!stallSince) stallSince = Date.now();
+        if (Date.now() - stallSince > 3 * 60 * 1000) {
+          await enterSignoff();
+        } else {
+          await enterTrouble();
+        }
+        fetching = false;
+        return;
+      }
+      if (slotOpen && fallback === "trouble" && current && current.status === "live" && !stalled && !paused) {
+        if (!stableSince) stableSince = Date.now();
+        if (Date.now() - stableSince >= 3000) await enterBack();
+        fetching = false;
+        return;
+      }
       if (shouldLive) {
         if (mode !== "live" || listenId !== status.broadcastId) {
           audio.pause();
@@ -125,6 +205,10 @@
           nextTime = 0;
           const who = status.guestName ? " with " + status.guestName : "";
           setMode("live", "Live Interview" + who + ". You are hearing Micah Hart and the guest.");
+          if (!heardLive) {
+            heardLive = true;
+            playCue("host-intro.mp3");
+          }
         }
         if (current && current.status === "live") showLiveCard(current);
         if (playing) {
@@ -154,7 +238,14 @@
         else hideLiveCard();
       }
     } catch (e) {
-      detail.textContent = "The radio could not check the live interview just now.";
+      detail.textContent = "Reconnecting to Koralife Radio.";
+      if (heardLive && slotOpen) {
+        if (!stallSince) stallSince = Date.now();
+        if (Date.now() - stallSince > 3 * 60 * 1000) await enterSignoff();
+        else await enterTrouble();
+      } else if (playing && mode === "playlist" && audio.paused) {
+        playPlaylist();
+      }
     }
     fetching = false;
   }

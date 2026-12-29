@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Koralife Radio Interview Invites</title>
+  <link rel="icon" href="/favicon.svg">
+  <style>
+    :root { --bg:#0e1a17; --card:#16302a; --ink:#f6f1e7; --muted:#d5cbb8; --gold:#e2b15a; --line:rgba(226,177,90,.35); }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family: Georgia, "Times New Roman", serif; }
+    .wrap { max-width: 680px; margin: 0 auto; padding: calc(59px + env(safe-area-inset-top, 0px)) 20px calc(34px + env(safe-area-inset-bottom, 0px)); }
+    h1 { font-size: 30px; margin: 4px 0 12px; }
+    .eyebrow { letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-family:system-ui,sans-serif; font-size:12px; margin:0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin:16px 0; }
+    label { display:block; font-family:system-ui,sans-serif; font-size:14px; margin:12px 0 6px; }
+    input, textarea { width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line); background:#0f221d; color:var(--ink); padding:12px 14px; font-size:16px; }
+    textarea { min-height: 240px; font-family: system-ui, sans-serif; line-height: 1.45; }
+    button { width:100%; min-height:52px; border:0; border-radius:14px; font-size:17px; font-family:system-ui,sans-serif; font-weight:650; background:var(--gold); color:#1a1408; margin-top:10px; }
+    button.secondary { background:transparent; color:var(--ink); border:1px solid var(--line); }
+    .status { font-family:system-ui,sans-serif; color:var(--gold); min-height:22px; }
+    .note { color:var(--muted); line-height:1.5; }
+    .invite { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; font-family:system-ui,sans-serif; }
+    a { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">Koralife Radio</p>
+    <h1>Interview invites</h1>
+
+    <section class="card" id="loginCard">
+      <h2>Owner sign-in</h2>
+      <p class="note">Enter the owner password to create or revoke interview invites.</p>
+      <form id="loginForm">
+        <label for="password">Owner password</label>
+        <input id="password" type="password" autocomplete="current-password" required maxlength="1024">
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="status" id="loginStatus" role="status"></p>
+    </section>
+
+    <section id="ownerArea" hidden>
+      <section class="card">
+        <h2>Create an invite</h2>
+        <p class="note">We send the invitation ourselves. Creating it prepares the private link and a message you can copy. Nothing is emailed from here.</p>
+        <label for="guestName">Guest name</label>
+        <input id="guestName" maxlength="80" required>
+        <label for="guestEmail">Guest email</label>
+        <input id="guestEmail" type="email" maxlength="120" required>
+        <label for="topic">Topic</label>
+        <input id="topic" maxlength="120">
+        <label for="scheduled">Scheduled date and time (ET)</label>
+        <input id="scheduled" type="datetime-local" required>
+        <button id="createBtn" type="button">Create invite</button>
+        <p class="status" id="createStatus" role="status"></p>
+      </section>
+
+      <section class="card" id="resultCard" hidden>
+        <h2>Invite ready to send</h2>
+        <label for="inviteLink">Private one-time link</label>
+        <input id="inviteLink" readonly>
+        <button id="copyLink" class="secondary" type="button">Copy link</button>
+        <label for="inviteMessage">Invite message</label>
+        <textarea id="inviteMessage" readonly></textarea>
+        <button id="copyMessage" type="button">Copy invite message</button>
+      </section>
+
+      <section class="card">
+        <section class="card">
+        <h2>Live interview controls</h2>
+        <p class="note">Pause sends listeners back to music. Resume returns to the interview if it is still connected.</p>
+        <button id="pauseBtn" class="secondary" type="button">Pause interview / back to music</button>
+        <button id="resumeBtn" type="button">Resume</button>
+        <p class="status" id="controlStatus" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Interview recordings</h2>
+        <div id="recordingList"></div>
+      </section>
+
+      <section class="card">
+        <h2>Invites</h2>
+        <div id="inviteList"></div>
+        <button id="signOut" class="secondary" type="button">Sign out</button>
+      </section>
+    </section>
+  </main>
+  <script src="/owner/interviews/app.js"></script>
+</body>
+</html>

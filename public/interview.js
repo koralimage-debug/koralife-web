@@ -19,6 +19,42 @@
 
   function setStatus(text) { statusEl.textContent = text; }
 
+  const inviteToken = new URLSearchParams(location.search).get("invite") || "";
+  let conversationId = "";
+
+  async function checkInvite() {
+    const gate = document.getElementById("inviteGate");
+    const area = document.getElementById("guestArea");
+    if (!inviteToken) return;
+    try {
+      const r = await fetch((window.KORALIFE_API || "") + "/api/interview/invite?invite=" + encodeURIComponent(inviteToken), { cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok || !data.ok) {
+        const dl = await fetch((window.KORALIFE_API || "") + "/api/interview/recording-status?invite=" + encodeURIComponent(inviteToken), { cache: "no-store" });
+        const info = await dl.json().catch(() => ({}));
+        if (dl.ok && info.ready) {
+          gate.hidden = true;
+          area.hidden = false;
+          document.getElementById("setup").hidden = true;
+          document.getElementById("livePanel").hidden = false;
+          const link = document.getElementById("downloadLink");
+          link.hidden = false;
+          link.href = (window.KORALIFE_API || "") + "/api/interview/recording?invite=" + encodeURIComponent(inviteToken);
+          document.getElementById("liveLabel").textContent = "Your interview is ready";
+          document.getElementById("endBtn").hidden = true;
+          return;
+        }
+        return;
+      }
+      gate.hidden = true;
+      area.hidden = false;
+      if (data.guestName) document.getElementById("guestName").value = data.guestName;
+      if (data.topic) document.getElementById("guestTopic").value = data.topic;
+    } catch (e) {}
+  }
+  checkInvite();
+
+
   function loadSdk() {
     if (window.KoralifeVoiceClient && window.KoralifeVoiceClient.Conversation) return Promise.resolve(window.KoralifeVoiceClient);
     if (!sdkPromise) sdkPromise = new Promise((resolve, reject) => {
@@ -272,7 +308,7 @@
       try {
         const up = await fetch((window.KORALIFE_API || "") + "/api/interview/photo", {
           method: "POST",
-          headers: { "content-type": "image/jpeg" },
+          headers: { "content-type": "image/jpeg", "x-invite-token": inviteToken },
           body: preparedPhoto
         });
         const photo = await up.json();
@@ -284,7 +320,7 @@
       const r = await fetch((window.KORALIFE_API || "") + "/api/interview/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ guestName, guestTopic, shareLive, photoId, broadcastConsent })
+        body: JSON.stringify({ guestName, guestTopic, shareLive, photoId, broadcastConsent, invite: inviteToken })
       });
       grant = await r.json();
       if (!r.ok || !grant.signedUrl) throw new Error("grant");
@@ -305,6 +341,7 @@
           guest_topic: guestTopic
         },
         onConnect: () => {
+          try { conversationId = conversation && conversation.getId ? conversation.getId() : ""; } catch (e) {}
           setup.hidden = true;
           livePanel.hidden = false;
           startedAt = Date.now();
@@ -330,6 +367,18 @@
     tick = null;
     liveDot.classList.remove("on");
     await stopBroadcast();
+
+    const id = conversationId || (conversation && conversation.getId ? conversation.getId() : "");
+    if (inviteToken && id) {
+      try {
+        await fetch((window.KORALIFE_API || "") + "/api/interview/complete", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ invite: inviteToken, conversationId: id })
+        });
+      } catch (e) {}
+      pollDownload();
+    }
     conversation = null;
     livePanel.hidden = true;
     setup.hidden = false;
@@ -337,9 +386,43 @@
     setStatus(message);
   }
 
+
+  async function pollDownload() {
+    const link = document.getElementById("downloadLink");
+    if (!link || !inviteToken) return;
+    for (let i = 0; i < 20; i++) {
+      try {
+        const r = await fetch((window.KORALIFE_API || "") + "/api/interview/recording-status?invite=" + encodeURIComponent(inviteToken), { cache: "no-store" });
+        const data = await r.json();
+        if (r.ok && data.ready) {
+          link.hidden = false;
+          link.href = (window.KORALIFE_API || "") + "/api/interview/recording?invite=" + encodeURIComponent(inviteToken);
+          livePanel.hidden = false;
+          setup.hidden = true;
+          return;
+        }
+      } catch (e) {}
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+
+
+  let droppedAt = 0;
+  window.addEventListener("offline", () => { droppedAt = Date.now(); });
+  window.addEventListener("online", () => {
+    if (!conversation || !droppedAt) return;
+    droppedAt = 0;
+    try {
+      if (conversation.sendContextualUpdate) {
+        conversation.sendContextualUpdate("The connection dropped for a moment and has just returned. Acknowledge the reconnection naturally and warmly, then continue the interview.");
+      }
+    } catch (e) {}
+  });
+
   startBtn.addEventListener("click", startInterview);
   endBtn.addEventListener("click", async () => {
     if (conversation) {
+      try { if (conversation.getId) conversationId = conversation.getId() || conversationId; } catch (e) {}
       try { await conversation.endSession(); } catch (e) {}
     }
     await finishUi("The interview has ended. Thank you for joining Koralife Radio.");

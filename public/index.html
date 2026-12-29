@@ -17,6 +17,13 @@
         <h1>Live Interview</h1>
       </div>
     </header>
+
+    <section class="card" id="inviteGate">
+      <h2>This page is by invitation only</h2>
+      <p>If you have been invited to be a guest on Koralife Radio, please use the private link from your invitation.</p>
+    </section>
+
+    <div id="guestArea" hidden>
     <p>You are the guest. Micah Hart, your Koralife Radio host, will welcome you and guide a conversation about your story, for listeners who need encouragement.</p>
 
     <section class="card" id="setup">
@@ -32,7 +39,7 @@
       <label class="check"><input id="micConsent" type="checkbox"> <span>I agree to use my microphone for this interview.</span></label>
       <label class="check"><input id="recordConsent" type="checkbox"> <span>I agree that this interview may be recorded so it can be prepared for Koralife Radio.</span></label>
       <label class="check"><input id="liveShare" type="checkbox" checked> <span>Share this conversation live with Koralife Radio listeners while we talk.</span></label>
-      <label class="check"><input id="broadcastConsent" type="checkbox"> <span>I agree my photo and voice may be broadcast on Koralife Radio.</span></label>
+      <label class="check"><input id="broadcastConsent" type="checkbox"> <span>I agree my photo and voice may be broadcast on Koralife Radio. I understand I will receive a copy of my interview.</span></label>
 
       <button id="startBtn" type="button">Start interview</button>
       <p class="status" id="status" role="status"></p>
@@ -43,10 +50,11 @@
       <p class="timer" id="timer">0:00</p>
       <p class="note" id="caption"></p>
       <button id="endBtn" class="secondary" type="button">End interview</button>
+      <a id="downloadLink" class="download" href="#" hidden>Download your interview</a>
     </section>
 
     <p class="note">When the interview ends, the recording is saved for Koralife Radio. Visit <a href="https://koralife.org">Koralife.org</a>.</p>
-    <p class="note"><a href="listen.html">Open the listener radio preview</a></p>
+    </div>
   </main>
   <script src="config.js"></script>
   <script src="interview.js"></script>

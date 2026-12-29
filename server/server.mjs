@@ -3,12 +3,26 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import {
+  findInvite, inviteStatus, markInviteUsed, createInvite, listInvites, revokeInvite,
+  publicInvite, ownerAuthorized, passwordOk, ownerEnabled, loginAllowed, noteLogin,
+  createOwnerSession, clearOwnerSession, OWNER_COOKIE, guestPageBase, inviteMessage, parseEtLocal
+} from "./invites.mjs";
+import { handleOwner } from "./owner-handler.mjs";
+import { completeInterview, recordingForInvite } from "./recordings.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, "..", "public");
 const AGENT_ID = "agent_2401mb1p61mqf34vcmb7r7hc5wrq";
 const PORT = Number(process.env.PORT || 10000);
 const API_KEY = process.env.KORALIFE_VOICE_KEY || "";
+
+const ownerControls = {
+  paused: false,
+  pause() { this.paused = true; },
+  resume() { this.paused = false; },
+  get() { return { paused: this.paused }; }
+};
 
 const broadcasts = new Map();
 const photos = new Map();
@@ -24,7 +38,7 @@ function corsHeaders(req) {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type, x-broadcast-key",
+    "access-control-allow-headers": "content-type, x-broadcast-key, x-invite-token",
     "vary": "origin"
   };
 }
@@ -123,7 +137,10 @@ function currentInterview() {
       photoUrl: null,
       hostName: "Micah Hart",
       startedAt: null,
-      elapsedSeconds: 0
+      elapsedSeconds: 0,
+      audioAgeMs: null,
+      paused: Boolean(ownerControls.paused),
+      connection: "idle"
     };
   }
   const id = [...broadcasts.entries()].find(([, v]) => v === b)?.[0] || null;
@@ -135,7 +152,10 @@ function currentInterview() {
     photoUrl: b.photoId ? "/api/live-interview/photo/" + b.photoId : null,
     hostName: "Micah Hart",
     startedAt: b.startedAt || null,
-    elapsedSeconds: b.startedAt ? Math.max(0, Math.floor((Date.now() - b.startedAt) / 1000)) : 0
+    elapsedSeconds: b.startedAt ? Math.max(0, Math.floor((Date.now() - b.startedAt) / 1000)) : 0,
+      audioAgeMs: Math.max(0, Date.now() - b.updatedAt),
+      paused: Boolean(ownerControls.paused),
+      connection: (Date.now() - b.updatedAt > 6000) ? "stalled" : "live"
   };
 }
 
@@ -151,7 +171,7 @@ function activeBroadcast() {
   let best = null;
   for (const b of broadcasts.values()) {
     if (!b.live) continue;
-    if (Date.now() - b.updatedAt > 12000) continue;
+    if (Date.now() - b.updatedAt > 4 * 60 * 1000) continue;
     if (!best || b.updatedAt > best.updatedAt) best = b;
   }
   return best;
@@ -217,12 +237,71 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   try {
+
+    if (req.method === "GET" && url.pathname === "/api/interview/invite") {
+      const token = url.searchParams.get("invite") || "";
+      const invite = findInvite(token);
+      if (!invite || inviteStatus(invite) !== "valid") {
+        return json(res, 403, { ok: false, error: "invitation_required" });
+      }
+      return json(res, 200, {
+        ok: true,
+        guestName: invite.guestName,
+        topic: invite.topic,
+        scheduledLabel: invite.scheduledLabel
+      });
+    }
+
+    if (url.pathname === "/owner/interviews" || url.pathname.startsWith("/owner/interviews/")) {
+      return handleOwner(req, res, url, ownerControls);
+    }
+
+
+    if (req.method === "POST" && url.pathname === "/api/interview/complete") {
+      const raw = await readBody(req, 4000);
+      let body = {};
+      try { body = JSON.parse(raw.toString("utf8") || "{}"); } catch { body = {}; }
+      const result = await completeInterview({
+        inviteToken: typeof body.invite === "string" ? body.invite : "",
+        conversationId: typeof body.conversationId === "string" ? body.conversationId : "",
+        apiKey: API_KEY
+      });
+      if (!result.ok) return json(res, result.code || 403, { error: "unavailable" });
+      return json(res, 200, { ok: true, ready: Boolean(result.ready) });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/interview/recording-status") {
+      const info = recordingForInvite(url.searchParams.get("invite") || "");
+      if (!info || !info.allowed) return json(res, 403, { ready: false });
+      return json(res, 200, { ready: Boolean(info.ready), expired: Boolean(info.expired) });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/interview/recording") {
+      const info = recordingForInvite(url.searchParams.get("invite") || "");
+      if (!info || !info.allowed || !info.ready || !info.file) return json(res, 403, { error: "unavailable" });
+      const data = fs.readFileSync(info.file);
+      res.writeHead(200, {
+        "content-type": "audio/mpeg",
+        "content-disposition": "attachment; filename=koralife-radio-interview.mp3",
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex, nofollow",
+        ...corsHeaders(req)
+      });
+      res.end(data);
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/health") {
       return json(res, 200, { ok: true });
     }
 
 
     if (req.method === "POST" && url.pathname === "/api/interview/photo") {
+      const inviteToken = String(req.headers["x-invite-token"] || "");
+      const invite = findInvite(inviteToken);
+      if (!invite || inviteStatus(invite) !== "valid") {
+        return json(res, 403, { error: "invitation_required" });
+      }
       const buf = await readBody(req, 2_500_000);
       const kind = detectImage(buf);
       if (!kind) return json(res, 400, { error: "unsupported_image" });
@@ -263,12 +342,20 @@ const server = http.createServer(async (req, res) => {
       const raw = await readBody(req, 8000);
       let body = {};
       try { body = JSON.parse(raw.toString("utf8") || "{}"); } catch { body = {}; }
-      const guestName = clean(body.guestName, 80);
-      const guestTopic = clean(body.guestTopic, 120);
+      const inviteToken = typeof body.invite === "string" ? body.invite : "";
+      const invite = findInvite(inviteToken);
+      if (!invite || inviteStatus(invite) !== "valid") {
+        return json(res, 403, { error: "invitation_required" });
+      }
+      const guestName = clean(body.guestName, 80) || invite.guestName;
+      const guestTopic = clean(body.guestTopic, 120) || invite.topic;
       const shareLive = body.shareLive !== false;
       const broadcastConsent = body.broadcastConsent === true;
       const photoId = typeof body.photoId === "string" && photos.has(body.photoId) && broadcastConsent ? body.photoId : null;
       const urlSigned = await signedUrl();
+      if (!markInviteUsed(inviteToken)) {
+        return json(res, 403, { error: "invitation_required" });
+      }
       starts.push(now);
       let broadcastId = null;
       let broadcastKey = null;
