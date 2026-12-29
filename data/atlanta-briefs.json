@@ -1,0 +1,53 @@
+{
+  "items": [
+    {
+      "id": "atlanta-beltline",
+      "title": "The Atlanta BeltLine",
+      "text": "Here's your Atlanta brief. The Atlanta BeltLine is a network of trails and green spaces built along former railway corridors. If you have a little free time, a walk along one of its trails is a lovely way to enjoy the city.",
+      "source": "https://beltline.org/",
+      "approved": true
+    },
+    {
+      "id": "atlanta-piedmont",
+      "title": "Piedmont Park",
+      "text": "Here's your Atlanta brief. Piedmont Park, in Midtown Atlanta, has long been a gathering place for families and friends. With open lawns, walking paths, and views of the skyline, it's a wonderful spot to slow down and spend time together.",
+      "source": "https://piedmontpark.org/",
+      "approved": true
+    },
+    {
+      "id": "atlanta-libraries",
+      "title": "Atlanta libraries",
+      "text": "Here's your Atlanta brief. The Atlanta-Fulton Public Library System offers books, programs, and places to learn for children and adults. If you're looking for something to read with your family, your local library is a great place to start.",
+      "source": "https://www.afpls.org/",
+      "approved": true
+    },
+    {
+      "id": "atlanta-music",
+      "title": "A city of music",
+      "text": "Here's your Atlanta brief. Atlanta has a rich musical heritage, from gospel choirs to jazz, soul, and hip-hop. Music brings people together in our churches, schools, and neighborhoods, and we celebrate that gift right here on Koralife Radio.",
+      "source": "https://www.atlantaga.gov/",
+      "approved": true
+    },
+    {
+      "id": "atlanta-aquarium",
+      "title": "Georgia Aquarium",
+      "text": "Here's your Atlanta brief. The Georgia Aquarium in downtown Atlanta opened in two thousand five and welcomes visitors to learn about life in rivers and oceans. It's a reminder of how wonderful and varied the natural world can be.",
+      "source": "https://www.georgiaaquarium.org/",
+      "approved": true
+    },
+    {
+      "id": "atlanta-botanical",
+      "title": "Atlanta Botanical Garden",
+      "text": "Here's your Atlanta brief. The Atlanta Botanical Garden sits beside Piedmont Park in Midtown. Its gardens and conservatory are home to plants from many parts of the world, a beautiful reminder to pause and appreciate creation.",
+      "source": "https://atlantabg.org/",
+      "approved": true
+    },
+    {
+      "id": "atlanta-community",
+      "title": "A little kindness",
+      "text": "Here's your Atlanta brief. Kindness can start close to home. Call an older neighbor, thank a teacher, or share a meal with someone who could use company. Small acts like these help make Atlanta a warmer city for all of us.",
+      "source": "",
+      "approved": true
+    }
+  ]
+}
