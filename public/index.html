@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Koralife Radio Interview</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <img src="koralife-radio-192.png" alt="Koralife Radio">
+      <div>
+        <p class="eyebrow">Koralife Radio</p>
+        <h1>Live Interview</h1>
+      </div>
+    </header>
+    <p>You are the guest. Micah Hart, your Koralife Radio host, will welcome you and guide a conversation about your story, for listeners who need encouragement.</p>
+
+    <section class="card" id="setup">
+      <label for="guestName">Your name <span class="note">(optional)</span></label>
+      <input id="guestName" type="text" autocomplete="name" maxlength="80">
+      <label for="guestTopic">Topic <span class="note">(optional)</span></label>
+      <input id="guestTopic" type="text" maxlength="120">
+
+      <label class="check"><input id="micConsent" type="checkbox"> <span>I agree to use my microphone for this interview.</span></label>
+      <label class="check"><input id="recordConsent" type="checkbox"> <span>I agree that this interview may be recorded so it can be prepared for Koralife Radio.</span></label>
+      <label class="check"><input id="liveShare" type="checkbox" checked> <span>Share this conversation live with Koralife Radio listeners while we talk.</span></label>
+
+      <button id="startBtn" type="button">Start interview</button>
+      <p class="status" id="status" role="status"></p>
+    </section>
+
+    <section class="card" id="livePanel" hidden>
+      <p class="pill"><span class="live-dot" id="liveDot"></span><span id="liveLabel">On air with Micah Hart</span></p>
+      <p class="timer" id="timer">0:00</p>
+      <p class="note" id="caption"></p>
+      <button id="endBtn" class="secondary" type="button">End interview</button>
+    </section>
+
+    <p class="note">When the interview ends, the recording is saved for Koralife Radio. Visit <a href="https://koralife.org">Koralife.org</a>.</p>
+    <p class="note"><a href="listen.html">Open the listener radio preview</a></p>
+  </main>
+  <script src="config.js"></script>
+  <script src="interview.js"></script>
+</body>
+</html>

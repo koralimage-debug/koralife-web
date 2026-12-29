@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Koralife Radio Listener Preview</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <img src="koralife-radio-192.png" alt="Koralife Radio">
+      <div>
+        <p class="eyebrow">Koralife Radio</p>
+        <h1>Listener preview</h1>
+      </div>
+    </header>
+    <p>During a scheduled Live Interview slot, the radio switches to the host and guest while they talk. At every other time, the normal playlist continues.</p>
+
+    <section class="card">
+      <p class="pill"><span class="live-dot" id="modeDot"></span><span id="modeLabel">Normal playlist</span></p>
+      <p class="status" id="clock"></p>
+      <p class="note" id="detail">Press play to hear the radio.</p>
+      <button id="playBtn" type="button">Play radio</button>
+      <button id="slotBtn" class="secondary" type="button">Open the Live Interview slot now</button>
+      <button id="stopBtn" class="secondary" type="button">Stop</button>
+    </section>
+
+    <section class="card">
+      <p class="note">Preview slot: the Live Interview slot is held open only when you open it here, so you can hear the switch without waiting for a scheduled hour. The founder can choose the real day and time later.</p>
+      <p class="note"><a href="index.html">Back to the guest interview</a></p>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="listen.js"></script>
+</body>
+</html>

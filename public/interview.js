@@ -1,0 +1,262 @@
+(() => {
+  const startBtn = document.getElementById("startBtn");
+  const endBtn = document.getElementById("endBtn");
+  const statusEl = document.getElementById("status");
+  const setup = document.getElementById("setup");
+  const livePanel = document.getElementById("livePanel");
+  const timerEl = document.getElementById("timer");
+  const caption = document.getElementById("caption");
+  const liveDot = document.getElementById("liveDot");
+  const liveLabel = document.getElementById("liveLabel");
+
+  let conversation = null;
+  let sdkPromise = null;
+  let startedAt = 0;
+  let tick = null;
+  let broadcast = null;
+  let mixer = null;
+  let micStream = null;
+
+  function setStatus(text) { statusEl.textContent = text; }
+
+  function loadSdk() {
+    if (window.KoralifeVoiceClient && window.KoralifeVoiceClient.Conversation) return Promise.resolve(window.KoralifeVoiceClient);
+    if (!sdkPromise) sdkPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "koralife-voice-client.js";
+      s.async = true;
+      s.onload = () => window.KoralifeVoiceClient && window.KoralifeVoiceClient.Conversation ? resolve(window.KoralifeVoiceClient) : reject(new Error("sdk"));
+      s.onerror = () => { sdkPromise = null; reject(new Error("sdk")); };
+      document.head.appendChild(s);
+    });
+    return sdkPromise;
+  }
+
+  function fmt(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+  }
+
+  function encodeWav(floatSamples, sampleRate) {
+    const n = floatSamples.length;
+    const buffer = new ArrayBuffer(44 + n * 2);
+    const view = new DataView(buffer);
+    const write = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
+    write(0, "RIFF");
+    view.setUint32(4, 36 + n * 2, true);
+    write(8, "WAVE");
+    write(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    write(36, "data");
+    view.setUint32(40, n * 2, true);
+    let o = 44;
+    for (let i = 0; i < n; i++, o += 2) {
+      const s = Math.max(-1, Math.min(1, floatSamples[i]));
+      view.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return buffer;
+  }
+
+  function installPlaybackTap(onContext) {
+    const OrigPC = window.RTCPeerConnection;
+    if (OrigPC && !OrigPC.__koralifeTap) {
+      const Wrapped = function (...args) {
+        const pc = new OrigPC(...args);
+        pc.addEventListener("track", (event) => {
+          if (event.track && event.track.kind === "audio") {
+            try { onContext(new MediaStream([event.track])); } catch (e) {}
+          }
+        });
+        return pc;
+      };
+      Wrapped.prototype = OrigPC.prototype;
+      Wrapped.__koralifeTap = true;
+      window.RTCPeerConnection = Wrapped;
+    }
+    const connect = AudioNode.prototype.connect;
+    if (!connect.__koralifeTap) {
+      AudioNode.prototype.connect = function (target, ...rest) {
+        const result = connect.call(this, target, ...rest);
+        try {
+          if (target && mixer && target === this.context.destination && this.context === mixer.ctx) {
+            connect.call(this, mixer.mix);
+          }
+        } catch (e) {}
+        return result;
+      };
+      AudioNode.prototype.connect.__koralifeTap = true;
+    }
+  }
+
+  async function startMixer(shareLive) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") await ctx.resume();
+    const mix = ctx.createGain();
+    mix.gain.value = 1;
+    mixer = { ctx, mix, chunks: [], timer: null, processor: null };
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const micSource = ctx.createMediaStreamSource(micStream);
+    micSource.connect(mix);
+
+    installPlaybackTap((stream) => {
+      try { ctx.createMediaStreamSource(stream).connect(mix); } catch (e) {}
+    });
+
+    if (!shareLive) return;
+
+    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    const silent = ctx.createGain();
+    silent.gain.value = 0;
+    mix.connect(processor);
+    processor.connect(silent);
+    silent.connect(ctx.destination);
+    const pending = [];
+    let pendingLen = 0;
+    const targetRate = 16000;
+    processor.onaudioprocess = (event) => {
+      const input = event.inputBuffer.getChannelData(0);
+      pending.push(new Float32Array(input));
+      pendingLen += input.length;
+      const need = Math.floor(ctx.sampleRate * 1.0);
+      if (pendingLen >= need) {
+        const merged = new Float32Array(pendingLen);
+        let off = 0;
+        for (const part of pending) { merged.set(part, off); off += part.length; }
+        pending.length = 0;
+        pendingLen = 0;
+        const ratio = ctx.sampleRate / targetRate;
+        const outLen = Math.floor(merged.length / ratio);
+        const out = new Float32Array(outLen);
+        for (let i = 0; i < outLen; i++) out[i] = merged[Math.floor(i * ratio)] || 0;
+        sendChunk(encodeWav(out, targetRate));
+      }
+    };
+    mixer.processor = processor;
+  }
+
+  async function sendChunk(buffer) {
+    if (!broadcast) return;
+    try {
+      await fetch((window.KORALIFE_API || "") + "/api/live/chunk?id=" + encodeURIComponent(broadcast.id), {
+        method: "POST",
+        headers: { "content-type": "audio/wav", "x-broadcast-key": broadcast.key },
+        body: buffer
+      });
+    } catch (e) {}
+  }
+
+  async function stopBroadcast() {
+    if (broadcast) {
+      try {
+        await fetch((window.KORALIFE_API || "") + "/api/live/end?id=" + encodeURIComponent(broadcast.id), {
+          method: "POST",
+          headers: { "x-broadcast-key": broadcast.key }
+        });
+      } catch (e) {}
+      broadcast = null;
+    }
+    if (mixer && mixer.processor) {
+      try { mixer.processor.disconnect(); } catch (e) {}
+    }
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    if (mixer && mixer.ctx) { try { await mixer.ctx.close(); } catch (e) {} }
+    mixer = null;
+  }
+
+  async function startInterview() {
+    const micConsent = document.getElementById("micConsent").checked;
+    const recordConsent = document.getElementById("recordConsent").checked;
+    const shareLive = document.getElementById("liveShare").checked;
+    if (!micConsent) { setStatus("Please agree to use your microphone before starting."); return; }
+    if (!recordConsent) { setStatus("Please agree to the recording before starting."); return; }
+    startBtn.disabled = true;
+    setStatus("Connecting you with Micah Hart…");
+    const guestName = document.getElementById("guestName").value.trim();
+    const guestTopic = document.getElementById("guestTopic").value.trim();
+    try {
+      await startMixer(shareLive);
+    } catch (e) {
+      startBtn.disabled = false;
+      setStatus("The microphone could not be opened. Please allow microphone access and try again.");
+      return;
+    }
+    let sdk;
+    try { sdk = await loadSdk(); }
+    catch (e) {
+      startBtn.disabled = false;
+      setStatus("The interview could not be loaded. Please try again.");
+      await stopBroadcast();
+      return;
+    }
+    let grant;
+    try {
+      const r = await fetch((window.KORALIFE_API || "") + "/api/interview/start", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ guestName, guestTopic, shareLive })
+      });
+      grant = await r.json();
+      if (!r.ok || !grant.signedUrl) throw new Error("grant");
+    } catch (e) {
+      startBtn.disabled = false;
+      setStatus("The interview could not start just now. Please try again in a moment.");
+      await stopBroadcast();
+      return;
+    }
+    if (grant.broadcastId && grant.broadcastKey) {
+      broadcast = { id: grant.broadcastId, key: grant.broadcastKey };
+    }
+    try {
+      conversation = await sdk.Conversation.startSession({
+        signedUrl: grant.signedUrl,
+        dynamicVariables: {
+          guest_name: guestName,
+          guest_topic: guestTopic
+        },
+        onConnect: () => {
+          setup.hidden = true;
+          livePanel.hidden = false;
+          startedAt = Date.now();
+          liveDot.classList.add("on");
+          liveLabel.textContent = shareLive ? "On air with Micah Hart, shared live" : "On air with Micah Hart";
+          tick = setInterval(() => { timerEl.textContent = fmt((Date.now() - startedAt) / 1000); }, 500);
+        },
+        onMessage: (msg) => {
+          if (msg && msg.message) caption.textContent = String(msg.message).replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
+        },
+        onDisconnect: () => { finishUi("The interview has ended. Thank you for joining Koralife Radio."); },
+        onError: () => { setStatus("The connection had a problem. You can end and try again."); }
+      });
+    } catch (e) {
+      startBtn.disabled = false;
+      setStatus("The interview could not connect. Please try again.");
+      await stopBroadcast();
+    }
+  }
+
+  async function finishUi(message) {
+    if (tick) clearInterval(tick);
+    tick = null;
+    liveDot.classList.remove("on");
+    await stopBroadcast();
+    conversation = null;
+    livePanel.hidden = true;
+    setup.hidden = false;
+    startBtn.disabled = false;
+    setStatus(message);
+  }
+
+  startBtn.addEventListener("click", startInterview);
+  endBtn.addEventListener("click", async () => {
+    if (conversation) {
+      try { await conversation.endSession(); } catch (e) {}
+    }
+    await finishUi("The interview has ended. Thank you for joining Koralife Radio.");
+  });
+})();

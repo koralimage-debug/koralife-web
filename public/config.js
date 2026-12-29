@@ -1,0 +1,1 @@
+window.KORALIFE_API = "";
