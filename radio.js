@@ -1132,7 +1132,7 @@
            evict();
            return entry.url;
          }
-         const requestFile=updatedAudio.has(file)?file+"?v=20261228-dayparts1":file;
+         const requestFile=updatedAudio.has(file)?file+"?v=20261228-dayparts1":file.startsWith("audio/radio/hype/")?file+"?v=20261229-level2":file;
          const response=await root.fetch(requestFile,entry.controller?{signal:entry.controller.signal}:undefined);
          if(!response.ok)throw new Error("Audio request failed");
          let blob=await response.blob();

@@ -113,7 +113,7 @@
      const add=(...xs)=>keys.push(...xs.filter(Boolean));
      const hour=parts(context.now||Date.now()).hour;
      add(Math.floor((context.now||Date.now())/3600000)%2?"w-intro-2":"w-intro-1",...numberParts(d.current),"w-degrees",d.condition);
-     if(hour<18&&Number.isFinite(d.high))add("w-high",...numberParts(d.high),"w-degrees");
+     if(hour<18&&Number.isFinite(d.high))add("w-high",...numberParts(Math.max(d.high,d.current)),"w-degrees");
      if(hour>=18){
        if(d.source==="National Weather Service"&&Number.isFinite(d.low))add("w-low",...numberParts(d.low),"w-degrees");
      }
