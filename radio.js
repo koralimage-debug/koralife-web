@@ -1,6 +1,9 @@
 "use strict";
 (function(root){
- const FAITHS={all:"All Faiths",christian:"Christianity",muslim:"Islam",jewish:"Judaism",hindu:"Hinduism",buddhist:"Buddhism",sikh:"Sikhism",other:"Interfaith"};
+ const FAITHS={christian:"Christianity",muslim:"Islam",jewish:"Judaism",hindu:"Hinduism",buddhist:"Buddhism",sikh:"Sikhism",other:"Interfaith"};
+ function normalizeFaith(filter){
+   return filter&&filter!=="all"&&Object.prototype.hasOwnProperty.call(FAITHS,filter)?filter:"christian";
+ }
  const TOPICS={peace:"Peace & Anxiety",healing:"Healing & Health",addiction:"Recovery & Freedom",family:"Family & Relationships",gratitude:"Gratitude & New Beginnings",guidance:"Guidance & Wisdom",grief:"Grief & Comfort"};
  
  const DAYPARTS={
@@ -720,11 +723,11 @@
    const cache=new Map(),CACHE_LIMIT=5;
    let cacheEpoch=0;
 
-   const FAITH_KEY="koralife-radio-faith";
+   const FAITH_KEY="koralife-radio-faith-v2";
    function savedFaith(){
      try{
        const v=localStorage.getItem(FAITH_KEY);
-       if(v&&Object.prototype.hasOwnProperty.call(FAITHS,v))return v;
+       if(v&&v!=="all"&&Object.prototype.hasOwnProperty.call(FAITHS,v))return v;
      }catch{}
      return "christian";
    }
@@ -1369,7 +1372,7 @@
      const t=catalog.find(x=>x.id===id);
      if(!t)return false;
      if(broadcastKey()!==scheduleKey)checkSchedule();
-     mode="demand";filter="all";select.value="all";
+     mode="demand";filter=savedFaith();select.value=filter;
      if(t.kind==="drama")list=catalog.filter(x=>x.kind==="drama");
      else if(t.kind==="prayer")list=catalog.filter(x=>x.kind==="prayer"&&x.faith===t.faith);
      else list=catalog.filter(x=>x.kind===t.kind&&(t.kind!=="sermon"||x.faith===t.faith));
@@ -1403,10 +1406,14 @@
      if(!featuredList||featuredBuilt)return;
      featuredBuilt=true;
      featuredList.textContent="";
-     const ordered=[...catalog.filter(t=>t.kind==="song"),...catalog.filter(t=>t.kind==="sermon"),...catalog.filter(t=>t.kind==="jingle")];
+     const faith=savedFaith();
+     const ownFaith=t=>t.faith===faith;
+     const ordered=[...catalog.filter(t=>t.kind==="song"),...catalog.filter(t=>t.kind==="sermon"&&ownFaith(t)),...catalog.filter(t=>t.kind==="jingle")];
      // Seasonal recordings remain available on demand throughout the year.
      for(const t of ordered)addFeatured(featuredList,t);
-     for(const t of catalog.filter(t=>t.kind==="prayer"))addFeatured($("radio-prayers"),t);
+     const prayers=$("radio-prayers");
+     if(prayers)prayers.textContent="";
+     for(const t of catalog.filter(t=>t.kind==="prayer"&&ownFaith(t)))addFeatured(prayers,t);
    }
    buildFeatured();
 
@@ -1573,8 +1580,11 @@
    };
    select.onchange=()=>{
      const wasPlaying=playing;
-     filter=select.value;
+     filter=normalizeFaith(select.value);
+     select.value=filter;
      rememberFaith(filter);
+     featuredBuilt=false;
+     buildFeatured();
      // Faith choice stays on Live Radio and joins the Atlanta clock for that faith.
      mode="live";
      refreshSchedule();
