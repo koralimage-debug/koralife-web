@@ -1,1 +1,1 @@
-window.KORALIFE_API = "";
+window.KORALIFE_API = "https://koralife-interview-api.onrender.com";
