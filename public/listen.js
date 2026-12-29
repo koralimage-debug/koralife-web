@@ -116,6 +116,7 @@
   let stableSince = 0;
   let heardLive = false;
   let cuePlaying = false;
+  let listenerDropped = false;
 
   function playCue(src) {
     return new Promise((resolve) => {
@@ -136,7 +137,7 @@
     detail.textContent = "The line is having trouble. Stay with us.";
     await playCue("host-trouble.mp3");
     if (fallback === "trouble") {
-      mode = "playlist";
+      setMode("playlist", "The line is having trouble. Stay with us.");
       playPlaylist();
     }
   }
@@ -146,9 +147,8 @@
     await playCue("host-back.mp3");
     fallback = "none";
     stallSince = 0;
-    mode = "live";
     audio.pause();
-    detail.textContent = "And we're back with our guest.";
+    setMode("live", "And we're back with our guest.");
   }
 
   async function enterSignoff() {
@@ -172,7 +172,7 @@
       const status = await statusRes.json();
       const current = await readCurrent();
       const paused = Boolean(current && current.paused);
-      const stalled = Boolean(current && current.status === "live" && (current.connection === "stalled" || (current.audioAgeMs || 0) > 6000));
+      const stalled = Boolean(heardLive && status && status.latestSeq >= 0 && current && current.status === "live" && (current.connection === "stalled" || (current.audioAgeMs || 0) > 6000));
       const shouldLive = slotOpen && status.live && status.broadcastId && !paused && !stalled && fallback !== "trouble" && fallback !== "signoff";
       if (slotOpen && paused && heardLive) {
         audio.pause();
@@ -207,7 +207,7 @@
           setMode("live", "Live Interview" + who + ". You are hearing Micah Hart and the guest.");
           if (!heardLive) {
             heardLive = true;
-            playCue("host-intro.mp3");
+            await playCue("host-intro.mp3");
           }
         }
         if (current && current.status === "live") showLiveCard(current);
@@ -229,6 +229,13 @@
             nextTime += decoded.duration;
           }
         }
+      } else if (!status.live && heardLive && fallback !== "signoff") {
+        await playCue("host-outro.mp3");
+        heardLive = false;
+        fallback = "none";
+        listenId = null;
+        setMode("playlist", "The interview has ended. Back to the normal schedule.");
+        if (playing) playPlaylist();
       } else if (mode === "live" || (playing && audio.paused && mode === "playlist")) {
         listenId = null;
         setMode("playlist", slotOpen ? "The Live Interview slot is open. Waiting for the host and guest. The normal playlist continues until they begin." : "Normal playlist. The Live Interview slot is closed.");
@@ -239,6 +246,11 @@
       }
     } catch (e) {
       detail.textContent = "Reconnecting to Koralife Radio.";
+      if (!navigator.onLine) {
+        listenerDropped = true;
+        fetching = false;
+        return;
+      }
       if (heardLive && slotOpen) {
         if (!stallSince) stallSince = Date.now();
         if (Date.now() - stallSince > 3 * 60 * 1000) await enterSignoff();
@@ -249,6 +261,29 @@
     }
     fetching = false;
   }
+
+  
+  window.addEventListener("online", async () => {
+    if (!listenerDropped) return;
+    listenerDropped = false;
+    try {
+      const status = await (await fetch(api("/api/live/status"), { cache: "no-store" })).json();
+      if (status.live && status.broadcastId && slotOpen) {
+        listenId = status.broadcastId;
+        listenSeq = Math.max(0, status.latestSeq);
+        nextTime = 0;
+        fallback = "none";
+        setMode("live", "Reconnected to the live interview.");
+      } else {
+        heardLive = false;
+        listenId = null;
+        setMode("playlist", "Normal playlist.");
+        if (playing) playPlaylist();
+      }
+    } catch (e) {
+      detail.textContent = "Reconnecting to Koralife Radio.";
+    }
+  });
 
   playBtn.addEventListener("click", async () => {
     playing = true;

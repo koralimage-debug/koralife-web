@@ -33,7 +33,7 @@ let currentReq = null;
 function corsHeaders(req) {
   const origin = req && req.headers.origin;
   if (!origin) return {};
-  const ok = origin === "http://127.0.0.1:18080" || origin === "http://localhost:18080" || origin === "https://koralife.org" || origin === "https://www.koralife.org" || /^https:\/\/koralife-interview-[a-z0-9-]+\.onrender\.com$/.test(origin);
+  const ok = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin) || origin === "http://127.0.0.1:18080" || origin === "http://localhost:18080" || origin === "https://koralife.org" || origin === "https://www.koralife.org" || origin === "https://koralife-radio-host-preview-gug4.onrender.com" || /^https:\/\/koralife-interview-[a-z0-9-]+\.onrender\.com$/.test(origin);
   if (!ok) return {};
   return {
     "access-control-allow-origin": origin,
