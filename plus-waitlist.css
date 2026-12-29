@@ -1,0 +1,120 @@
+/* Koralife Plus coming-soon notifications */
+#koralife-plus-coming,#koralife-plus-waitlist-dialog,#koralife-plus-coming *,#koralife-plus-waitlist-dialog *{box-sizing:border-box}
+#koralife-plus-coming{
+ width:auto;margin:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
+ padding:20px;border:1px solid #c9a45d;border-radius:18px;background:#102732;color:#fff8e8;
+ scroll-margin-top:calc(env(safe-area-inset-top,0px) + 120px);
+ scroll-margin-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+ overflow-wrap:anywhere;
+}
+#koralife-plus-coming .kw-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#koralife-plus-coming .kw-eyebrow,#koralife-plus-waitlist-dialog .kw-eyebrow{display:block;color:#e4bb76;font:700 .72rem/1.3 system-ui,sans-serif;letter-spacing:.1em}
+#koralife-plus-coming .kw-price{color:#ffe5ad;font:700 1rem/1.3 system-ui,sans-serif}
+#koralife-plus-coming h2{margin:0 0 10px;color:#fff8e8;font:normal 1.65rem/1.2 Georgia,serif}
+#koralife-plus-coming p{margin:0 0 16px;color:#fff8e8;font-size:1rem;line-height:1.55}
+#koralife-plus-coming small{display:inline-block;margin-left:12px;color:#dce5e1;font-size:.85rem}
+#koralife-plus-coming .kw-primary,#koralife-plus-waitlist-dialog .kw-primary{
+ min-height:46px;margin:0;padding:10px 22px;border:1px solid #e4bb76;border-radius:12px;
+ background:#e4bb76;color:#102732;font:750 1rem/1.25 system-ui,sans-serif;cursor:pointer;
+}
+#koralife-plus-coming :focus-visible,#koralife-plus-waitlist-dialog :focus-visible{outline:3px solid #f0d49c;outline-offset:2px}
+
+dialog#koralife-plus-waitlist-dialog{
+ position:fixed;inset:auto;top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto;
+ left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);
+ margin:0 auto;width:auto;max-width:460px;height:auto;
+ max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px);
+ padding:0;overflow:hidden;background:#102732;color:#fff8e8;border:1px solid #c9a45d;border-radius:22px;
+ box-shadow:0 24px 70px #0008;
+}
+dialog#koralife-plus-waitlist-dialog[open]{display:flex;flex-direction:column}
+dialog#koralife-plus-waitlist-dialog::backdrop{background:#061a22c7;backdrop-filter:blur(4px)}
+#koralife-plus-waitlist-dialog .kw-safe-probe{
+ position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;top:0;left:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px) 0;
+}
+#koralife-plus-waitlist-dialog .kw-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #ffffff24;flex:none;min-width:0}
+#koralife-plus-waitlist-dialog .kw-head>div{min-width:0}
+#koralife-plus-waitlist-dialog h2{margin:4px 0 0;color:#fff8e8;font:normal 1.5rem/1.2 Georgia,serif}
+#koralife-plus-waitlist-dialog #kw-close{flex:none;min-width:64px;min-height:44px;margin:0;padding:8px 12px;border:1px solid #e4bb7680;border-radius:12px;background:transparent;color:#fff8e8;font:650 .9rem/1 system-ui,sans-serif;cursor:pointer}
+#koralife-plus-waitlist-dialog .kw-body{padding:16px 18px 18px;overflow-y:auto;overscroll-behavior:contain;min-height:0;position:relative}
+#koralife-plus-waitlist-dialog form{margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+#koralife-plus-waitlist-dialog .kw-field{min-width:0}
+#koralife-plus-waitlist-dialog label{display:block;margin:0 0 5px;color:#fff8e8;font:650 .92rem/1.3 system-ui,sans-serif}
+#koralife-plus-waitlist-dialog label span{font-weight:400;color:#dce5e1}
+#koralife-plus-waitlist-dialog input{display:block;width:100%;min-width:0;height:46px;min-height:46px;margin:0;padding:10px 12px;border:1px solid #9bafa9;border-radius:10px;background:#fffdf6;color:#102732;font:400 16px/1.3 system-ui,sans-serif}
+#koralife-plus-waitlist-dialog input[aria-invalid=true]{border:2px solid #b43c2d}
+#koralife-plus-waitlist-dialog .kw-consent{margin:0;color:#fff8e8;font:400 .88rem/1.45 system-ui,sans-serif}
+#koralife-plus-waitlist-dialog .kw-consent a{color:#f0d49c;text-decoration:underline}
+#koralife-plus-waitlist-dialog .kw-error{margin:0;padding:7px 9px;border-radius:8px;background:#4b2525;color:#fff4ed;font:600 .82rem/1.35 system-ui,sans-serif}
+#koralife-plus-waitlist-dialog .kw-primary{width:100%;flex:none}
+
+#koralife-plus-waitlist-dialog button:disabled{opacity:.7;cursor:default}
+#koralife-plus-waitlist-dialog .kw-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+#koralife-plus-waitlist-dialog #kw-success p{margin:6px 0 18px;color:#fff8e8;font:normal 1.25rem/1.45 Georgia,serif}
+
+#koralife-plus-waitlist-dialog.kw-compact .kw-head{padding:5px 12px;gap:8px}
+#koralife-plus-waitlist-dialog.kw-compact .kw-eyebrow{display:none}
+#koralife-plus-waitlist-dialog.kw-compact h2{margin:0;font-size:1.15rem}
+#koralife-plus-waitlist-dialog.kw-compact .kw-body{padding:8px 12px 10px}
+#koralife-plus-waitlist-dialog.kw-compact form{display:grid;grid-template-columns:1fr;gap:6px}
+#koralife-plus-waitlist-dialog.kw-compact .kw-field{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}
+#koralife-plus-waitlist-dialog.kw-compact label{margin:0;font-size:.8rem;line-height:1.2}
+#koralife-plus-waitlist-dialog.kw-compact input{height:40px;min-height:40px;padding:6px 10px}
+#koralife-plus-waitlist-dialog.kw-compact .kw-consent{font-size:.78rem;line-height:1.3}
+#koralife-plus-waitlist-dialog.kw-compact .kw-primary{min-height:42px;padding:7px 12px}
+
+@media(max-width:360px){
+ #koralife-plus-coming{padding:16px}
+ #koralife-plus-coming h2{font-size:1.45rem}
+ #koralife-plus-coming small{display:block;margin:8px 0 0}
+ #koralife-plus-waitlist-dialog h2{font-size:1.3rem}
+}
+@media(min-width:700px){
+ #koralife-plus-coming{margin-left:auto;margin-right:auto;max-width:calc(100% - 64px);padding:24px 28px}
+}
+
+#koralife-plus-waitlist-dialog .kw-urgent{
+ order:3;align-self:center;flex:none;width:auto;min-height:36px;margin:0 12px 8px;padding:4px 10px;
+ border:0;border-radius:8px;background:transparent;color:#f0d49c;
+ font:500 .82rem/1.3 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-urgent{min-height:28px;margin:0 12px 3px;padding:2px 8px}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-head{padding:2px 12px}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-body{padding:5px 12px}
+#koralife-plus-waitlist-dialog.kw-tiny form{gap:4px}
+#koralife-plus-waitlist-dialog.kw-tiny input{height:38px;min-height:38px}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-primary{min-height:38px;padding:5px 12px}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-consent{font-size:.74rem;line-height:1.25}
+@media(max-width:360px){
+ #koralife-plus-coming{padding:14px;margin-top:10px;margin-bottom:16px}
+ #koralife-plus-coming .kw-card-top{margin-bottom:6px}
+ #koralife-plus-coming h2{font-size:1.35rem;margin-bottom:6px}
+ #koralife-plus-coming p{font-size:.94rem;line-height:1.4;margin-bottom:10px}
+}
+
+/* Keep urgent help available while saving vertical space for the keyboard. */
+#koralife-plus-waitlist-dialog.kw-compact .kw-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:3px 12px}
+#koralife-plus-waitlist-dialog.kw-compact .kw-head>div{grid-column:1;grid-row:1}
+#koralife-plus-waitlist-dialog.kw-compact #kw-urgent{grid-column:1;grid-row:2;justify-self:start;order:0;min-height:20px;margin:0;padding:0;font-size:.76rem}
+#koralife-plus-waitlist-dialog.kw-compact #kw-close{grid-column:2;grid-row:1 / span 2}
+#koralife-plus-waitlist-dialog.kw-compact h2{font-size:1.05rem;line-height:1.2}
+
+/* On the smallest keyboard view, keep required fields and submission together. */
+#koralife-plus-waitlist-dialog.kw-tiny .kw-consent{
+ font-size:.75rem;
+}
+#koralife-plus-waitlist-dialog.kw-tiny form{
+ grid-template-columns:minmax(0,1fr);
+}
+
+#koralife-plus-waitlist-dialog .kw-head{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#koralife-plus-waitlist-dialog .kw-head>div{grid-column:1;grid-row:1}
+#koralife-plus-waitlist-dialog #kw-urgent{grid-column:1;grid-row:2;justify-self:start;order:0;margin:2px 0 0;padding:2px 0;min-height:28px;text-align:left}
+#koralife-plus-waitlist-dialog #kw-close{grid-column:2;grid-row:1 / span 2}
+#koralife-plus-waitlist-dialog.kw-compact #kw-urgent{min-height:20px;margin:0;padding:0}
+
+#koralife-plus-waitlist-dialog.kw-tiny form{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:5px 8px}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-email,#koralife-plus-waitlist-dialog.kw-tiny .kw-name,#koralife-plus-waitlist-dialog.kw-tiny .kw-error{grid-column:1 / -1}
+#koralife-plus-waitlist-dialog.kw-tiny .kw-consent{grid-column:1;text-wrap:pretty}
+#koralife-plus-waitlist-dialog.kw-tiny #kw-join{grid-column:2;padding:5px 6px;font-size:.9rem}
