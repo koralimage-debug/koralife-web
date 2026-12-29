@@ -70,6 +70,30 @@
    const n=asDate(time).getTime();
    return n>=WATCHNIGHT_START&&n<WATCHNIGHT_END;
  }
+ const COUNTDOWN={
+  "2026-12-29":{"id":"radio-host-countdown-dec29","file":"audio/radio/new-year-countdown-dec29.mp3","title":"Two Days to the New Year","duration":5.042,"segueAt":4.962},
+  "2026-12-30":{"id":"radio-host-countdown-dec30","file":"audio/radio/new-year-countdown-dec30.mp3","title":"One Day to the New Year","duration":5.042,"segueAt":4.962},
+  "2026-12-31":{"id":"radio-host-countdown-dec31","file":"audio/radio/new-year-countdown-dec31.mp3","title":"New Year's Eve","duration":6.609,"segueAt":6.529},
+ };
+ function countdownFor(time){
+   if(typeof time==="string"&&DAYPARTS[time])return null;
+   const n=asDate(time).getTime();
+   if(!Number.isFinite(n)||n>=WATCHNIGHT_START)return null;
+   const date=stationDate(new Date(n));
+   if(!Object.prototype.hasOwnProperty.call(COUNTDOWN,date))return null;
+   return {...COUNTDOWN[date],voice:"Koralife Radio Host",provider:"Koralife Voice",faith:"all",topic:"Koralife Radio Host",kind:"host",countdownDate:date,dayparts:["morning","midday","evening","night"]};
+ }
+ // Match the timeline used by position(), including overnight programs that continue past midnight.
+ function countdownTimelineStart(time){
+   const d=asDate(time),part=daypart(time);
+   let start=d.getTime()-part.elapsed*1000;
+   const midnight=stationMidnight(d).getTime();
+   if(midnight>start){
+     const previous=season(new Date(midnight-1)),currentSeason=season(d);
+     if((previous?previous.id:null)!==(currentSeason?currentSeason.id:null))start=midnight;
+   }
+   return start;
+ }
  function broadcastKey(time=Date.now()){
    const s=season(time);
    return daypart(time).key+"|"+(s?s.id:"evergreen")+(isWatchnight(time)?"|watchnight":"");
@@ -432,12 +456,21 @@
        push(nextStationSong());
      }
    };
+   const countdownStart=typeof when==="string"&&DAYPARTS[when]?null:Math.round(countdownTimelineStart(when));
+   const pushCountdown=()=>{
+     if(countdownStart===null||!out.length||out[out.length-1].kind!=="jingle")return;
+     const c=countdownFor(new Date(countdownStart+clock*1000));
+     if(!c)return;
+     const end=countdownFor(new Date(countdownStart+(clock+spanOf(c))*1000));
+     if(end&&end.countdownDate===c.countdownDate)push(c);
+   };
    for(let hour=0;hour<hourCount&&clock<partSeconds;hour++){
      // Finish the hour that is already underway so each hour keeps prayer, drama and motivation.
      push(nextStationId());
      if(part!=="evening")push(hostById("radio-host-open-"+part));
      pushSongs(2,1);
      push(nextImaging());
+     pushCountdown();
      pushSongs(3,-1);
      push(nextImaging());
      push(nextPrayer());
@@ -453,6 +486,7 @@
      if(outro&&dramaFits)push({...outro,dramaTail:true});
      pushSongs(2,-1);
      push(nextImaging());
+     pushCountdown();
      const encouragement=nextEncourage();
      if(encouragement)push(encouragement);
      push(hostById("radio-host-motivation-outro"));
@@ -722,7 +756,7 @@
    }
    return {index:0,offset:0,bridge:false,total:0+total};
  }
- const core={STATION_TIMEZONE,WATCHNIGHT_START,WATCHNIGHT_END,isWatchnight,nextBoundary,onDemandCatalog,FAITHS,DAYPARTS,BROADCAST_CALENDAR,daypart,season,broadcastKey,allowedDayparts,buildPlaylist,position};
+ const core={STATION_TIMEZONE,WATCHNIGHT_START,WATCHNIGHT_END,isWatchnight,nextBoundary,onDemandCatalog,FAITHS,countdownFor,DAYPARTS,BROADCAST_CALENDAR,daypart,season,broadcastKey,allowedDayparts,buildPlaylist,position};
  if(typeof module!=="undefined"&&module.exports)module.exports=core;
  root.KoralifeRadioCore=core;
  if(typeof document==="undefined")return;
@@ -1155,6 +1189,12 @@
    let lastLiveSync=0,manualLiveSkip=false;
    function startTrack(i,offset=0,automatic=false){
      if(!list.length)return;
+     // Never play a countdown announcement outside its own Atlanta date.
+     const candidate=list[((i%list.length)+list.length)%list.length];
+     if(candidate&&candidate.countdownDate){
+       const allowed=countdownFor(Date.now());
+       if(!allowed||allowed.countdownDate!==candidate.countdownDate)return startTrack(i+1,0,automatic);
+     }
      clearTimers();++preloadToken;
      index=((i%list.length)+list.length)%list.length;
      const t=current();
