@@ -789,44 +789,24 @@
    mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-next" class="radio-secondary">Next</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
    document.body.append(mini);
 
-   const audioA=document.createElement("audio"),audioB=document.createElement("audio");
-   const decks=[audioA,audioB];
-   decks.forEach((d,i)=>{
-     d.id=i===0?"koralife-radio-audio":"koralife-radio-audio-b";
+   // One persistent media element carries the whole radio chain. Phones keep a single
+   // already-playing element going while the screen is locked, but may refuse to start a
+   // different element, and silence anything routed through Web Audio, in the background.
+   const audioA=document.createElement("audio");
+   const decks=[audioA];
+   decks.forEach(d=>{
+     d.id="koralife-radio-audio";
      d.preload="auto";d.setAttribute("playsinline","");d.hidden=true;
      document.body.append(d);
    });
    let audio=audioA;
-   // Smooth segment changes: short crossfades through Web Audio gains.
-   // If Web Audio is unavailable, playback continues with the existing natural tail overlap.
-   const FADE_OUT=1.4,FADE_IN=0.9;
-   let fadeCtx=null;const fadeGains=new Map();
-   function ensureFades(){
-     const AC=root.AudioContext||root.webkitAudioContext;
-     if(!AC)return;
-     try{
-       if(!fadeCtx)fadeCtx=new AC();
-       if(fadeCtx.state==="suspended")fadeCtx.resume().catch(()=>{});
-       for(const d of decks){
-         if(fadeGains.has(d))continue;
-         const src=fadeCtx.createMediaElementSource(d),g=fadeCtx.createGain();
-         src.connect(g);g.connect(fadeCtx.destination);fadeGains.set(d,g);
-       }
-     }catch{/* keep direct element playback */}
-   }
-   function setGain(d,value,seconds=0){
-     const g=fadeGains.get(d);
-     if(!g||!fadeCtx)return;
-     const now=fadeCtx.currentTime;
-     try{
-       g.gain.cancelScheduledValues(now);
-       g.gain.setValueAtTime(Math.max(0.0001,g.gain.value),now);
-       if(seconds>0)g.gain.linearRampToValueAtTime(Math.max(0.0001,value),now+seconds);
-       else g.gain.setValueAtTime(value,now);
-     }catch{}
-   }
-   function resetGain(d){setGain(d,1,0);}
-   const standby=()=>audio===audioA?audioB:audioA;
+   // Segment changes stay on the same element and play straight to the speakers.
+   // Web Audio is not used: phones suspend an AudioContext when the screen locks,
+   // which would silence a radio element connected to it.
+   function ensureFades(){}
+   function setGain(){}
+   function resetGain(){}
+   const standby=()=>audio;
    const unlocked=new Set(),unlocking=new Map();
    let handoffTimer=null,tailTimer=null,boundaryTimer=null;
    const cache=new Map(),CACHE_LIMIT=5;
@@ -1126,12 +1106,7 @@
      const nextTrack=items[0];
      fetchAudio(nextTrack.file).then(source=>{
        if(token!==preloadToken||g!==generation||!active)return;
-       if(!tailing){
-         const d=standby();
-         d.pause();
-         if(d.dataset.file!==nextTrack.file||d.getAttribute("src")!==source||d.error)loadDeck(d,nextTrack.file,source);
-         else rewind(d);
-       }
+       // The next recording is kept ready in the cache; it is loaded onto the same element when due.
        if(items[1])fetchAudio(items[1].file).catch(()=>{});
      }).catch(()=>{});
    }
@@ -1139,8 +1114,7 @@
      clearTimeout(tailTimer);tailTimer=null;
      if(!tailing)return;
      tailing=false;
-     standby().pause();
-     resetGain(standby());
+     resetGain(audio);
      prepareStandby();
    }
 
@@ -1199,16 +1173,9 @@
      index=((i%list.length)+list.length)%list.length;
      const t=current();
      ++generation;
-     const previous=audio,other=standby();
-     const overlap=automatic&&!previous.ended&&!previous.paused&&!voiceOnly(t)&&previous.dataset.voiceOnly!=="true";
-     const ready=other.dataset.file===t.file&&!other.error&&!!other.getAttribute("src");
-     if(ready){
-       selectDeck(other);rewind(audio);
-     }else{
-       if(!overlap)previous.pause();
-       other.pause();
-       selectDeck(other);
-     }
+     // Stay on the one radio element for every segment, including jingles and countdown clips.
+     const ready=false;
+     const overlap=false;
      active=true;playing=true;loaded=true;
      const startedAt=Date.now();
      lastLiveSync=startedAt;
@@ -1218,7 +1185,7 @@
      audio.setAttribute("data-voice",t.voice);
      audio.dataset.voiceOnly=String(voiceOnly(t));
      const d=audio,g=generation;
-     if(overlap&&fadeGains.has(d)){setGain(d,0.0001,0);setGain(d,1,FADE_IN);}else resetGain(d);
+     resetGain(d);
      if(voiceOnly(t)&&music())music().stop();
 
      const begin=source=>{
@@ -1257,17 +1224,10 @@
        }
      };
 
-     if(overlap){
-       tailing=true;
-       if(fadeGains.has(previous)){
-         const tail=Number.isFinite(previous.duration)?Math.max(0.2,previous.duration-previous.currentTime):FADE_OUT;
-         setGain(previous,0.0001,Math.min(FADE_OUT,tail));
-       }
-       const remaining=Number.isFinite(previous.duration)?Math.max(0,previous.duration-previous.currentTime):0;
-       tailTimer=setTimeout(()=>{if(g===generation)finishTail();},Math.min(3200,remaining*1000+40));
-     }else previous.pause();
-
+     // Keep the element active while the next recording is already cached, so phones do not
+     // treat the handoff as the end of background playback.
      const hit=cached(t.file);
+     if(!hit)audio.pause();
      if(ready){
        begin(d.getAttribute("src"));
      }else if(hit){
