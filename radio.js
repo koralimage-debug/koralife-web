@@ -14,8 +14,40 @@
  };
  const STATION_TIMEZONE="America/New_York";
  const stationFormat=new Intl.DateTimeFormat("en-US",{timeZone:STATION_TIMEZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
- function asDate(time=Date.now()){return time instanceof Date?new Date(time.getTime()):new Date(time);}
- function stationParts(time=Date.now()){
+ // Preview clock override (preview site only): ?at=2026-12-31T07:30 or ?date=2027-01-01&time=00:00,
+ // read as Atlanta time. The preview clock starts at that moment and then runs on in real time.
+ let previewClockOffset=0,previewClockLabel="";
+ (function(){
+   try{
+     if(typeof location==="undefined"||typeof document==="undefined")return;
+     const host=String(location.hostname||"");
+     const previewHost=/preview/i.test(host)||host==="localhost"||host==="127.0.0.1";
+     if(!previewHost)return;
+     const q=new URLSearchParams(location.search);
+     let at=q.get("at")||"";
+     if(!at&&q.get("date"))at=q.get("date")+"T"+(q.get("time")||"07:00");
+     const m=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})$/.exec(at);
+     if(!m)return;
+     const target=Date.parse(at.replace(" ","T")+":00-05:00");
+     if(!Number.isFinite(target))return;
+     previewClockOffset=target-Date.now();
+     previewClockLabel=at.replace("T"," ");
+     const banner=()=>{
+       if(!document.body||document.getElementById("radio-preview-clock"))return;
+       const b=document.createElement("div");
+       b.id="radio-preview-clock";
+       b.setAttribute("role","status");
+       b.style.cssText="position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;background:#102732;color:#fff;padding:8px 12px;border-radius:10px;font:14px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+       b.textContent="Preview clock: "+previewClockLabel+" ET. The radio plays as it will at that time. ";
+       const a=document.createElement("a");a.href=location.pathname;a.textContent="Back to live time";a.style.color="#ffd479";b.appendChild(a);
+       document.body.appendChild(b);
+     };
+     if(document.body)banner();else document.addEventListener("DOMContentLoaded",banner);
+   }catch{}
+ })();
+ function radioNow(){return Date.now()+previewClockOffset;}
+ function asDate(time=radioNow()){return time instanceof Date?new Date(time.getTime()):new Date(time);}
+ function stationParts(time=radioNow()){
    const d=asDate(time),parts={};
    for(const p of stationFormat.formatToParts(d))if(p.type!=="literal")parts[p.type]=Number(p.value);
    parts.hour=parts.hour%24;
@@ -34,7 +66,7 @@
    }
    return new Date(instant);
  }
- function daypart(time=Date.now()){
+ function daypart(time=radioNow()){
    const d=asDate(time),p0=stationParts(d),h=p0.hour;
    const id=h>=5&&h<12?"morning":h>=12&&h<18?"midday":h>=18&&h<21?"evening":"night";
    const p=DAYPARTS[id];
@@ -46,11 +78,11 @@
  }
  const BROADCAST_CALENDAR=root.KoralifeBroadcastCalendar||[];
  const pad=n=>String(n).padStart(2,"0");
- function stationDate(time=Date.now()){
+ function stationDate(time=radioNow()){
    const p=stationParts(time);
    return p.year+"-"+pad(p.month)+"-"+pad(p.day);
  }
- function stationMidnight(time=Date.now(),offset=0){
+ function stationMidnight(time=radioNow(),offset=0){
    const p=stationParts(time);
    return stationInstant(p.year,p.month,p.day+offset,0);
  }
@@ -59,13 +91,13 @@
    const value=annual?date.slice(5):date;
    return entry.start<=entry.end?(value>=entry.start&&value<=entry.end):(value>=entry.start||value<=entry.end);
  }
- function season(time=Date.now()){
+ function season(time=radioNow()){
    const date=stationDate(time);
    return BROADCAST_CALENDAR.find(e=>calendarMatch(e,date))||null;
  }
  const WATCHNIGHT_START=Date.parse("2026-12-31T23:00:00-05:00");
  const WATCHNIGHT_END=Date.parse("2027-01-01T00:00:00-05:00");
- function isWatchnight(time=Date.now()){
+ function isWatchnight(time=radioNow()){
    if(typeof time==="string"&&DAYPARTS[time])return false;
    const n=asDate(time).getTime();
    return n>=WATCHNIGHT_START&&n<WATCHNIGHT_END;
@@ -94,11 +126,11 @@
    }
    return start;
  }
- function broadcastKey(time=Date.now()){
+ function broadcastKey(time=radioNow()){
    const s=season(time);
    return daypart(time).key+"|"+(s?s.id:"evergreen")+(isWatchnight(time)?"|watchnight":"");
  }
- function nextBoundary(time=Date.now()){
+ function nextBoundary(time=radioNow()){
    const d=asDate(time);
    const midnight=stationMidnight(d,1);
    const watch=d.getTime()<WATCHNIGHT_START?WATCHNIGHT_START-d.getTime():Infinity;
@@ -164,7 +196,7 @@
    return ["morning","midday","evening","night"];
  }
  function spanOf(t){return Number(t.segueAt)>0?Number(t.segueAt):t.duration;}
- function buildRegularPlaylist(manifest,studio,filter="all",when=Date.now(),seedDepth=2,seeding=false,seedFrom=null){
+ function buildRegularPlaylist(manifest,studio,filter="all",when=radioNow(),seedDepth=2,seeding=false,seedFrom=null){
    const part=typeof when==="string"&&DAYPARTS[when]?when:daypart(when).id;
    const special=typeof when==="string"&&DAYPARTS[when]?null:season(when);
    const timing=root.KoralifeRadioTiming||{};
@@ -520,7 +552,7 @@
    return out;
 
  }
- function buildLegacyPlaylist(manifest,studio,filter="all",when=Date.now()){
+ function buildLegacyPlaylist(manifest,studio,filter="all",when=radioNow()){
    const part=typeof when==="string"&&DAYPARTS[when]?when:daypart(when).id;
    const special=typeof when==="string"&&DAYPARTS[when]?null:season(when);
    const timing=root.KoralifeRadioTiming||{};
@@ -748,7 +780,7 @@
  }
  let buildingBase=false;
  let baseCore=null;
- function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
+ function buildPlaylist(manifest,studio,filter="all",when=radioNow()){
    const regular=isWatchnight(when)?buildLegacyPlaylist(manifest,studio,filter,when):buildRegularPlaylist(manifest,studio,filter,when,2,false,airedSeedList(manifest,studio,filter,when));
    if(!isWatchnight(when)){
      // The daypart list repeats, so a closing station ID must not run straight into the opening one.
@@ -814,7 +846,7 @@
    }
    return result;
  }
- function position(list,time=Date.now()){
+ function position(list,time=radioNow()){
    if(!list.length)return {index:0,offset:0,bridge:false,total:0};
    const total=list.reduce((n,t)=>n+spanOf(t),0);
    const d=asDate(time),part=daypart(time);
@@ -905,7 +937,7 @@
    }
    let filter=savedFaith(),schedule=daypart(),scheduleKey=broadcastKey(),mode="live";
    select.value=filter;
-   const livePlaylist=()=>buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,Date.now());
+   const livePlaylist=()=>buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,radioNow());
    const playlist=livePlaylist;
    const FORGIVENESS_NOTE="A gentle note: healing and forgiveness look different for everyone. You are never required to reconcile with, or return to, anyone who is unsafe or abusive. Your safety and your choices come first.";
    function enterDemand(){
@@ -1245,7 +1277,7 @@
      // Never play a countdown announcement outside its own Atlanta date.
      const candidate=list[((i%list.length)+list.length)%list.length];
      if(candidate&&candidate.countdownDate){
-       const allowed=countdownFor(Date.now());
+       const allowed=countdownFor(radioNow());
        if(!allowed||allowed.countdownDate!==candidate.countdownDate)return startTrack(i+1,0,automatic);
      }
      clearTimers();++preloadToken;
@@ -1415,12 +1447,12 @@
      const song=songs.find(t=>t.id==="radio-mama")||songs[0];
      const slug=song?String(song.id).replace(/^radio-/,""):"";
      const night=part==="night";
-     const items=[pick("greet-"+part+"-1"),pick("time-"+(()=>{const p=stationParts(Date.now());return String(p.hour).padStart(2,"0")+(p.minute<30?"00":"30");})()),pick(night?"halfhour-lead-night-1":"halfhour-lead-1"),pick(night?"prayer-night-healing":"prayer-healing"),pick("song-intro-"+slug),song,pick("song-back-"+slug),pick("maya-leo-1")];
+     const items=[pick("greet-"+part+"-1"),pick("time-"+(()=>{const p=stationParts(radioNow());return String(p.hour).padStart(2,"0")+(p.minute<30?"00":"30");})()),pick(night?"halfhour-lead-night-1":"halfhour-lead-1"),pick(night?"prayer-night-healing":"prayer-healing"),pick("song-intro-"+slug),song,pick("song-back-"+slug),pick("maya-leo-1")];
      return items.filter(Boolean);
    }
    function play(){
      if(playing)return;
-     if(previewRequested&&!previewReelDone&&mode==="live"){
+     if(previewRequested&&!previewClockOffset&&!previewReelDone&&mode==="live"){
        previewReelDone=true;
        const reel=previewReelList();
        if(reel.length){

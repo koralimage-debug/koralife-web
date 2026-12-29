@@ -18,7 +18,14 @@
  const DAY_PRAYERS=["healing","grief","finances","loneliness","family","addiction","anxiety","hospital-prison","travellers","students","single-parents"];
  const NIGHT_PRAYERS=["night-anxiety","night-loneliness","night-grief","night-healing"];
  const EPOCH=Date.UTC(2026,11,20,5,0,0);
- const fresh=()=>({dayPrayer:-1,nightPrayer:-1,lastPrayer:"",greet:{morning:0,midday:0,evening:0,night:0},id:0,maya:0,lead:0,halfLead:0,halfLeadNight:0,season:0,motiv:0,hours:0});
+ // New Year's Eve (31 Dec) and New Year's Day (1 Jan) prayers, 29 Dec 2026.
+ const NYE_PRAYERS=["01-thanksgiving","02-loved-ones","03-sick","04-jobs-debt","05-families","06-lonely","07-forgiveness","08-travel-night","09-young-people","10-nations","11-hope-2027","12-workers","13-anxious","14-crossover","16-church","15-faithful"];
+ const NYD_PRAYERS=["01-dedication","02-blessing-2027","03-gratitude","04-hope","05-fresh-start","06-families-night"];
+ const NYE_DATE="2026-12-31",NYD_DATE="2027-01-01";
+ const WATCHNIGHT_START_MS=Date.parse("2026-12-31T23:00:00-05:00");
+ // Happy New Year jingles live in the clip list under "hny-jingle-1..3" and are only used when present.
+ function newYearJingles(){const out=[];for(let i=1;i<=3;i++){const c=clip("hny-jingle-"+i);if(c&&c.file)out.push({...c,kind:"jingle"});}return out;}
+ const fresh=()=>({hny:0,dayPrayer:-1,nightPrayer:-1,lastPrayer:"",nye:-1,nyd:-1,nyeLead:0,nydLead:0,nydTurn:0,greet:{morning:0,midday:0,evening:0,night:0},id:0,maya:0,lead:0,halfLead:0,halfLeadNight:0,season:0,motiv:0,hours:0});
  const cache=new Map();
 
  const seasonOf=ms=>{const list=root.KoralifeBroadcastCalendar||[];const p=parts(ms);const date=p.year+"-"+pad(p.month)+"-"+pad(p.day);const e=list.find(e=>{const annual=e.start.length===5;const v=annual?date.slice(5):date;return e.start<=e.end?(v>=e.start&&v<=e.end):(v>=e.start||v<=e.end);});return e?e.id:null;};
@@ -166,6 +173,16 @@ return decorate(list,core,start,state,d,filter,manifest,studio).out;
    })();
    const slots=[];
    for(let s=Math.ceil(start/1800000)*1800000;s<start+(daypartEnd-60)*1000;s+=1800000)slots.push(s);
+   // Seconds from the segment start until this list stops being played: the daypart end, an earlier
+   // midnight where the season changes (the timeline restarts there), or the start of Watchnight.
+   const audibleEnd=(()=>{
+     let end=start+(daypartEnd+1)*1000;
+     const p0=parts(start+1000);
+     const nextMidnight=start+1000+(((24-(p0.hour%24))*60-p0.minute)*60)*1000-((start+1000)%60000);
+     if(nextMidnight<end&&seasonOf(nextMidnight-1)!==seasonOf(nextMidnight+1000))end=nextMidnight;
+     if(start<WATCHNIGHT_START_MS&&WATCHNIGHT_START_MS<end)end=WATCHNIGHT_START_MS;
+     return (end-start)/1000;
+   })();
 
    // Last scheduled prayer of the previous daypart, relative to this segment start (negative seconds).
    let prevTailPrayerAt=null;
@@ -262,7 +279,48 @@ return decorate(list,core,start,state,d,filter,manifest,studio).out;
        if(alt>=0){taken.delete(best);best=alt;taken.add(best);}
        else near=true;
      }
-     if(!near&&(!filter||filter==="all"||filter==="christian")){
+     const slotDate=dateStr(s);
+     const christianOk=(!filter||filter==="all"||filter==="christian");
+     // Only slots whose prayer will actually be heard from this list count toward the rotation.
+     const heard=outStartSec[best]<audibleEnd-30;
+     const nyeSlot=slotDate===NYE_DATE&&s<WATCHNIGHT_START_MS&&christianOk&&heard&&!!clip("nye-prayer-"+NYE_PRAYERS[0]);
+     const nydSlot=slotDate===NYD_DATE&&christianOk&&heard&&!!clip("nyd-prayer-"+NYD_PRAYERS[0]);
+     if(nyeSlot){
+       // Keep the prayer inside the audible part of this segment.
+       if(outStartSec[best]>audibleEnd-150){
+         let alt=-1;
+         for(let k=best-1;k>=1;k--){
+           if(taken.has(k))continue;
+           const t=out[k],prev=out[k-1];
+           if(t.countdownDate||prev.countdownDate||t.kind==="drama"||prev.kind==="drama"||prev.dramaTail)continue;
+           if(isImaging(prev)&&t.kind==="host"&&/radio-host-open-/.test(t.id))continue;
+           if(outStartSec[k]<(s-start)/1000-12*60)break;
+           alt=k;break;
+         }
+         if(alt>=0){taken.delete(best);best=alt;taken.add(best);}
+       }
+       // New Year's Eve: a New Year's Eve prayer at every half-hour slot, even where the regular
+       // half-hour prayer would give way to a scheduled prayer. Rotate in a fixed order, no repeats
+       // back-to-back; the crossover prayer falls on the last slot before Watchnight.
+       state.nye=(state.nye+1)%NYE_PRAYERS.length;
+       const name=NYE_PRAYERS[state.nye];
+       state.lastPrayer="nye-"+name;
+       const h=p.hour;
+       const band=h<5?"early":h<12?"morning":h<18?"midday":h<21?"evening":"late";
+       const lead=clip("nye-lead-"+band+"-"+(state.nyeLead++%2+1));
+       const pr=clip("nye-prayer-"+name);
+       if(lead)pieces.push({...lead,role:"newyear-eve-lead"});
+       if(pr)pieces.push({...pr,role:"newyear-eve-prayer"});
+     }else if(nydSlot&&(state.nydTurn++%2===0)){
+       // New Year's Day: New Year's Day prayers alternate with the normal hardship prayers.
+       state.nyd=(state.nyd+1)%NYD_PRAYERS.length;
+       const name=NYD_PRAYERS[state.nyd];
+       state.lastPrayer="nyd-"+name;
+       const lead=clip((night?"nyd-lead-night-":"nyd-lead-")+(state.nydLead++%2+1));
+       const pr=clip("nyd-prayer-"+name);
+       if(lead)pieces.push({...lead,role:"newyear-day-lead"});
+       if(pr)pieces.push({...pr,role:"newyear-day-prayer"});
+     }else if(!near&&christianOk){
        const pool=night?NIGHT_PRAYERS:DAY_PRAYERS;
        const key=night?"nightPrayer":"dayPrayer";
        let idx=(state[key]+1)%pool.length;
@@ -318,9 +376,87 @@ return decorate(list,core,start,state,d,filter,manifest,studio).out;
        if(last>0&&final[last].id===opener)final.splice(last,1);
      }
    }
+   // Longer New Year prayers can push a late slot past the end of the segment, where it would
+   // never be heard. Move any New Year prayer block that starts too late to an earlier safe spot.
+   if(final.some(t=>t.role==="newyear-eve-prayer"||t.role==="newyear-day-prayer")){
+     const starts=[];{let z=0;for(const t of final){starts.push(z);z+=spanOf(t);}}
+     const isNY=t=>t.role==="newyear-eve-prayer"||t.role==="newyear-day-prayer";
+     for(let k=0;k<final.length;k++){
+       if(!isNY(final[k]))continue;
+       let b=k;
+       while(b>0&&(final[b-1].role==="newyear-eve-lead"||final[b-1].role==="newyear-day-lead"))b--;
+       while(b>0&&final[b-1].role==="time")b--;
+       const blockLen=(()=>{let n=0;for(let q=b;q<=k;q++)n+=spanOf(final[q]);return n;})();
+       if(starts[b]+blockLen<=audibleEnd-5)continue;
+       // find an earlier safe boundary, after the previous prayer block
+       let prevEnd=0;
+       for(let q=b-1;q>=0;q--){if(isNY(final[q])||final[q].halfHourPrayer){prevEnd=q+1;break;}}
+       let target=-1;
+       for(let q=b-1;q>prevEnd;q--){
+         const t=final[q],prev=final[q-1];
+         if(starts[q]<audibleEnd-blockLen-12*60)break;
+         if(t.countdownDate||prev.countdownDate||t.kind==="drama"||prev.kind==="drama"||prev.dramaTail)continue;
+         if(isImaging(prev)&&t.kind==="host"&&/radio-host-open-/.test(t.id))continue;
+         if(t.liveHost&&prev.liveHost)continue;
+         if(starts[q]+blockLen>audibleEnd-5)continue;
+         target=q;break;
+       }
+       if(target>=0){
+         const block=final.splice(b,k-b+1);
+         final.splice(target,0,...block);
+         starts.length=0;let z=0;for(const t of final){starts.push(z);z+=spanOf(t);}
+       }
+     }
+   }
+   // Happy New Year jingles: on New Year's Day only, they become the jingles between segments,
+   // starting with the first jingle right after Watchnight ends at midnight. Rotate the three,
+   // never the same one twice in a row (including across daypart edges).
+   {
+     const hny=newYearJingles();
+     if(hny.length){
+       const segDate=dateStr(start+1000);
+       const nextDate=dateStr(start+1000+24*3600e3);
+       if(segDate===NYD_DATE||nextDate===NYD_DATE){
+         let prevJingle=previousDaypartLastJingle(core,manifest,studio,filter,start);
+         let zz=0;
+         for(let k=0;k<final.length;k++){
+           const t=final[k];
+           const at=zz;zz+=spanOf(t);
+           if(t.kind!=="jingle")continue;
+           // The overnight list runs past midnight, so judge each jingle by its own air date.
+           if(dateStr(start+at*1000+200)!==NYD_DATE){prevJingle=t.id;continue;}
+           let pick=hny[state.hny++%hny.length];
+           if(hny.length>1&&prevJingle&&pick.id===prevJingle)pick=hny[state.hny++%hny.length];
+           final[k]={...pick};
+           prevJingle=pick.id;
+         }
+       }
+     }
+   }
    const result={out:final,state};
    decorated.set(dkey,result);
    return result;
+ }
+
+ function previousDaypartLastJingle(core,manifest,studio,filter,start){
+   try{
+     if(start<=EPOCH)return "";
+     const prevWhen=new Date(start-1000);
+     if(core.isWatchnight(prevWhen))return "";
+     const prevStart=segmentStart(core,prevWhen);
+     if(!(prevStart<start))return "";
+     const prevList=schedule(core.buildPlaylist(manifest,studio,filter,prevWhen),core,manifest,studio,filter,prevWhen);
+     // Only jingles that were actually heard before this segment started.
+     const limit=(start-prevStart)/1000;
+     let z=0,last="";
+     for(const t of prevList){
+       if(z>=limit-0.5)break;
+       if(t.kind==="jingle")last=t.id;
+       z+=spanOf(t);
+     }
+     return last;
+   }catch(e){}
+   return "";
  }
 
  root.KoralifeLiveHost={schedule};
