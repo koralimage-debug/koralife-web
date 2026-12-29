@@ -40,7 +40,7 @@ window.KoralifeSponsorCatalog={
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/pivolta-jingle.mp3",
-    "duration": 10.083,
+    "duration": 7.68,
     "position": "open"
    },
    "jingles": [
@@ -71,7 +71,7 @@ window.KoralifeSponsorCatalog={
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/academy-jingle.mp3",
-    "duration": 8.072,
+    "duration": 13.68,
     "position": "open"
    },
    "closingText": "Our sponsor, NISMCAA Music Academy. Visit academy.nismcaa.com.",
@@ -90,7 +90,7 @@ window.KoralifeSponsorCatalog={
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/nismtutors-jingle.mp3",
-    "duration": 8.072,
+    "duration": 9.456,
     "position": "open"
    },
    "closingText": "Our sponsor, NismTutors. Visit tutor.nismcaa.com.",
@@ -101,18 +101,18 @@ window.KoralifeSponsorCatalog={
    "sponsor": "Koravid",
    "type": "in-house",
    "file": "audio/radio/sponsors/koravid-spoken-close.mp3",
-   "duration": 24.189,
-   "website": "koravid.koralimage.com",
-   "text": "Got moments you never want to forget? Turn your clips into a story with Koravid, the video editing app from Koral! Bring your video together with sound and words, arrange each on its own track, and make every edit your own. It's time to share what you've been creating. Start making your next video today at koravid.koralimage.com! Our sponsor, Koravid. Visit koravid.koralimage.com.",
+   "duration": 24.888,
+   "website": "koralimage.com",
+   "text": "Got moments you never want to forget? Turn your clips into a story with Koravid, the video editing app from Koral! Bring your video together with sound and words, arrange each on its own track, and make every edit your own. It's time to share what you've been creating. Start making your next video today at koravid.koralimage.com! Our sponsor, Koravid. Visit Koral Image dot com.",
    "start": "2026-12-29",
    "end": null,
    "approved": true,
    "jingle": {
     "file": "audio/radio/sponsors/jingles/koravid-jingle.mp3",
-    "duration": 8.072,
+    "duration": 10.056,
     "position": "open"
    },
-   "closingText": "Our sponsor, Koravid. Visit koravid.koralimage.com.",
+   "closingText": "Our sponsor, Koravid. Visit Koral Image dot com.",
    "closingVoice": "Koralife Radio Host"
   }
  ]
