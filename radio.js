@@ -164,7 +164,7 @@
    return ["morning","midday","evening","night"];
  }
  function spanOf(t){return Number(t.segueAt)>0?Number(t.segueAt):t.duration;}
- function buildRegularPlaylist(manifest,studio,filter="all",when=Date.now(),seedDepth=2){
+ function buildRegularPlaylist(manifest,studio,filter="all",when=Date.now(),seedDepth=2,seeding=false,seedFrom=null){
    const part=typeof when==="string"&&DAYPARTS[when]?when:daypart(when).id;
    const special=typeof when==="string"&&DAYPARTS[when]?null:season(when);
    const timing=root.KoralifeRadioTiming||{};
@@ -289,40 +289,40 @@
    const founderSongs=songs.filter(isFounderSong);
    let seededFounderAt=null,seededLastSongKey="";
    let lastSongKey="";
-   let lastFounderAt=seededFounderAt===null?-15*60:seededFounderAt;
-   if(seededLastSongKey)lastSongKey=seededLastSongKey;
+   let lastFounderAt=-15*60;
    // Fair rotation (29 Dec 2026): always play the song whose last play is furthest in the past,
    // so as more songs arrive no song repeats sooner than it has to. Reprises share their song's key.
    const songKeyLastPlayed=new Map();
    const songIdLastPlayed=new Map();
    // Carry each song's last play over from the previous daypart, so a song that closed one
    // daypart does not open the next one a few minutes later.
-   if(seedDepth>0&&!(typeof when==="string"&&DAYPARTS[when])){
+   // Carry each song's last play over from the daypart before, rebuilt exactly as it aired.
+   // seedFrom is that aired list, prepared by airedSeedList(); null means start with no history.
+   if(seedFrom&&seedFrom.length&&!(typeof when==="string"&&DAYPARTS[when])){
      try{
        const segStart=countdownTimelineStart(when);
-       const prevWhen=new Date(segStart-1000);
-       if(segStart-prevWhen.getTime()<60000&&!isWatchnight(prevWhen)){
-         const prev=buildRegularPlaylist(manifest,studio,filter,prevWhen,seedDepth-1);
-         let cursor=countdownTimelineStart(prevWhen);
-         const prevEnd=segStart;
-         for(let i=0,n=0;n<4000;i++,n++){
-           const x=prev[i%prev.length];
-           if(!x)break;
-           if(cursor>=prevEnd)break;
-           if(x.kind==="song"){
-             const k=songKey(x);
-             const rel=(cursor-segStart)/1000;
-             seededLastSongKey=k;
-             if(x.artist==="MC Confess"||x.voice==="MC Confess")seededFounderAt=rel;
-             if(!songKeyLastPlayed.has(k)||songKeyLastPlayed.get(k)<rel)songKeyLastPlayed.set(k,rel);
-             if(!songIdLastPlayed.has(x.id)||songIdLastPlayed.get(x.id)<rel)songIdLastPlayed.set(x.id,rel);
-           }
-           cursor+=spanOf(x)*1000;
-           if(i>=prev.length-1&&cursor<prevEnd&&prev.length===0)break;
+       const prev=seedFrom;
+       let cursor=countdownTimelineStart(new Date(segStart-1000));
+       const prevEnd=segStart;
+       for(let i=0,n=0;n<4000;i++,n++){
+         const x=prev[i%prev.length];
+         if(!x)break;
+         if(cursor>=prevEnd)break;
+         if(x.kind==="song"){
+           const k=songKey(x);
+           const rel=(cursor-segStart)/1000;
+           seededLastSongKey=k;
+           if(x.artist==="MC Confess"||x.voice==="MC Confess")seededFounderAt=rel;
+           if(!songKeyLastPlayed.has(k)||songKeyLastPlayed.get(k)<rel)songKeyLastPlayed.set(k,rel);
+           if(!songIdLastPlayed.has(x.id)||songIdLastPlayed.get(x.id)<rel)songIdLastPlayed.set(x.id,rel);
          }
+         cursor+=spanOf(x)*1000;
        }
      }catch(e){}
    }
+   // Apply what the previous daypart left behind (this used to run before the seeding above).
+   if(seededFounderAt!==null)lastFounderAt=seededFounderAt;
+   if(seededLastSongKey)lastSongKey=seededLastSongKey;
    const keyAge=t=>songKeyLastPlayed.has(songKey(t))?clock-songKeyLastPlayed.get(songKey(t)):Infinity;
    const idAge=t=>songIdLastPlayed.has(t.id)?clock-songIdLastPlayed.get(t.id):Infinity;
    // Prefer the song heard longest ago; when a song has another version (a reprise), give the turn
@@ -499,7 +499,9 @@
      pushSongs(2,0);
      push(nextImaging());
      const drama=dramasStable.length?dramasStable[hour%dramasStable.length]:null;
-     const dramaFits=drama && clock+spanOf(drama)<partSeconds;
+     // Count the host intro too, so a drama never starts so late that it runs past the end of its daypart.
+     const dramaIntroClip=hostById("radio-host-drama-intro");
+     const dramaFits=drama && clock+(dramaIntroClip?spanOf(dramaIntroClip):0)+spanOf(drama)<partSeconds;
      if(dramaFits){
        push(hostById("radio-host-drama-intro"));
        push(drama);
@@ -701,8 +703,51 @@
    if(!filter||filter==="all")return woven;
    return [...seasonal,...dramas,...sermons,...all].filter(t=>t.faith===filter);
  }
+ // Song history chain (29 Dec 2026): rebuild each earlier daypart from a fixed start, each one
+ // seeded by the one before it exactly as it aired, so a daypart always knows what really closed
+ // the previous one. Results are cached per daypart.
+ const SONG_CHAIN_EPOCH=Date.UTC(2026,11,20,5,0,0);
+ const songChainCache=new Map();
+ function trimLoopJingle(list){
+   while(list.length>1&&list[list.length-1].kind==="jingle"&&list[0].kind==="jingle")list.pop();
+   return list;
+ }
+ function airedSeedList(manifest,studio,filter,when){
+   if(typeof when==="string"&&DAYPARTS[when])return null;
+   const target=countdownTimelineStart(when);
+   if(!(target>SONG_CHAIN_EPOCH))return null;
+   const cacheKey=filter+"|"+target;
+   if(songChainCache.has(cacheKey))return songChainCache.get(cacheKey);
+   // Find the segment just before the target, and the chain of segments leading to it.
+   const starts=[];
+   let cursor=target;
+   for(let n=0;n<400;n++){
+     const prevWhen=new Date(cursor-1000);
+     if(cursor-prevWhen.getTime()>=60000)break;
+     const prevStart=countdownTimelineStart(prevWhen);
+     if(!(prevStart<cursor))break;
+     starts.push({start:prevStart,when:prevWhen,watch:isWatchnight(prevWhen)});
+     cursor=prevStart;
+     if(prevStart<=SONG_CHAIN_EPOCH)break;
+   }
+   starts.reverse();
+   let last=null;
+   for(const seg of starts){
+     const key=filter+"|"+seg.start;
+     let list;
+     if(seg.watch){list=null;}
+     else if(songChainCache.has("aired|"+key)){list=songChainCache.get("aired|"+key);}
+     else{
+       list=trimLoopJingle(buildRegularPlaylist(manifest,studio,filter,seg.when,2,false,last));
+       songChainCache.set("aired|"+key,list);
+     }
+     last=list;
+   }
+   songChainCache.set(cacheKey,last);
+   return last;
+ }
  function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
-   const regular=isWatchnight(when)?buildLegacyPlaylist(manifest,studio,filter,when):buildRegularPlaylist(manifest,studio,filter,when);
+   const regular=isWatchnight(when)?buildLegacyPlaylist(manifest,studio,filter,when):buildRegularPlaylist(manifest,studio,filter,when,2,false,airedSeedList(manifest,studio,filter,when));
    if(!isWatchnight(when)){
      // The daypart list repeats, so a closing station ID must not run straight into the opening one.
      while(regular.length>1&&regular[regular.length-1].kind==="jingle"&&regular[0].kind==="jingle")regular.pop();
