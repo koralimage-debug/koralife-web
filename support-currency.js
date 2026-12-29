@@ -44,7 +44,7 @@ function apply(region){
   document.querySelectorAll("[data-currency-free]").forEach(el => { el.textContent = "Free · " + money(region, "0"); });
   document.querySelectorAll("[data-currency-plus]").forEach(el => { el.textContent = "Longer sessions · shown in " + c.symbol + " " + c.code; });
   const note = document.getElementById("currency-note");
-  if (note) note.textContent = c.country + " is shown in " + c.code + " (" + c.symbol + "). Nigeria uses Paystack in naira. The United States and other countries use Stripe in local currency. Checkout is not open, and no payment is taken on this page.";
+  if (note) note.textContent = c.country + " is shown in " + c.code + " (" + c.symbol + ") for plans. Voluntary contributions to Koralife are in US dollars.";
 }
 function mount(){
   const free = document.querySelector(".plan-grid article strong");
@@ -62,14 +62,6 @@ function mount(){
   const country = document.getElementById("country");
   if (country) country.addEventListener("change", () => apply(detect()));
   apply(region);
-  const end = document.getElementById("live-session-support");
-  if (end) end.addEventListener("click", async (e) => {
-    const panel = document.getElementById("live-call");
-    if (panel && panel.open) {
-      const close = document.getElementById("live-call-close");
-      if (close) close.click();
-    }
-  });
 }
 function placeSupportLast(){
   const section = document.getElementById("support-sponsorship");
