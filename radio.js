@@ -105,6 +105,19 @@
    return Math.min(daypart(time).remaining*1000,midnight-d,watch);
  }
 
+
+ // Scheduled station imaging (29 Dec 2026): the hourly Maya and Leo promo and the
+ // Happy New Year jingles are placed deliberately by placeScheduledJingles(), so they
+ // stay out of the ordinary jingle rotation. Date-only jingles air only on their dates.
+ function scheduledImagingFits(t,when){
+   if(!t)return true;
+   if(t.hourlyPromo||t.newYearJingle)return false;
+   if(Array.isArray(t.onlyDates)){
+     if(typeof when==="string"&&DAYPARTS[when])return false;
+     return t.onlyDates.includes(stationDate(when));
+   }
+   return true;
+ }
  function allowedDayparts(t){
    if(Array.isArray(t.dayparts))return t.dayparts;
    const id=String(t.id||""),file=String(t.file||"");
@@ -202,7 +215,7 @@
      const cue=timing[t.file]||{};
      return {...t,...cue,dayparts:allowedDayparts(t)};
    };
-   const fits=t=>allowedDayparts(t).includes(part)&&(!t.seasonal||!!(special&&special.include.includes(t.seasonal)))&&(t.seasonal!=="watchnight"||isWatchnight(when));
+   const fits=t=>allowedDayparts(t).includes(part)&&(!t.seasonal||!!(special&&special.include.includes(t.seasonal)))&&(t.seasonal!=="watchnight"||isWatchnight(when))&&scheduledImagingFits(t,when);
    all.splice(0,all.length,...all.filter(fits).map(timingFor));
    featured.splice(0,featured.length,...featured.filter(fits).map(timingFor));
    const seasonal=[...featured,...all].filter(t=>t.seasonal);
@@ -558,7 +571,7 @@
      const cue=timing[t.file]||{};
      return {...t,...cue,dayparts:allowedDayparts(t)};
    };
-   const fits=t=>allowedDayparts(t).includes(part)&&(!t.seasonal||!!(special&&special.include.includes(t.seasonal)))&&(t.seasonal!=="watchnight"||isWatchnight(when));
+   const fits=t=>allowedDayparts(t).includes(part)&&(!t.seasonal||!!(special&&special.include.includes(t.seasonal)))&&(t.seasonal!=="watchnight"||isWatchnight(when))&&scheduledImagingFits(t,when);
    all.splice(0,all.length,...all.filter(fits).map(timingFor));
    featured.splice(0,featured.length,...featured.filter(fits).map(timingFor));
    const seasonal=[...featured,...all].filter(t=>t.seasonal);
@@ -746,6 +759,110 @@
    songChainCache.set(cacheKey,last);
    return last;
  }
+
+ // Hourly Maya and Leo promo (jingle 7) and Happy New Year jingles on New Year's Day only.
+ // Runs on the finished schedule (after the live host presenter), replacing existing jingle
+ // slots so jingles never become back-to-back. Judged by each slot's own Atlanta air time.
+ let placingScheduled=false;
+ function previousSegmentLastJingle(studio,when,start){
+   try{
+     if(!(start>0))return "";
+     placingScheduled=true;
+     try{
+       const prevWhen=new Date(start-1000);
+       if(isWatchnight(prevWhen))return "";
+       const list=buildPlaylist(root.KoralifeVoiceManifest,studio,"christian",prevWhen);
+       if(!list||!list.length)return "";
+       const prevStart=countdownTimelineStart(prevWhen);
+       // Walk the previous segment's own offsets. Sampling by time can skip a short jingle.
+       let z=0,last="",guard=0;
+       while(guard++<8){
+         let found=false;
+         for(let i=0;i<list.length;i++){
+           const air=prevStart+z*1000;
+           if(air>=start-200)return last;
+           if(list[i]&&list[i].kind==="jingle"){last=list[i].id;found=true;}
+           z+=spanOf(list[i]);
+         }
+         if(!found&&guard>1)break;
+         if(prevStart+z*1000>=start-200)break;
+       }
+       return last;
+     }finally{placingScheduled=false;}
+   }catch(e){placingScheduled=false;}
+   return "";
+ }
+ const NEW_YEAR_JINGLE_DATE="2027-01-01";
+ function placeScheduledJingles(list,studio,when){
+   if(!Array.isArray(list)||!list.length)return list;
+   if(typeof when==="string"&&DAYPARTS[when])return list;
+   if(isWatchnight(when)||list.some(t=>t&&t.watchnight))return list;
+   const catalog=studio||[];
+   const promo=catalog.find(t=>t&&t.hourlyPromo&&t.file)||null;
+   const hny=catalog.filter(t=>t&&t.newYearJingle&&t.file);
+   if(!promo&&!hny.length)return list;
+   const start=countdownTimelineStart(when);
+   const out=list.slice();
+   const at=[];let z=0;
+   for(const t of out){at.push(z);z+=spanOf(t);}
+   const airTime=i=>new Date(start+at[i]*1000+200);
+   const hourKey=d=>{const p=stationParts(d);return p.year+"-"+p.month+"-"+p.day+"-"+p.hour;};
+   const isJ=t=>!!t&&t.kind==="jingle";
+   const standalone=i=>isJ(out[i])&&!(i>0&&isJ(out[i-1]))&&!(i<out.length-1&&isJ(out[i+1]));
+   const stamp=(t,flags)=>({...t,kind:"jingle",dayparts:allowedDayparts(t),...flags});
+   // Happy New Year jingles: every other jingle slot on Jan 1 (Atlanta), rotating the three,
+   // never the same one twice in a row, mixed with the station jingles.
+   if(hny.length){
+     // Jan 1 only: jingle slots alternate between a Happy New Year jingle and a station jingle,
+     // and the Happy New Year jingles rotate 1, 2, 3, never the same one twice in a row.
+     let slot=0,turn=0,prevJ="";
+     const hnyAt=[];
+     for(let i=0;i<out.length;i++){
+       if(!isJ(out[i]))continue;
+       if(stationDate(airTime(i))!==NEW_YEAR_JINGLE_DATE){prevJ=out[i].id;continue;}
+       if(slot++%2===1){prevJ=out[i].id;continue;}
+       let pick=hny[turn++%hny.length];
+       if(hny.length>1&&pick.id===prevJ)pick=hny[turn++%hny.length];
+       out[i]=stamp(pick,{newYearJingle:true});
+       hnyAt.push(i);
+       prevJ=pick.id;
+     }
+     // Daypart edges: read what really aired before this segment from the played timeline,
+     // and make sure the first Happy New Year jingle heard in this segment is not that one.
+     if(!placingScheduled&&hny.length>1){
+       const prevLast=previousSegmentLastJingle(studio,when,start);
+       for(const i of hnyAt){
+         if(airTime(i).getTime()>=start+20*60*1000)break;
+         if(prevLast&&out[i].id===prevLast){
+           const idx=hny.findIndex(h=>h.id===out[i].id);
+           out[i]=stamp(hny[(idx+1)%hny.length],{newYearJingle:true});
+         }
+         break;
+       }
+     }
+   }
+   // Jingle 7: about once an hour, in one jingle slot between :15 and :50 past the hour.
+   if(promo){
+     const hours=new Map();
+     for(let i=0;i<out.length;i++){
+       if(!standalone(i))continue;
+       const d=airTime(i),k=hourKey(d);
+       if(!hours.has(k))hours.set(k,[]);
+       hours.get(k).push(i);
+     }
+     for(const [k,slots] of hours){
+       if(slots.some(i=>out[i].hourlyPromo))continue;
+       const minute=i=>stationParts(airTime(i)).minute;
+       let pick=slots.find(i=>minute(i)>=15&&minute(i)<=50&&!out[i].newYearJingle);
+       if(pick===undefined)pick=slots.find(i=>!out[i].newYearJingle);
+       if(pick===undefined)pick=slots[0];
+       if(pick===undefined)continue;
+       // Keep the slot's neighbours from matching the promo (they are not jingles anyway).
+       out[pick]=stamp(promo,{hourlyPromo:true});
+     }
+   }
+   return out;
+ }
  let buildingBase=false;
  let baseCore=null;
  function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
@@ -756,9 +873,9 @@
      // Live host presenter (preview): presenter links and half-hour prayers on top of the hour clock.
      if(root.KoralifeLiveHost&&!buildingBase){
        buildingBase=true;
-       try{return root.KoralifeLiveHost.schedule(regular,baseCore,manifest,studio,filter,when);}finally{buildingBase=false;}
+       try{return placeScheduledJingles(root.KoralifeLiveHost.schedule(regular,baseCore,manifest,studio,filter,when),studio,when);}finally{buildingBase=false;}
      }
-     return regular;
+     return placeScheduledJingles(regular,studio,when);
    }
    const unique=[],seen=new Set();
    for(const t of regular){
