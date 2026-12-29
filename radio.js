@@ -888,9 +888,8 @@
     '<div class="radio-options"><label for="radio-faith">Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
     '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are labeled by tradition and are always optional. Islamic prayers and sermons are always voice-only.</p>'+
     '<div class="launch-card" id="radio-watchnight"><h3>Watchnight Prayer</h3><p>December 31, 11:00 PM – 11:59 PM ET (Atlanta). Optional prayers from many faiths. New Year\'s Day programming begins automatically at 12:00 AM ET on January 1.</p></div>'+
-    '<div class="launch-card"><h3>Coming up next</h3><p id="radio-upnext"></p></div>'+
     '<div class="launch-card"><h3>Koralife Originals</h3><p>Seven motivating stories to listen to whenever you choose.</p><button type="button" id="radio-open-originals" class="secondary">Browse Koralife Originals</button></div>'+
-    '<div class="launch-card"><h3>Songs, Sermons &amp; Station Jingles</h3><p class="tiny muted">Choose a recording to listen On Demand. Live Radio continues on Atlanta time.</p><ul id="radio-featured" class="radio-featured"></ul></div>'+
+    '<div class="launch-card"><h3>Sermons on Demand</h3><p class="tiny muted">Choose a sermon to listen On Demand. Live Radio continues on Atlanta time.</p><ul id="radio-featured" class="radio-featured"></ul></div>'+
     '<div class="launch-card"><details id="radio-prayer-details"><summary>Prayers on Demand</summary><p class="tiny muted">Optional prayers, labeled by faith tradition.</p><ul id="radio-prayers" class="radio-featured"></ul></details></div>');
    if(!section)return;
    const select=$("radio-faith");
@@ -1037,7 +1036,6 @@
      }
      if(!t){
        putText($("radio-title"),"No recordings for this selection");
-       putText($("radio-upnext"),"");
        return;
      }
      const label=playing?tr("Pause","Dakata"):active||demand?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
@@ -1059,13 +1057,6 @@
      putText($("radio-state"),playing?(demand?"Playing On Demand":tr("On air","Ana watsawa")):active||demand?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
      putText($("radio-play"),label);
      putAttr($("radio-play"),"aria-pressed",String(playing));
-     const n=list[(index+1)%list.length];
-     let preview=n?n.title+" — "+category(n):"";
-     if(n&&n.kind==="jingle"&&list.length>2){
-       const following=list[(index+2)%list.length];
-       preview+=". Then: "+following.title+" — "+category(following);
-     }
-     putText($("radio-upnext"),preview);
      const enabled=!noAddedMusic(t)&&(music()?music().enabled(t.faith):true);
      const mb=$("radio-music");
      if(mb.disabled!==noAddedMusic(t))mb.disabled=noAddedMusic(t);
@@ -1703,7 +1694,7 @@
      featuredList.textContent="";
      const faith=savedFaith();
      const ownFaith=t=>t.faith===faith;
-     const ordered=[...catalog.filter(t=>t.kind==="song"),...catalog.filter(t=>t.kind==="sermon"&&ownFaith(t)),...catalog.filter(t=>t.kind==="jingle")];
+     const ordered=catalog.filter(t=>t.kind==="sermon"&&ownFaith(t));
      // Seasonal recordings remain available on demand throughout the year.
      for(const t of ordered)addFeatured(featuredList,t);
      const prayers=$("radio-prayers");
