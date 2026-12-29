@@ -252,29 +252,71 @@
    const lastAt=new Map();
    const push=t=>{
      if(!t)return;
-     if(clock>=partSeconds-20&&!t.dramaTail)return;
+     if(clock>=partSeconds&&!t.dramaTail)return;
      out.push(t);
      lastAt.set(t.id,clock);
      clock+=spanOf(t);
    };
    const since=t=>lastAt.has(t.id)?clock-lastAt.get(t.id):Infinity;
-   // Songs: rotate through every song allowed in this daypart; never the same song (or its reprise) twice in a row.
+   // Songs: rotate station music, and place one MC Confess track about every 15 minutes.
+   // MC Confess tracks never play back-to-back, and the same one waits about an hour before returning.
+   const isFounderSong=t=>t&&(t.artist==="MC Confess"||t.voice==="MC Confess");
+   const stationSongs=songs.filter(t=>!isFounderSong(t));
+   const founderSongs=songs.filter(isFounderSong);
    let songCursor=0,lastSongKey="";
-   const nextSong=()=>{
-     if(!songs.length)return null;
-     // Walk the rotation in order. A song whose reprise played last is deferred, not dropped,
-     // so every song and reprise still gets its turn.
+   let founderCursor=0,lastFounderAt=-15*60;
+   const founderLastPlayed=new Map();
+   const pickFrom=(pool,cursor)=>{
+     if(!pool.length)return null;
      let deferred=-1;
-     for(let k=0;k<songs.length;k++){
-       const idx=(songCursor+k)%songs.length,t=songs[idx];
-       if(songKey(t)!==lastSongKey||songs.length===1){
-         songCursor=(deferred>=0?deferred:idx+1)%songs.length;
-         lastSongKey=songKey(t);
-         return t;
+     for(let k=0;k<pool.length;k++){
+       const idx=(cursor+k)%pool.length,t=pool[idx];
+       if(songKey(t)!==lastSongKey||pool.length===1){
+         return {t, next:(deferred>=0?deferred:idx+1)%pool.length};
        }
        if(deferred<0)deferred=idx;
      }
-     const t=songs[songCursor%songs.length];songCursor=(songCursor+1)%songs.length;lastSongKey=songKey(t);return t;
+     const t=pool[cursor%pool.length];
+     return {t, next:(cursor+1)%pool.length};
+   };
+   const nextStationSong=()=>{
+     const picked=pickFrom(stationSongs.length?stationSongs:songs, songCursor);
+     if(!picked)return null;
+     songCursor=picked.next;
+     lastSongKey=songKey(picked.t);
+     return picked.t;
+   };
+   const nextFounderSong=()=>{
+     if(!founderSongs.length)return null;
+     let fallback=null;
+     for(let k=0;k<founderSongs.length;k++){
+       const idx=(founderCursor+k)%founderSongs.length,t=founderSongs[idx];
+       const played=founderLastPlayed.has(t.id)?clock-founderLastPlayed.get(t.id):Infinity;
+       if(songKey(t)===lastSongKey&&founderSongs.length>1)continue;
+       if(!fallback||played>(founderLastPlayed.has(fallback.id)?clock-founderLastPlayed.get(fallback.id):Infinity))fallback=t;
+       if(played>=55*60){
+         founderCursor=(idx+1)%founderSongs.length;
+         founderLastPlayed.set(t.id,clock);
+         lastFounderAt=clock;
+         lastSongKey=songKey(t);
+         return t;
+       }
+     }
+     const t=fallback||founderSongs[founderCursor%founderSongs.length];
+     founderCursor=(founderSongs.indexOf(t)+1)%founderSongs.length;
+     founderLastPlayed.set(t.id,clock);
+     lastFounderAt=clock;
+     lastSongKey=songKey(t);
+     return t;
+   };
+   const nextSong=()=>{
+     if(!songs.length)return null;
+     const prev=out[out.length-1];
+     const founderDue=founderSongs.length&&(clock-lastFounderAt>=15*60)&&!isFounderSong(prev);
+     if(founderDue)return nextFounderSong();
+     if(stationSongs.length)return nextStationSong();
+     if(founderSongs.length&&!isFounderSong(prev)&&clock-lastFounderAt>=8*60)return nextFounderSong();
+     return nextStationSong();
    };
    // Station imaging: rotate all jingles and station IDs; never the same one twice in a row,
    // and prefer one not heard for at least 50 minutes.
@@ -328,60 +370,93 @@
      }
      const t=dramas[dramaCursor%dramas.length];dramaCursor++;return t;
    };
-   const songsBetween=[3,4,3,4];
-   let blockIndex=0;
-   // Evening host opening says the brand as "Core-life"; hold it out and open evening with an approved station jingle.
-   const opener=part==="evening"?(jingles.find(j=>j.id==="radio-koralife-radio-atlanta-jingle")||null):hostById("radio-host-open-"+part);
-   if(opener)push(opener);
-   let guard=0;
-   while(clock<partSeconds-90&&guard++<2000){
-     const n=songs.length?songsBetween[blockIndex%songsBetween.length]:0;
-     for(let i=0;i<n;i++)push(nextSong());
-     if(!songs.length&&!motivation.length&&!dramas.length)break;
-     const dramaDue=dramas.length&&(clock-lastDramaAt>=72*60||lastDramaAt===-Infinity&&clock>=20*60)&&clock<partSeconds-8*60;
-     const kind=dramaDue?"drama":(blockIndex%2===0?"imaging":"motivation");
-     if(kind==="drama"){
+   // Fixed repeating hour clock (28 Dec 2026):
+   // station ID + host opener, 2 songs (one MC Confess), jingle, 3 songs,
+   // jingle, short prayer, 2 songs (MC Confess), jingle, drama with intro and outro,
+   // 2 songs, jingle, motivation, 3 songs (MC Confess), then the next hour.
+   const prayerPool=[...all,...seasonal].filter(t=>t.kind==="prayer"&&(!filter||filter==="all"||t.faith===filter));
+   const encouragePool=[...motivation,...seasonal].filter((t,i,arr)=>t.kind!=="prayer"&&arr.findIndex(x=>x.id===t.id)===i&&(!filter||filter==="all"||t.faith===filter||t.faith==="all"));
+   const hourCount=Math.max(1,Math.ceil(partSeconds/3000)+1);
+   let prayerCursor=0,encourageCursor=0;
+   const airedEncourage=new Set();
+   const airedPrayer=new Set();
+   const nextPrayer=()=>{
+     const pool=prayerPool.length?prayerPool:motivation;
+     if(!pool.length)return null;
+     const seasonalPending=pool.find(t=>t.seasonal&&!airedPrayer.has(t.id));
+     if(seasonalPending){airedPrayer.add(seasonalPending.id);return seasonalPending;}
+     // Year-end reflections are short prayers; use them in the prayer slot when the
+     // motivation slot is reserved for this daypart's own sermons.
+     const seasonalTalk=[...seasonal,...encouragePool].filter((t,i,arr)=>t.seasonal&&t.kind==="sermon"&&arr.findIndex(x=>x.id===t.id)===i&&(!filter||filter==="all"||t.faith===filter||t.faith==="all"));
+     const seasonalSermon=seasonalTalk.find(t=>!airedPrayer.has(t.id));
+     if(seasonalSermon){airedPrayer.add(seasonalSermon.id);return seasonalSermon;}
+     const t=pool[prayerCursor%pool.length];
+     prayerCursor++;
+     return t;
+   };
+   const nextEncourage=()=>{
+     const pool=encouragePool.length?encouragePool:motivation;
+     if(!pool.length)return null;
+     const dedicated=pool.find(t=>t.dedicatedDaypart&&!airedEncourage.has(t.id));
+     if(dedicated){airedEncourage.add(dedicated.id);return dedicated;}
+     const seasonalPending=pool.find(t=>t.seasonal&&!airedEncourage.has(t.id));
+     if(seasonalPending){airedEncourage.add(seasonalPending.id);return seasonalPending;}
+     const t=pool[encourageCursor%pool.length];
+     encourageCursor++;
+     return t;
+   };
+   const stationIds=imaging.filter(j=>/radio-id-/.test(j.id));
+   let stationIdCursor=Math.max(0,["morning","midday","evening","night"].indexOf(part));
+   const nextStationId=()=>{
+     const pool=stationIds.length?stationIds:imaging;
+     if(!pool.length)return nextImaging();
+     let choice=null;
+     for(let k=0;k<pool.length;k++){
+       const t=pool[(stationIdCursor+k)%pool.length];
+       if(t.id===lastImaging)continue;
+       choice=t;
+       stationIdCursor=(stationIdCursor+k+1)%pool.length;
+       break;
+     }
+     const t=choice||pool[stationIdCursor%pool.length];
+     lastImaging=t.id;
+     return t;
+   };
+   const dramasStable=[...dramas];
+   const pushSongs=(count,founderSlot)=>{
+     for(let i=0;i<count;i++){
+       if(i===founderSlot&&founderSongs.length){
+         const prev=out[out.length-1];
+         if(!isFounderSong(prev)){push(nextFounderSong());continue;}
+       }
+       push(nextStationSong());
+     }
+   };
+   for(let hour=0;hour<hourCount&&clock<partSeconds;hour++){
+     // Finish the hour that is already underway so each hour keeps prayer, drama and motivation.
+     push(nextStationId());
+     if(part!=="evening")push(hostById("radio-host-open-"+part));
+     pushSongs(2,1);
+     push(nextImaging());
+     pushSongs(3,-1);
+     push(nextImaging());
+     push(nextPrayer());
+     pushSongs(2,0);
+     push(nextImaging());
+     const drama=dramasStable.length?dramasStable[hour%dramasStable.length]:null;
+     const dramaFits=drama && clock+spanOf(drama)<partSeconds;
+     if(dramaFits){
        push(hostById("radio-host-drama-intro"));
-       const d=nextDrama();
-       push(d);
-       lastDramaAt=clock;
-       const outro=hostById("radio-host-drama-outro");
-       if(outro)push({...outro,dramaTail:true});
-       const image=nextImaging();
-       if(image)push({...image,dramaTail:true});
-     }else if(kind==="motivation"&&motivation.length){
-       const m=nextMotivation();
-       push(m);
-       push(hostById("radio-host-motivation-outro"));
-       if(blockIndex%4===1)push(nextImaging());
-     }else{
-       push(nextImaging());
+       push(drama);
      }
-     blockIndex++;
-     if(!songs.length){
-       // No songs available: keep going with motivation and imaging only if the clock is short.
-       if(guard>400)break;
-     }
-   }
-   // Close the daypart with music when there is room, so the next daypart opens cleanly.
-   while(songs.length&&clock<partSeconds-200&&guard++<4000)push(nextSong());
-   // If this rundown is shorter than the daypart, the live clock loops it. Do not let a
-   // closing jingle return within 45 minutes when the rundown starts again.
-   if(songs.length&&out.length&&out[0].kind==="jingle"&&out[out.length-1].kind==="jingle"){
-     out.pop();
-   }
-   if(songs.length&&clock<partSeconds&&out.length&&out[out.length-1].kind==="jingle"){
-     const closing=out[out.length-1];
-     let firstSame=Infinity, scan=0;
-     for(const t of out){if(t.kind==="jingle"&&t.id===closing.id){firstSame=scan;break;}scan+=spanOf(t);}
-     const closingAt=clock-spanOf(closing);
-     const wrapGap=clock-closingAt+firstSame;
-     if(wrapGap<45*60){
-       out.pop();
-       clock=closingAt;
-       lastAt.delete(closing.id);
-       push(nextSong());
-     }
+     const outro=hostById("radio-host-drama-outro");
+     if(outro&&dramaFits)push({...outro,dramaTail:true});
+     pushSongs(2,-1);
+     push(nextImaging());
+     const encouragement=nextEncourage();
+     if(encouragement)push(encouragement);
+     push(hostById("radio-host-motivation-outro"));
+     pushSongs(3,1);
    }
    if(!out.length)return [];
    return out;
