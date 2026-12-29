@@ -863,6 +863,79 @@
    }
    return out;
  }
+ // Place top-of-hour announcements at the first suitable break after the Atlanta hour.
+ // All other recordings, including half-hour announcements and prayers, keep their order.
+ function alignHourly(list,when){
+   if(!Array.isArray(list)||!list.length||typeof when==="string"||isWatchnight(when))return list;
+   const sp=t=>Number(t.segueAt)>0?Number(t.segueAt):Number(t.duration)||0;
+   const hourly=t=>!!t&&t.role==="time"&&t.id&&t.id.indexOf("live-host-time-")===0&&t.id.endsWith("00")&&t.id.length===19;
+   const announcements=list.filter(hourly);
+   if(!announcements.length)return list;
+   const d=asDate(when),start=countdownTimelineStart(d);
+   const part=daypart(d);
+   let end=d.getTime()+part.remaining*1000;
+   const final=list.filter(t=>!hourly(t));
+   const base=[];let total=0;
+   for(const t of final){base.push(total);total+=sp(t);}
+   base.push(total);
+   const dramaPair=(a,b)=>(a.kind==="drama"||b.kind==="drama");
+   const safe=k=>{
+     if(k===0){
+       return false;
+     }
+     const t=final[k],prev=final[k-1];
+     if(!t)return false;
+     if(t.countdownDate||prev.countdownDate||prev.dramaTail||dramaPair(t,prev))return false;
+     if((t.role||"").indexOf("drama")===0||((prev.role||"").indexOf("drama")===0&&prev.role!=="drama-outro"))return false;
+     if(t.role==="song-back"||prev.role==="song-intro")return false;
+     if(prev.kind==="jingle"&&String(t.id||"").indexOf("radio-host-open-")===0)return false;
+     if((prev.role||"").indexOf("prayer-lead")>=0||(prev.role||"").endsWith("-lead-night-1"))return false;
+     if(t.kind==="prayer"||t.kind==="sermon"||t.kind==="reflection") {
+       if(prev.liveHost)return false;
+     }
+     if(prev.kind==="time"||prev.role==="time")return false;
+     if(t.liveHost&&prev.liveHost){
+       return prev.role==="song-back"||prev.role==="drama-outro";
+     }
+     return true;
+   };
+   const picks=[],placed=new Set();
+   let added=0,lastK=0;
+   for(let s=Math.ceil(start/3600000)*3600000;s<end;s+=3600000){
+     const p=stationParts(s);
+     const id="live-host-time-"+pad(p.hour)+"00";
+     const a=announcements.find(x=>x.id===id&&!placed.has(x));
+     if(!a)continue;
+     let best=-1;
+     for(let k=lastK;k<final.length;k++){
+       const at=start+(base[k]+added)*1000;
+       if(at>=end)break;
+       if(at<s) {
+         // A segment that starts exactly on the hour may open with its station identity.
+         continue;
+       }
+       if(!safe(k))continue;
+       if(k===0&&s!==start)continue;
+       best=k;break;
+     }
+     if(best>=0){picks.push({k:best,a});placed.add(a);added+=sp(a);lastK=best;}
+   }
+   // Preserve any announcement that could not be placed.
+   for(const a of announcements){
+     if(placed.has(a))continue;
+     let idx=list.indexOf(a),k=final.length;
+     for(let j=idx+1;j<list.length;j++){const q=final.indexOf(list[j]);if(q>=0){k=q;break;}}
+     picks.push({k,a});
+   }
+   picks.sort((a,b)=>a.k-b.k);
+   const out=[];let j=0;
+   for(let k=0;k<=final.length;k++){
+     while(j<picks.length&&picks[j].k===k)out.push(picks[j++].a);
+     if(k<final.length)out.push(final[k]);
+   }
+   return out;
+ }
+
  let buildingBase=false;
  let baseCore=null;
  function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
@@ -873,7 +946,7 @@
      // Live host presenter (preview): presenter links and half-hour prayers on top of the hour clock.
      if(root.KoralifeLiveHost&&!buildingBase){
        buildingBase=true;
-       try{return placeScheduledJingles(root.KoralifeLiveHost.schedule(regular,baseCore,manifest,studio,filter,when),studio,when);}finally{buildingBase=false;}
+       try{return alignHourly(placeScheduledJingles(root.KoralifeLiveHost.schedule(regular,baseCore,manifest,studio,filter,when),studio,when),when);}finally{buildingBase=false;}
      }
      return placeScheduledJingles(regular,studio,when);
    }
