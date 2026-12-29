@@ -1496,12 +1496,20 @@
    }
 
    let previewReel=false,previewReelDone=false;
-   const previewRequested=(()=>{try{const q=new URLSearchParams(location.search);return q.get("preview")==="1"||(!!q.get("sponsor")&&q.get("sponsor")!=="0")||(!!q.get("overlay")&&q.get("overlay")!=="0")||(!!q.get("hype")&&q.get("hype")!=="0")||(!!q.get("encouragement")&&q.get("encouragement")!=="0")||["station","info","georgia"].some(k=>!!q.get(k)&&q.get(k)!=="0");}catch{return false;}})();
+   const previewRequested=(()=>{try{const q=new URLSearchParams(location.search);return q.get("preview")==="1"||(!!q.get("sponsor")&&q.get("sponsor")!=="0")||(!!q.get("overlay")&&q.get("overlay")!=="0")||(!!q.get("hype")&&q.get("hype")!=="0")||(!!q.get("encouragement")&&q.get("encouragement")!=="0")||["station","info","georgia"].some(k=>!!q.get(k)&&q.get(k)!=="0")||(!!q.get("prayer")&&q.get("prayer")!=="0"&&(()=>{const h=String(location.hostname||"");return /preview/i.test(h)||h==="localhost"||h==="127.0.0.1";})());}catch{return false;}})();
    let overlayPreviewOffset=0;
    const overlayQuery=(()=>{try{return new URLSearchParams(location.search);}catch{return null;}})();
    const overlayPreview=!!(overlayQuery&&overlayQuery.get("overlay")&&overlayQuery.get("overlay")!=="0");
    function previewReelList(){
      const clips=root.KoralifeLiveHostClips||{};
+     // Preview only: ?prayer=<id> plays one half-hour prayer on demand, for review.
+     const prayerPick=(()=>{try{const h=String(location.hostname||"");if(!(/preview/i.test(h)||h==="localhost"||h==="127.0.0.1"))return null;const q=overlayQuery&&overlayQuery.get("prayer");if(!q||q==="0")return null;const alias={"debt-job-loss":"money","finances-debt":"money","financial":"money"};const want=alias[q]||q;const names=Object.keys(clips).filter(n=>/^prayer-/.test(n)&&!/^prayer-lead-/.test(n));const name=names.find(n=>n==="prayer-"+want)||names.find(n=>n==="prayer-hardship-"+want)||names.find(n=>n.replace(/^prayer-/,"")===want.replace(/^hardship-/,""))||null;return name;}catch{return null;}})();
+     if(overlayQuery&&overlayQuery.get("prayer")&&overlayQuery.get("prayer")!=="0"&&(()=>{const h=String(location.hostname||"");return /preview/i.test(h)||h==="localhost"||h==="127.0.0.1";})()){
+       overlayPreviewOffset=0;
+       const lead=clips["halfhour-lead-1"]?{...clips["halfhour-lead-1"]}:null;
+       const pr=prayerPick&&clips[prayerPick]?{...clips[prayerPick]}:null;
+       if(pr)return [lead,pr].filter(Boolean);
+     }
      const stationPreview=root.KoralifeStation&&overlayQuery?root.KoralifeStation.preview(catalog,overlayQuery):null;
      if(stationPreview){overlayPreviewOffset=0;return stationPreview;}
      const hypePreview=root.KoralifeHype&&overlayQuery?root.KoralifeHype.preview(catalog,overlayQuery):null;

@@ -15,7 +15,7 @@
  const dramaSlug=t=>String(t.id||"").replace(/^radio-drama-/,"");
  const isPrayerLike=t=>!!t&&(t.kind==="prayer"||t.kind==="sermon"||t.kind==="reflection");
  const isImaging=t=>!!t&&t.kind==="jingle";
- const DAY_PRAYERS=["healing","grief","finances","loneliness","family","addiction","anxiety","hospital-prison","travellers","students","single-parents"];
+ const DAY_PRAYERS=["healing","hardship-rent","grief","hardship-mortgage","finances","hardship-depression","loneliness","hardship-abuse","family","hardship-money","addiction","hardship-persecution","anxiety","hospital-prison","travellers","students","single-parents"];
  const NIGHT_PRAYERS=["night-anxiety","night-loneliness","night-grief","night-healing"];
  const EPOCH=Date.UTC(2026,11,20,5,0,0);
  // New Year's Eve (31 Dec) and New Year's Day (1 Jan) prayers, 29 Dec 2026.
