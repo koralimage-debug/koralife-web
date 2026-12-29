@@ -937,7 +937,7 @@
    }
    let filter=savedFaith(),schedule=daypart(),scheduleKey=broadcastKey(),mode="live";
    select.value=filter;
-   const livePlaylist=()=>buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,radioNow());
+   const livePlaylist=()=>{const built=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,radioNow());return root.KoralifeInfoSegments?root.KoralifeInfoSegments.registerList(built):built;};
    const playlist=livePlaylist;
    const FORGIVENESS_NOTE="A gentle note: healing and forgiveness look different for everyone. You are never required to reconcile with, or return to, anyone who is unsafe or abusive. Your safety and your choices come first.";
    function enterDemand(){
@@ -958,7 +958,7 @@
    function music(){return root.KoralifeSoftMusic;}
    function isMusic(t){return !!t&&(t.kind==="song"||t.kind==="jingle");}
    function voiceOnly(t){return !!t&&(t.faith==="muslim"||t.faith==="islam"||t.voiceOnly===true||/(^|[-_/])(muslim|islam)([-_/]|$)/i.test(String(t.id||"")+" "+String(t.file||"")));}
-   function noAddedMusic(t){return !t||isMusic(t)||voiceOnly(t)||t.kind==="drama";}
+   function noAddedMusic(t){return !t||isMusic(t)||voiceOnly(t)||t.kind==="drama"||t.kind==="sponsor"||!!t.sponsorBreak;}
    function stopMusic(){if(musicOn){musicOn=false;if(music())music().stop();}}
    function syncMusic(){
      const t=current(),m=music();
@@ -974,7 +974,8 @@
      if(t.kind==="song")return "Music";
      if(t.kind==="jingle")return "Station Jingle";
      if(t.kind==="drama")return "Koralife Original Drama";
-     if(t.kind==="host")return "Koralife Radio Host";
+     if(t.sponsorBreak)return "Sponsored Message";
+   if(t.kind==="host")return "Koralife Radio Host";
      if(t.kind==="sermon")return (t.seasonal?"Seasonal Prayer":"Short Sermon")+" · "+FAITHS[t.faith]+" · Optional";
      if(t.kind==="reflection")return "Guided reflection · Optional";
      return FAITHS[t.faith]+" · "+t.topic+" · Optional";
@@ -1052,7 +1053,7 @@
      initialize=false;
      paintProgress();
      putText($("radio-title"),t.artist?t.title+" · "+t.artist:t.title);
-     putText($("radio-guide"),t.kind==="host"?"Koralife Radio Host":t.kind==="drama"?"Koralife Original Drama · "+t.voice:isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
+     putText($("radio-guide"),t.sponsorBreak?"Sponsored by "+t.sponsor:t.kind==="host"?"Koralife Radio Host":t.kind==="drama"?"Koralife Original Drama · "+t.voice:isMusic(t)?t.voice:tr("Read by ","Mai karatu: ")+t.voice);
      putText($("radio-badge"),category(t));
      putText($("radio-state"),playing?(demand?"Playing On Demand":tr("On air","Ana watsawa")):active||demand?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
      putText($("radio-play"),label);
@@ -1123,6 +1124,13 @@
      const entry={url:null,promise:null,discard:false,controller:typeof AbortController!=="undefined"?new AbortController():null};
      entry.promise=(async()=>{
        try{
+         if(root.KoralifeInfoSegments&&root.KoralifeInfoSegments.isDynamic(file)){
+           const infoBlob=await root.KoralifeInfoSegments.resolve(file);
+           if(epoch!==cacheEpoch||entry.discard)throw new Error("Information audio discarded");
+           entry.url=URL.createObjectURL(infoBlob);
+           evict();
+           return entry.url;
+         }
          const requestFile=updatedAudio.has(file)?file+"?v=20261228-dayparts1":file;
          const response=await root.fetch(requestFile,entry.controller?{signal:entry.controller.signal}:undefined);
          if(!response.ok)throw new Error("Audio request failed");
@@ -1136,6 +1144,7 @@
        }catch(e){
          if(cache.get(file)===entry)cache.delete(file);
          if(e&&e.name==="AbortError")throw e;
+         if(root.KoralifeInfoSegments&&root.KoralifeInfoSegments.isDynamic(file))throw e;
          return file;
        }
      })();
@@ -1272,6 +1281,8 @@
    }
 
    let lastLiveSync=0,manualLiveSkip=false;
+   let lastHypePlayed=-Infinity;
+   let lastPlayedSongOverlay=false,lastPlayedSongHasDrop=false,lastPlayedSongDrop="",lastDropIndex=-1,lastDropSongFile="";
    function startTrack(i,offset=0,automatic=false){
      if(!list.length)return;
      // Never play a countdown announcement outside its own Atlanta date.
@@ -1280,8 +1291,63 @@
        const allowed=countdownFor(radioNow());
        if(!allowed||allowed.countdownDate!==candidate.countdownDate)return startTrack(i+1,0,automatic);
      }
+     if(root.KoralifeSponsors){
+       // Never air a sponsor message whose approval or dates no longer allow it.
+       const candidateSponsor=list[((i%list.length)+list.length)%list.length];
+       if((candidateSponsor&&candidateSponsor.sponsorBreak&&!root.KoralifeSponsors.allowedNow(candidateSponsor))||
+          (candidateSponsor&&candidateSponsor.sponsorBreak&&isWatchnight(Date.now()))){
+         for(let k=1;k<list.length;k++){
+           const j=(i+k)%list.length;
+           if(!list[j].sponsorBreak)return startTrack(j,0,automatic);
+         }
+       }
+     }
+     if(!previewReel&&root.KoralifeHype&&candidate&&candidate.hype){
+       const now=Date.now();
+       const blocked=!root.KoralifeHype.allowedTime(baseCore,now)||(now-lastHypePlayed<30*60000);
+       if(blocked){
+         for(let k=1;k<list.length;k++){
+           const j=(((i+k)%list.length)+list.length)%list.length;
+           if(!list[j].hype)return startTrack(j,0,automatic);
+         }
+       }
+       lastHypePlayed=now;
+     }
+     if(root.KoralifeInfoSegments)root.KoralifeInfoSegments.registerList(list);
+     if(root.KoralifeStation&&candidate&&!previewReel){
+       const at=((i%list.length)+list.length)%list.length;
+       if(candidate.governor){
+         if(isWatchnight(Date.now()))return startTrack(i+1,0,automatic);
+         const corrected=root.KoralifeStation.currentGovernor(candidate,Date.now());
+         if(!corrected)return startTrack(i+1,0,automatic);
+         if(corrected.id!==candidate.id){list=list.slice();list[at]=corrected;}
+       }else if(candidate.topHour&&(Date.now()-candidate.topHour>12*60000||Date.now()<candidate.topHour-60000)){
+         // If a listener skips around or the clock drifts, announce the station without a wrong time.
+         const link=root.KoralifeStationClips&&root.KoralifeStationClips["link-1"];
+         if(link){list=list.slice();list[at]={...link,role:"station-link"};}
+       }
+     }
      clearTimers();++preloadToken;
      index=((i%list.length)+list.length)%list.length;
+     // Across schedule changes or a repeating list, never put voice drops on two songs in a row
+     // and never repeat the same drop immediately. Restarting the same song keeps its audio.
+     if(root.KoralifeVoiceDrops&&list[index]&&list[index].kind==="song"){
+       const nowTrack=list[index];
+       const songFile=nowTrack.voiceDrop?nowTrack.voiceDrop.originalFile:nowTrack.file;
+       const restart=!automatic&&lastDropIndex===index&&lastDropSongFile===songFile;
+       if(!restart){
+         if(!previewReel&&nowTrack.voiceDrop&&lastPlayedSongOverlay&&(lastPlayedSongHasDrop||lastPlayedSongDrop===nowTrack.voiceDrop.id)){
+           const replacement=(root.KoralifeVoiceDropClips[nowTrack.id]||[]).find(v=>v.originalFile===songFile&&v.drop!==lastPlayedSongDrop);
+           list=list.slice();
+           list[index]=(!lastPlayedSongHasDrop&&replacement)?root.KoralifeVoiceDrops.apply({...root.KoralifeVoiceDrops.strip(nowTrack)},replacement):root.KoralifeVoiceDrops.strip(nowTrack);
+         }
+         const chosen=list[index];
+         lastPlayedSongOverlay=true;
+         lastPlayedSongHasDrop=!!chosen.voiceDrop;
+         if(chosen.voiceDrop)lastPlayedSongDrop=chosen.voiceDrop.id;
+       }
+       lastDropIndex=index;lastDropSongFile=songFile;
+     }
      const t=current();
      ++generation;
      // Stay on the one radio element for every segment, including jingles and countdown clips.
@@ -1438,9 +1504,28 @@
    }
 
    let previewReel=false,previewReelDone=false;
-   const previewRequested=(()=>{try{return new URLSearchParams(location.search).get("preview")==="1";}catch{return false;}})();
+   const previewRequested=(()=>{try{const q=new URLSearchParams(location.search);return q.get("preview")==="1"||(!!q.get("sponsor")&&q.get("sponsor")!=="0")||(!!q.get("overlay")&&q.get("overlay")!=="0")||(!!q.get("hype")&&q.get("hype")!=="0")||(!!q.get("encouragement")&&q.get("encouragement")!=="0")||["station","info","georgia"].some(k=>!!q.get(k)&&q.get(k)!=="0");}catch{return false;}})();
+   let overlayPreviewOffset=0;
+   const overlayQuery=(()=>{try{return new URLSearchParams(location.search);}catch{return null;}})();
+   const overlayPreview=!!(overlayQuery&&overlayQuery.get("overlay")&&overlayQuery.get("overlay")!=="0");
    function previewReelList(){
      const clips=root.KoralifeLiveHostClips||{};
+     const stationPreview=root.KoralifeStation&&overlayQuery?root.KoralifeStation.preview(catalog,overlayQuery):null;
+     if(stationPreview){overlayPreviewOffset=0;return stationPreview;}
+     const hypePreview=root.KoralifeHype&&overlayQuery?root.KoralifeHype.preview(catalog,overlayQuery):null;
+     if(hypePreview){overlayPreviewOffset=hypePreview.offset;return hypePreview.items;}
+     const sponsorItems=root.KoralifeSponsors&&overlayQuery?root.KoralifeSponsors.preview(overlayQuery):null;
+     if(sponsorItems&&sponsorItems.length){
+       overlayPreviewOffset=0;
+       const nextSong=catalog.find(t=>t.id==="radio-mama")||catalog.find(t=>t.kind==="song");
+       return [...sponsorItems,...(nextSong?[nextSong]:[])];
+     }
+     const forced=overlayPreview&&root.KoralifeVoiceDrops?root.KoralifeVoiceDrops.previewTrack(catalog,overlayQuery):null;
+     if(forced){
+       const forcedSlug=String(forced.track.id).replace(/^radio-/,"");
+       overlayPreviewOffset=forced.offset;
+       return [forced.track,clips["song-back-"+forcedSlug]?{...clips["song-back-"+forcedSlug]}:null,clips["maya-leo-1"]?{...clips["maya-leo-1"]}:null].filter(Boolean);
+     }
      const pick=n=>clips[n]?{...clips[n]}:null;
      const part=daypart().id;
      const songs=catalog.filter(t=>t.kind==="song");
@@ -1458,7 +1543,7 @@
        if(reel.length){
          stopOthers();if(music())music().unlock();failures=0;unlockDecks();
          previewReel=true;manualLiveSkip=true;list=reel;active=true;playing=true;
-         startTrack(0,0,false);render();return;
+         startTrack(0,overlayPreviewOffset,false);render();return;
        }
      }
      stopOthers();
