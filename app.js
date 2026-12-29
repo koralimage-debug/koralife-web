@@ -253,6 +253,7 @@ function liveLanguageContext(lang){
  if(!panel)return;
  const OPT_KEY="koralife.rememberLastTalk",NOTE_KEY="koralife.lastTalk";
  const LIMIT=300;
+ let dailyRemaining=LIMIT,dailySession=null,dailyBeat=null,dailyBlocked=false,freeLeft=LIMIT,paidLeft=0,callFreeStart=LIMIT;
  const el=id=>document.getElementById(id);
  const status=el("live-call-status"),timer=el("live-call-timer"),caption=el("live-call-caption"),welcome=el("live-call-welcome");
  const startBtn=el("live-call-start"),muteBtn=el("live-call-mute"),endBtn=el("live-call-end"),reconnectBtn=el("live-call-reconnect"),errorBox=el("live-call-error");
@@ -430,6 +431,160 @@ function liveLanguageContext(lang){
   const remembered=!!(mem&&(mem.note||mem.topic||mem.firstName));
   return seen||remembered;
  }
+
+ // Daily free allowance: 5 minutes per person per day, checked by the Koralife server.
+ const LIVE_API=(location.hostname==="koralife-staging.onrender.com"||location.hostname==="localhost"||location.hostname==="127.0.0.1")?"":"https://koralife-staging.onrender.com";
+ const DAILY={
+  en:{left:"Free call: {t} left today",used:"You've used today's free 5 minutes with {g}. Come back tomorrow for another free call.",note:"If you need urgent help, tap Free urgent help above for free resources, any time.",support:"Support Koralife",busy:"Live voice could not check today's free minutes. Please try again in a moment.",more:"Want to talk more? Add talk time now.",pack20:"$4.99 · 20 minutes",pack45:"$9.99 · 45 minutes",added:"Talk time added. Thank you for supporting Koralife.",pending:"Your payment is being confirmed. Your talk time will appear here in a moment.",buyFail:"Talk time could not be started right now. Please try again in a moment.",talk:"Talk time: {t} left"},
+  es:{left:"Llamada gratis: quedan {t} hoy",used:"Ya usaste tus 5 minutos gratis de hoy con {g}. Vuelve mañana para otra llamada gratis.",note:"Si necesitas ayuda urgente, toca Ayuda urgente gratuita arriba para ver recursos gratuitos, en cualquier momento.",support:"Apoya a Koralife",busy:"No se pudieron comprobar tus minutos gratis de hoy. Inténtalo de nuevo en un momento.",more:"¿Quieres hablar más? Añade tiempo de conversación ahora.",pack20:"$4.99 · 20 minutos",pack45:"$9.99 · 45 minutos",added:"Tiempo de conversación añadido. Gracias por apoyar a Koralife.",pending:"Tu pago se está confirmando. Tu tiempo de conversación aparecerá aquí en un momento.",buyFail:"No se pudo iniciar la compra ahora. Inténtalo de nuevo en un momento.",talk:"Tiempo de conversación: quedan {t}"},
+  fr:{left:"Appel gratuit : {t} restantes aujourd'hui",used:"Vous avez utilisé vos 5 minutes gratuites d'aujourd'hui avec {g}. Revenez demain pour un autre appel gratuit.",note:"Si vous avez besoin d'une aide urgente, touchez Aide urgente gratuite ci-dessus pour voir des ressources gratuites, à tout moment.",support:"Soutenir Koralife",busy:"Impossible de vérifier vos minutes gratuites du jour. Veuillez réessayer dans un instant.",more:"Envie de parler plus ? Ajoutez du temps de conversation maintenant.",pack20:"$4.99 · 20 minutes",pack45:"$9.99 · 45 minutes",added:"Temps de conversation ajouté. Merci de soutenir Koralife.",pending:"Votre paiement est en cours de confirmation. Votre temps de conversation apparaîtra ici dans un instant.",buyFail:"Impossible de démarrer l’achat pour le moment. Veuillez réessayer dans un instant.",talk:"Temps de conversation : {t} restant"},
+  pt:{left:"Chamada grátis: {t} restantes hoje",used:"Você já usou seus 5 minutos grátis de hoje com {g}. Volte amanhã para outra chamada grátis.",note:"Se precisar de ajuda urgente, toque em Ajuda urgente gratuita acima para ver recursos gratuitos, a qualquer momento.",support:"Apoie a Koralife",busy:"Não foi possível verificar seus minutos grátis de hoje. Tente novamente em instantes.",more:"Quer conversar mais? Adicione tempo de conversa agora.",pack20:"$4.99 · 20 minutos",pack45:"$9.99 · 45 minutos",added:"Tempo de conversa adicionado. Obrigado por apoiar a Koralife.",pending:"Seu pagamento está sendo confirmado. Seu tempo de conversa aparecerá aqui em instantes.",buyFail:"Não foi possível iniciar a compra agora. Tente novamente em instantes.",talk:"Tempo de conversa: {t} restante"},
+  ar:{left:"مكالمة مجانية: متبقٍ {t} اليوم",used:"لقد استخدمت دقائقك الخمس المجانية اليوم مع {g}. عد غدًا لمكالمة مجانية أخرى.",note:"إذا كنت بحاجة إلى مساعدة عاجلة، فاضغط على مساعدة عاجلة مجانية أعلاه للاطلاع على موارد مجانية في أي وقت.",support:"ادعم Koralife",busy:"تعذر التحقق من دقائقك المجانية اليوم. يرجى المحاولة مرة أخرى بعد قليل.",more:"هل تريد التحدث أكثر؟ أضف وقت تحدث الآن.",pack20:"$4.99 · 20 دقيقة",pack45:"$9.99 · 45 دقيقة",added:"تمت إضافة وقت التحدث. شكرًا لدعمك Koralife.",pending:"يتم تأكيد دفعتك. سيظهر وقت التحدث هنا بعد قليل.",buyFail:"تعذر بدء الشراء الآن. يرجى المحاولة مرة أخرى بعد قليل.",talk:"وقت التحدث: متبقٍ {t}"},
+  yo:{left:"Ìpè ọ̀fẹ́: {t} ló kù lónìí",used:"O ti lo ìṣẹ́jú márùn-ún ọ̀fẹ́ tirẹ ti òní pẹ̀lú {g}. Padà wá lọ́la fún ìpè ọ̀fẹ́ mìíràn.",note:"Bí o bá nílò ìrànlọ́wọ́ pajawiri, tẹ Ìrànlọ́wọ́ pajawiri ọ̀fẹ́ lókè fún àwọn ohun ìrànlọ́wọ́ ọ̀fẹ́, nígbàkúgbà.",support:"Ṣe àtìlẹ́yìn fún Koralife",busy:"A kò lè ṣàyẹ̀wò ìṣẹ́jú ọ̀fẹ́ rẹ ti òní. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kansí ní ìṣẹ́jú díẹ̀.",more:"Ṣé o fẹ́ sọ̀rọ̀ sí i? Fi àkókò ìfọ̀rọ̀wérọ̀ kún un báyìí.",pack20:"$4.99 · ìṣẹ́jú 20",pack45:"$9.99 · ìṣẹ́jú 45",added:"A ti fi àkókò ìfọ̀rọ̀wérọ̀ kún un. A dúpẹ́ fún àtìlẹ́yìn rẹ fún Koralife.",pending:"A ń jẹ́rìí sí ìsanwó rẹ. Àkókò ìfọ̀rọ̀wérọ̀ rẹ yóò hàn níbí láìpẹ́.",buyFail:"A kò lè bẹ̀rẹ̀ ìsanwó báyìí. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kansí ní ìṣẹ́jú díẹ̀.",talk:"Àkókò ìfọ̀rọ̀wérọ̀: {t} ló kù"},
+  ig:{left:"Oku efu: {t} fọdụrụ taa",used:"I jirila nkeji ise efu gị nke taa mee ihe na {g}. Lọghachi echi maka oku efu ọzọ.",note:"Ọ bụrụ na ịchọrọ enyemaka mberede, kpatụ Enyemaka mberede efu dị n'elu maka akụrụngwa efu, mgbe ọ bụla.",support:"Kwado Koralife",busy:"Enweghị ike ịlele nkeji efu gị nke taa. Biko nwaa ọzọ n'obere oge.",more:"Ị chọrọ ikwu okwu ọzọ? Tinye oge mkparịta ụka ugbu a.",pack20:"$4.99 · nkeji 20",pack45:"$9.99 · nkeji 45",added:"Etinyela oge mkparịta ụka. Daalụ maka ịkwado Koralife.",pending:"A na-akwado ịkwụ ụgwọ gị. Oge mkparịta ụka gị ga-apụta ebe a n’obere oge.",buyFail:"Enweghị ike ịmalite ịkwụ ụgwọ ugbu a. Biko nwaa ọzọ n’obere oge.",talk:"Oge mkparịta ụka: {t} fọdụrụ"},
+  ha:{left:"Kira kyauta: {t} suka rage yau",used:"Ka yi amfani da mintuna 5 na kyauta na yau tare da {g}. Ka dawo gobe don wani kira na kyauta.",note:"Idan kana bukatar taimako na gaggawa, danna Taimakon gaggawa kyauta a sama don samun kayan taimako kyauta, a kowane lokaci.",support:"Goyi bayan Koralife",busy:"Ba a iya duba mintunan kyauta na yau ba. Da fatan za a sake gwadawa anjima.",more:"Kana son ƙarin magana? Ƙara lokacin magana yanzu.",pack20:"$4.99 · mintuna 20",pack45:"$9.99 · mintuna 45",added:"An ƙara lokacin magana. Mun gode da goyon bayan Koralife.",pending:"Ana tabbatar da biyan kuɗinka. Lokacin maganarka zai bayyana nan anjima.",buyFail:"Ba a iya fara biyan kuɗi yanzu ba. Da fatan za a sake gwadawa anjima.",talk:"Lokacin magana: {t} ya rage"}
+ };
+ function dt(key){return (DAILY[uiLang]||DAILY.en)[key]||DAILY.en[key]}
+ function guideName(){return current&&current.guide==="Daniel"?((current.lang||"en")==="ar"?"ليو":"Leo"):"Maya"}
+ function deviceId(){
+  let id="";
+  try{id=localStorage.getItem("koralife.liveDevice")||""}catch{}
+  if(!/^[A-Za-z0-9_-]{16,80}$/.test(id)){
+   const m=/(?:^|;\s*)koralife_live_device=([A-Za-z0-9_-]{16,80})/.exec(document.cookie||"");
+   if(m)id=m[1];
+  }
+  if(!/^[A-Za-z0-9_-]{16,80}$/.test(id)){
+   const a=new Uint8Array(16);crypto.getRandomValues(a);id=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  try{localStorage.setItem("koralife.liveDevice",id)}catch{}
+  try{document.cookie="koralife_live_device="+id+"; path=/; max-age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch{}
+  return id;
+ }
+ async function livePost(path,payload,keepalive){
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null;
+  const to=ctl?setTimeout(()=>ctl.abort(),9000):null;
+  try{
+   const r=await fetch(LIVE_API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),keepalive:!!keepalive,signal:ctl?ctl.signal:undefined,credentials:"omit",cache:"no-store"});
+   let data=null;try{data=await r.json()}catch{}
+   return {status:r.status,data:data||{}};
+  }finally{if(to)clearTimeout(to)}
+ }
+ function dailyLabel(sec){return dt("left").replace("{t}",fmt(sec))}
+ function showDailyTimer(sec){
+  // sec is the total left (free today + paid talk time). Show paid label once free minutes are gone.
+  sec=Math.max(0,sec);
+  if(paidLeft>0&&freeLeft<=0)timer.textContent=dt("talk").replace("{t}",fmt(sec));
+  else timer.textContent=dailyLabel(Math.min(sec,freeLeft>0?freeLeft:sec));
+ }
+ function showCallTimer(left,elapsed){
+  left=Math.max(0,left);
+  if(paidLeft>0&&elapsed>=callFreeStart)timer.textContent=dt("talk").replace("{t}",fmt(left));
+  else if(paidLeft>0)timer.textContent=dailyLabel(Math.max(0,callFreeStart-elapsed));
+  else timer.textContent=dailyLabel(left);
+ }
+ function applyAllowance(d){
+  if(!d||typeof d.remainingSeconds!=="number")return;
+  dailyRemaining=d.remainingSeconds;
+  freeLeft=typeof d.freeRemainingSeconds==="number"?d.freeRemainingSeconds:Math.min(LIMIT,d.remainingSeconds);
+  paidLeft=typeof d.paidRemainingSeconds==="number"?d.paidRemainingSeconds:0;
+  dailyBlocked=dailyRemaining<5;
+ }
+ let limitBox=null;
+ function againBtnRef(){return el("live-session-again")}
+ function ensureLimitBox(){
+  if(limitBox)return limitBox;
+  limitBox=document.createElement("div");
+  limitBox.id="live-daily-limit";limitBox.className="live-session-complete live-daily-limit";limitBox.hidden=true;
+  limitBox.setAttribute("role","status");
+  const msg=document.createElement("p");msg.id="live-daily-limit-message";msg.className="live-session-complete-title";
+  const more=document.createElement("p");more.id="live-daily-limit-more";more.className="live-daily-more";
+  const packs=document.createElement("div");packs.className="live-daily-packs";
+  const b20=document.createElement("button");b20.type="button";b20.className="primary";b20.id="live-daily-pack20";
+  const b45=document.createElement("button");b45.type="button";b45.className="primary";b45.id="live-daily-pack45";
+  b20.onclick=()=>buyPack("pack20",b20);b45.onclick=()=>buyPack("pack45",b45);
+  packs.append(b20,b45);
+  const buyStatus=document.createElement("p");buyStatus.id="live-daily-buy-status";buyStatus.className="tiny";buyStatus.setAttribute("role","status");buyStatus.hidden=true;
+  const urgent=document.createElement("button");urgent.type="button";urgent.className="plain dark live-daily-urgent";urgent.id="live-daily-limit-urgent";
+  urgent.onclick=()=>{const u=document.getElementById("live-call-urgent");if(u)u.click()};
+  limitBox.append(msg,more,packs,buyStatus,urgent);
+  const stage=timer.parentNode;stage.parentNode.insertBefore(limitBox,stage.nextSibling);
+  return limitBox;
+ }
+ function showDailyLimit(){
+  const box=ensureLimitBox();
+  dailyBlocked=true;
+  hideComplete();
+  el("live-daily-limit-message").textContent=dt("used").replace("{g}",guideName());
+  el("live-daily-limit-more").textContent=dt("more");
+  el("live-daily-pack20").textContent=dt("pack20");
+  el("live-daily-pack45").textContent=dt("pack45");
+  el("live-daily-limit-urgent").textContent=t("urgent");
+  box.hidden=false;
+  showDailyTimer(0);
+  canReconnect=false;
+  setStatus("endedLimit");
+  setControls("idle");
+  startBtn.hidden=true;reconnectBtn.hidden=true;
+  const again=againBtnRef();if(again)again.hidden=true;
+ }
+ async function buyPack(pack,button){
+  const st=el("live-daily-buy-status");
+  button.disabled=true;
+  try{
+   const r=await livePost("/api/live/checkout",{deviceId:deviceId(),pack});
+   if(r.status===200&&typeof r.data.url==="string"&&new URL(r.data.url).hostname==="checkout."+"stripe.com"){location.assign(r.data.url);return}
+   throw new Error("checkout");
+  }catch{if(st){st.hidden=false;st.textContent=dt("buyFail")}}
+  button.disabled=false;
+ }
+ async function claimReturnedTalkTime(){
+  let q;try{q=new URLSearchParams(location.search)}catch{return}
+  const state=q.get("talk_time");
+  if(!state)return;
+  const checkoutId=q.get("session_id")||"";
+  try{q.delete("talk_time");q.delete("session_id");const rest=q.toString();history.replaceState(null,"",location.pathname+(rest?"?"+rest:"")+location.hash)}catch{}
+  if(state!=="success"||!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(checkoutId))return;
+  let text=dt("pending");
+  for(let i=0;i<4;i++){
+   try{
+    const r=await livePost("/api/live/claim",{deviceId:deviceId(),checkoutId});
+    if(r.status===200&&r.data.paid){applyAllowance(r.data);text=dt("added");break}
+    if(r.status===200&&r.data.pending){await new Promise(res=>setTimeout(res,2500));continue}
+    break;
+   }catch{break}
+  }
+  const maya=document.querySelector('[data-live-guide="Maya"]');
+  if(maya&&window.KoralifeLiveVoice)window.KoralifeLiveVoice.open(maya);
+  setTimeout(()=>{
+   const box=ensureLimitBox();
+   const st=el("live-daily-buy-status");
+   if(dailyBlocked)showDailyLimit();else{hideDailyLimit();showDailyTimer(dailyRemaining)}
+   if(st){st.hidden=false;st.textContent=text}
+   if(!dailyBlocked){caption.textContent=text}
+  },600);
+ }
+ setTimeout(claimReturnedTalkTime,0);
+ function hideDailyLimit(){if(limitBox)limitBox.hidden=true;const again=againBtnRef();if(again)again.hidden=false}
+ function stopDailyBeat(){if(dailyBeat){clearInterval(dailyBeat);dailyBeat=null}}
+ function finishDailySession(keepalive){
+  stopDailyBeat();
+  const s=dailySession;dailySession=null;
+  if(!s)return;
+  livePost("/api/live/end",{deviceId:deviceId(),sessionId:s.id,day:s.day},keepalive).then(r=>{
+   if(r.data&&typeof r.data.remainingSeconds==="number"){applyAllowance(r.data);}
+  }).catch(()=>{});
+ }
+ async function refreshDailyStatus(){
+  try{
+   const r=await livePost("/api/live/status",{deviceId:deviceId()});
+   if(r.status===200)applyAllowance(r.data);
+  }catch{}
+  if(!conversation&&callState!=="connecting"){
+   if(dailyBlocked)showDailyLimit();
+   else{hideDailyLimit();showDailyTimer(dailyRemaining)}
+  }
+ }
+
  function setControls(state){
   callState=state;
   const live=state==="live",connecting=state==="connecting";
@@ -443,16 +598,18 @@ function liveLanguageContext(lang){
  async function endCall(reason){
   const c=conversation;conversation=null;callEpoch++;
   stopTick();
+  finishDailySession(reason==="close");
   if(c){try{await c.endSession()}catch{}}
   muted=false;muteBtn.textContent=t("mute");muteBtn.setAttribute("aria-pressed","false");
   hidePhase();
   if(reason==="disconnect"){canReconnect=true;setStatus("disconnected");showError(t("disconnectedNote"));hideComplete()}
   else{
    canReconnect=reason!=="close"&&hadCall;
-   if(reason==="limit"){setStatus("endedLimit");timer.textContent=fmt(0);showComplete()}
+   if(reason==="limit"||reason==="daily"){setStatus("endedLimit");showComplete()}
    else if(hadCall){setStatus("ended");hideComplete()}
    else {setStatus("ready");hideComplete()}
    if(reason==="close")hideComplete();
+   else if(reason==="daily"||reason==="limit"||dailyBlocked)showDailyLimit();
   }
   setControls("idle");
   if(hadCall&&optedIn())rememberSessionContext();
@@ -472,7 +629,7 @@ function liveLanguageContext(lang){
   const art=el("live-call-art");art.src=guide==="Daniel"?"daniel.svg":"maya.svg";art.alt="";
   applyLanguage(current.lang);
   caption.textContent="";showError("");
-  if(!conversation){canReconnect=false;setStatus("ready");timer.textContent=fmt(LIMIT);setControls("idle");hidePhase();hideComplete()}
+  if(!conversation){canReconnect=false;setStatus("ready");showDailyTimer(dailyRemaining);setControls("idle");hidePhase();hideComplete();hideDailyLimit();refreshDailyStatus()}
   refreshMemory();
   if(!panel.open)panel.showModal();
   loadSdk().catch(()=>{});
@@ -512,13 +669,29 @@ function liveLanguageContext(lang){
   const epoch=++callEpoch;
   canReconnect=false;
   showError("");caption.textContent="";hadCall=false;
-  setStatus("connecting");setControls("connecting");timer.textContent=fmt(LIMIT);hidePhase();hideComplete();
+  setStatus("connecting");setControls("connecting");showDailyTimer(dailyRemaining);hidePhase();hideComplete();
+  if(dailyBlocked){await refreshDailyStatus();if(epoch!==callEpoch)return;if(dailyBlocked){setControls("idle");showDailyLimit();return}}
   let sdk;
   try{sdk=await loadSdk()}catch{if(epoch===callEpoch){canReconnect=true;setStatus("disconnected");setControls("idle");showError(t("loadError"))}return}
   if(epoch!==callEpoch)return;
   try{await navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop()))}
   catch{if(epoch===callEpoch){setStatus("ready");setControls("idle");showError(t("micError"))}return}
   if(epoch!==callEpoch)return;
+  let grant=null;
+  try{
+   const r=await livePost("/api/live/start",{deviceId:deviceId(),agentId:current.agentId});
+   if(epoch!==callEpoch){if(r.status===200&&r.data.sessionId){livePost("/api/live/end",{deviceId:deviceId(),sessionId:r.data.sessionId,day:r.data.day},true).catch(()=>{});}return}
+   if(r.status===403&&r.data.error==="daily_limit"){dailyRemaining=0;setControls("idle");showDailyLimit();return}
+   if(r.status!==200||typeof r.data.signedUrl!=="string"||!r.data.sessionId)throw new Error("grant");
+   grant=r.data;
+  }catch{
+   if(epoch!==callEpoch)return;
+   canReconnect=true;setStatus("disconnected");setControls("idle");showError(dt("busy"));return;
+  }
+  dailySession={id:grant.sessionId,day:grant.day};
+  applyAllowance(grant);
+  callFreeStart=freeLeft;
+  const callLimit=dailyRemaining;
   persistFirstName();
   const mem=savedMemory();
   const context=memoryLine(mem);
@@ -537,15 +710,27 @@ function liveLanguageContext(lang){
   }).text:"");
   try{
    const c=await sdk.Conversation.startSession({
-    agentId:current.agentId,
+    signedUrl:grant.signedUrl,
     dynamicVariables:{returning_context:context,user_first_name:firstName,session_greeting:greeting},
     overrides:greeting?{agent:{firstMessage:greeting}}:undefined,
-    onConnect:()=>{if(epoch!==callEpoch)return;hadCall=true;store.set("koralife.liveSeen","1");startedAt=Date.now();setStatus("listening");setControls("live");showPhase(LIMIT);stopTick();tick=setInterval(()=>{
-      const left=LIMIT-Math.floor((Date.now()-startedAt)/1000);
-      const remaining=fmt(left);
+    onConnect:()=>{if(epoch!==callEpoch)return;hadCall=true;store.set("koralife.liveSeen","1");startedAt=Date.now();setStatus("listening");setControls("live");showDailyTimer(callLimit);showPhase(callLimit);stopTick();
+     stopDailyBeat();
+     dailyBeat=setInterval(()=>{
+      const s=dailySession;if(!s)return;
+      livePost("/api/live/heartbeat",{deviceId:deviceId(),sessionId:s.id,day:s.day}).then(r=>{
+       if(!dailySession||dailySession.id!==s.id)return;
+       if(r.data&&r.data.end){dailyRemaining=0;endCall("daily");return}
+       if(r.data&&typeof r.data.remainingSeconds==="number")applyAllowance(r.data);
+      }).catch(()=>{});
+     },10000);
+     tick=setInterval(()=>{
+      const left=callLimit-Math.floor((Date.now()-startedAt)/1000);
+      const before=timer.textContent;
+      showCallTimer(left,Math.floor((Date.now()-startedAt)/1000));
+      const remaining=timer.textContent;timer.textContent=before;
       if(timer.textContent!==remaining)timer.textContent=remaining;
       showPhase(Math.max(0,left));
-      if(left<=0)endCall("limit");
+      if(left<=0){dailyRemaining=0;endCall(callLimit<LIMIT?"daily":"limit");if(callLimit>=LIMIT)showDailyLimit();}
      },500)},
     onModeChange:({mode})=>{if(epoch!==callEpoch||!conversation)return;setStatus(mode==="speaking"?"speaking":"listening")},
     onStatusChange:({status:s})=>{if(epoch!==callEpoch)return;if(s==="connecting")setStatus("connecting")},
@@ -562,6 +747,7 @@ function liveLanguageContext(lang){
   }catch(e){
    if(epoch!==callEpoch)return;
    conversation=null;canReconnect=true;setStatus("disconnected");setControls("idle");
+   finishDailySession(false);
    showError(t("connectError"));
   }
  }
@@ -626,7 +812,7 @@ function liveLanguageContext(lang){
   refreshMemory();
  };
  clearBtn.onclick=()=>{store.del(NOTE_KEY);if(firstNameInput)firstNameInput.value="";noteInput.value="";noteInput.dataset.dirty="";editing=false;memoryCleared=true;refreshMemory();savedText.hidden=false;savedText.textContent=t("cleared")};
- window.addEventListener("pagehide",()=>{if(conversation){try{conversation.endSession()}catch{}}stopPreview()});
+ window.addEventListener("pagehide",()=>{if(conversation){try{conversation.endSession()}catch{}}finishDailySession(true);stopPreview()});
 
  // 5-second local studio voice preview (no live call, no provider credits)
  let previewAudio=null,previewTimer=null,previewBtn=null;

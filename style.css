@@ -261,3 +261,10 @@ footer .footer-info address{font-style:normal}
  footer .footer-info{margin-top:14px}
  dialog:not(#live-call){top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);margin-top:auto;margin-bottom:auto;max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px))}
 }
+
+/* Daily free-call limit and talk time packs */
+.live-daily-limit .live-daily-more{margin:.6rem 0 .4rem;font-weight:700}
+.live-daily-packs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.live-daily-packs .primary{flex:1 1 140px;min-height:46px;font-weight:800}
+.live-daily-limit .live-daily-urgent{display:inline-block;margin-top:6px;padding:6px 0;font-size:.85rem;text-decoration:underline;background:none;border:0;color:var(--teal,#14532d)}
+#live-call-timer{font-variant-numeric:tabular-nums}
