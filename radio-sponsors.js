@@ -27,9 +27,9 @@
    if(intro)out.push({...common,id:intro.id,file:intro.file,duration:intro.duration,segueAt:intro.duration,kind:"host",role:"sponsor-intro",voice:"Koralife Radio Host",title:"A message from "+ad.sponsor,text:intro.text});
    const commercial={...common,id:ad.id,file:ad.file,duration:Number(ad.duration),segueAt:Number(ad.duration),kind:"sponsor",role:"sponsor",voice:ad.sponsor,title:ad.sponsor,text:ad.text||"",website:ad.website||""};
    const j=ad.jingle&&ad.jingle.file&&Number(ad.jingle.duration)>0?{...common,id:ad.id+"-jingle",file:ad.jingle.file,duration:Number(ad.jingle.duration),segueAt:Number(ad.jingle.duration),kind:"sponsor",role:"sponsor-jingle",voice:ad.sponsor,title:ad.sponsor+" · Brand Jingle"}:null;
-   if(j&&j.file&&ad.jingle.position!=="close")out.push(j);
+   // Brand jingles open the advert so it ends with the spoken host closing.
+   if(j&&j.file)out.push(j);
    out.push(commercial);
-   if(j&&ad.jingle.position==="close")out.push(j);
    return out;
  }
  const fresh=()=>({counts:{},last:"",lastAt:-Infinity,n:0});
