@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102732">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Koralife Radio: 24-hour prayer, scripture, encouragement and inspirational songs from Atlanta.">
+<meta name="description" content="Koralife Radio Atlanta. Your companion through every storm. 24-hour prayer, scripture, encouragement and inspirational songs.">
 <title>Koralife Radio</title>
 <base href="https://koralife.org/">
 <link rel="icon" href="https://koralife.org/koralife-radio-192.png" type="image/png">
@@ -15,9 +15,11 @@
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;min-height:100dvh}
 button,a,input{font:inherit;-webkit-tap-highlight-color:transparent}
-.app{max-width:480px;margin:0 auto;padding:calc(var(--safe-top) + 18px) 20px calc(var(--safe-bottom) + 24px);display:flex;flex-direction:column;gap:18px;min-height:100vh;min-height:100dvh}
+.app{max-width:480px;margin:0 auto;padding:calc(var(--safe-top) + 18px) calc(20px + env(safe-area-inset-right,0px)) calc(var(--safe-bottom) + 24px) calc(20px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px;min-height:100vh;min-height:100dvh}
 header.brand{display:flex;align-items:center;gap:12px;padding-top:4px}
-header.brand img{width:52px;height:52px;border-radius:50%}
+header.brand img{width:52px;height:52px;border-radius:50%;flex:none}
+header.brand>div{min-width:0}
+header.brand h1,header.brand p{overflow-wrap:anywhere}
 header.brand h1{margin:0;font-size:26px;letter-spacing:.2px;color:var(--gold2);font-weight:700}
 header.brand p{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .player{background:linear-gradient(180deg,#1b3c4b,#142e3a);border:1px solid rgba(226,177,90,.28);border-radius:24px;padding:20px 18px 22px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -72,18 +74,21 @@ footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);paddi
 .offline{background:#3a2a1a;border:1px solid rgba(226,177,90,.5);color:var(--gold2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .offline[hidden]{display:none}
 .offline button{flex:none;min-height:40px;border-radius:12px;border:0;background:var(--gold);color:#102732;font-weight:700;padding:6px 14px}
+/* The standalone app shows only its own player and the current broadcast. */
+body>:not(#app){display:none!important}
+#engine-host,#engine-host *,#radio-upnext,#radio-next,#radio-mini-next,#radio-featured,#radio-prayers,#radio-prayer-details,#radio-open-originals,#koralife-originals,[data-radio-featured],[data-original-play],.radio-featured,.radio-featured-track,.originals,.radio-playlist,.radio-catalog{display:none!important}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header class="brand">
     <img src="https://koralife.org/koralife-radio-512.png" alt="" width="52" height="52">
-    <div><h1>Koralife Radio</h1><p>24 hours of prayer, hope and encouragement</p></div>
+    <div><h1>Koralife Radio Atlanta</h1><p>Your companion through every storm</p></div>
   </header>
 
   <div class="offline" id="offline" role="status" hidden><span id="offline-text">You're offline. Koralife Radio needs an internet connection to start.</span><button type="button" id="retry">Try again</button></div>
 
-  <main class="player" id="player" aria-label="Koralife Radio player">
+  <main class="player" id="player" aria-label="Koralife Radio Atlanta player">
     <div class="live"><span class="dot" aria-hidden="true"></span><span id="live-state">Live Radio</span></div>
     <p class="daypart" id="daypart">Tuning in to Koralife Radio…</p>
     <div class="art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -123,11 +128,48 @@ footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);paddi
     <section aria-labelledby="interview-h"><h3 id="interview-h">Live Interview</h3><p>Live conversations with motivational speakers.</p><span class="badge">Coming soon</span></section>
   </div>
 
-  <footer>Koralife Radio · Broadcasting from Atlanta, USA</footer>
+  <footer>Koralife Radio Atlanta · Broadcasting from Atlanta, USA</footer>
 </div>
 
 <!-- Hidden host that lets the Koralife Radio engine from koralife.org build its player. -->
 <div id="engine-host" aria-hidden="true"><main id="home"><nav class="main-nav"></nav></main></div>
+<script>
+// Keep the live station private to what is on air now, including lock-screen controls.
+(function(){
+  try{
+    var ms=navigator.mediaSession;
+    if(ms&&typeof ms.setActionHandler==="function"){
+      var original=ms.setActionHandler.bind(ms);
+      ms.setActionHandler=function(action,handler){
+        if(action==="nexttrack"||action==="previoustrack")return original(action,null);
+        return original(action,handler);
+      };
+      ["nexttrack","previoustrack"].forEach(function(a){try{original(a,null);}catch(e){}});
+    }
+  }catch(e){}
+
+  var upcoming=/(coming\s+up|up\s*next|next\s+(up|song|track|program)|upcoming|later\s+on)/i;
+  function cleanEngine(){
+    var host=document.getElementById("engine-host");
+    if(!host)return;
+    host.setAttribute("aria-hidden","true");
+    host.inert=true;
+    // Empty list views supplied by the live engine; keep the containers it references.
+    document.querySelectorAll("#radio-featured,#radio-prayers,#radio-upnext,#koralife-originals .originals-grid").forEach(function(e){
+      if(e.firstChild)e.textContent="";
+    });
+  }
+  function start(){
+    cleanEngine();
+    new MutationObserver(cleanEngine).observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+  window.KoralifeRadioCurrentOnly={
+    text:function(value){value=String(value==null?"":value);return upcoming.test(value)?"":value;}
+  };
+})();
+</script>
+
 
 <script>
 // Keep the station playing if the page is hidden or frozen by the phone; the engine's own
@@ -208,7 +250,7 @@ footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);paddi
     setText($("play-label"),playing?"Pause":"Play");
     setText($("live-state"),playing?"Live · On Air":"Live Radio");
     var daypart=$("radio-daypart");
-    if(daypart&&daypart.textContent)setText($("daypart"),daypart.textContent);
+    if(daypart&&daypart.textContent)setText($("daypart"),window.KoralifeRadioCurrentOnly.text(daypart.textContent));
     setText($("title"),t.title||"Koralife Radio");
     var artist=t.artist||(t.kind==="drama"?"Koralife Original Drama":(t.kind==="host"?"Koralife Radio Host":"Koralife Radio"));
     setText($("artist"),artist);
@@ -216,7 +258,7 @@ footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);paddi
     var seg=(badge&&badge.textContent||"").trim();
     var g=(guide&&guide.textContent||"").trim();
     if(g&&g!==artist&&g!==seg)seg=seg?seg+" · "+g:g;
-    setText($("segment"),seg);
+    setText($("segment"),window.KoralifeRadioCurrentOnly.text(seg));
     var src=$("radio-progress");
     if(src)$("progress").style.width=src.style.width||"0";
     var engineStatus=$("radio-status");
@@ -243,6 +285,7 @@ footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);paddi
     if(key===lastNative)return;
     lastNative=key;
     var a=radioAudio();
+    var r=engine();
     var active=!!(r&&r.state().active);
     Promise.resolve(c.nativePromise("KoralifeRadioAudio","setPlaying",{playing:playing,active:active,title:title||"Koralife Radio",artist:($("artist").textContent||"Koralife Radio")})).catch(function(){});
   }
@@ -252,7 +295,6 @@ footer{margin-top:auto;text-align:center;font-size:12px;color:var(--muted);paddi
       if(action==="play")r.play();
       else if(action==="pause")r.pause();
       else if(action==="toggle")r.toggle();
-      else if(action==="next")r.next();
       else if(action==="stop")r.stop();
       setTimeout(sync,50);
     },

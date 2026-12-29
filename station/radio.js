@@ -836,28 +836,24 @@
    const L=root.KoralifeLaunch;if(!L)return;
    const $=id=>document.getElementById(id);
    const section=L.add("radio","Radio","radio-panel",
-    '<span class="eyebrow">KORALIFE RADIO</span><h2>24-Hour Koralife Radio</h2>'+
+    '<span class="eyebrow">KORALIFE RADIO ATLANTA</span><h2>Koralife Radio Atlanta</h2><p>Your companion through every storm</p>'+
     '<p class="muted">Broadcasting from Atlanta, USA · ET. A peaceful station of scripture, prayer, short sermons from many faiths, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>'+
     '<div class="radio-card"><div class="radio-top"><span class="radio-live"><span class="radio-dot" aria-hidden="true"></span><span id="radio-state">Ready to listen</span></span><span id="radio-mode" class="radio-mode" data-mode="live">Live Radio</span></div>'+
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
     '<p id="radio-daypart" class="radio-daypart" style="margin:0 0 12px;color:#f0d49c;font-weight:700;overflow-wrap:anywhere"></p><span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
     '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>'+
-    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-next" class="radio-secondary">Next</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
+    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
     '<div class="radio-options"><label for="radio-faith">Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
     '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are labeled by tradition and are always optional. Islamic prayers and sermons are always voice-only.</p>'+
-    '<div class="launch-card" id="radio-watchnight"><h3>Watchnight Prayer</h3><p>December 31, 11:00 PM – 11:59 PM ET (Atlanta). Optional prayers from many faiths. New Year\'s Day programming begins automatically at 12:00 AM ET on January 1.</p></div>'+
-    '<div class="launch-card"><h3>Coming up next</h3><p id="radio-upnext"></p></div>'+
-    '<div class="launch-card"><h3>Koralife Originals</h3><p>Seven motivating stories to listen to whenever you choose.</p><button type="button" id="radio-open-originals" class="secondary">Browse Koralife Originals</button></div>'+
-    '<div class="launch-card"><h3>Songs, Sermons &amp; Station Jingles</h3><p class="tiny muted">Choose a recording to listen On Demand. Live Radio continues on Atlanta time.</p><ul id="radio-featured" class="radio-featured"></ul></div>'+
-    '<div class="launch-card"><details id="radio-prayer-details"><summary>Prayers on Demand</summary><p class="tiny muted">Optional prayers, labeled by faith tradition.</p><ul id="radio-prayers" class="radio-featured"></ul></details></div>');
+    '<div class="launch-card" id="radio-watchnight"><h3>Watchnight Prayer</h3><p>December 31, 11:00 PM – 11:59 PM ET (Atlanta). Optional prayers from many faiths. New Year\'s Day programming begins automatically at 12:00 AM ET on January 1.</p></div>');
    if(!section)return;
    const select=$("radio-faith");
    for(const [id,name] of Object.entries(FAITHS)){const o=document.createElement("option");o.value=id;o.textContent=name;select.append(o);}
 
    const mini=document.createElement("aside");
    mini.id="radio-mini";mini.hidden=true;mini.setAttribute("aria-label","Koralife Radio mini player");
-   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-next" class="radio-secondary">Next</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
+   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
    document.body.append(mini);
 
    // One persistent media element carries the whole radio chain. Phones keep a single
@@ -981,7 +977,7 @@
      if(safety.hidden===showSafety)safety.hidden=!showSafety;
      putText(safety,showSafety?FORGIVENESS_NOTE:"");
      const homeMode=$("home-radio-mode");
-     if(homeMode)putText(homeMode,demand?"On Demand":watch?"Watchnight Prayer · Live":"24-Hour Radio · Atlanta");
+     if(homeMode)putText(homeMode,demand?"On Demand":watch?"Watchnight Prayer · Live":"Koralife Radio Atlanta");
      const homePlay=$("home-listen-live");
      if(homePlay)putText(homePlay,playing&&!demand?"Listening Live":"Listen Live");
      for(const b of document.querySelectorAll("[data-original-play]")){
@@ -995,7 +991,6 @@
      }
      if(!t){
        putText($("radio-title"),"No recordings for this selection");
-       putText($("radio-upnext"),"");
        return;
      }
      const label=playing?tr("Pause","Dakata"):active||demand?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
@@ -1017,13 +1012,6 @@
      putText($("radio-state"),playing?(demand?"Playing On Demand":tr("On air","Ana watsawa")):active||demand?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
      putText($("radio-play"),label);
      putAttr($("radio-play"),"aria-pressed",String(playing));
-     const n=list[(index+1)%list.length];
-     let preview=n?n.title+" — "+category(n):"";
-     if(n&&n.kind==="jingle"&&list.length>2){
-       const following=list[(index+2)%list.length];
-       preview+=". Then: "+following.title+" — "+category(following);
-     }
-     putText($("radio-upnext"),preview);
      const enabled=!noAddedMusic(t)&&(music()?music().enabled(t.faith):true);
      const mb=$("radio-music");
      if(mb.disabled!==noAddedMusic(t))mb.disabled=noAddedMusic(t);
@@ -1044,7 +1032,7 @@
        const key=t.title+"\n"+artist;
        if(key===metadataKey&&navigator.mediaSession.metadata)return;
        try{
-         navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist,album:t.kind==="drama"?"Koralife Originals":"24-Hour Koralife Radio",
+         navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist,album:"Koralife Radio Atlanta",
            artwork:[192,512].map(size=>({src:new URL("koralife-radio-"+size+".png",document.baseURI).href,sizes:size+"x"+size,type:"image/png"}))});
          metadataKey=key;
        }catch{}
@@ -1343,7 +1331,6 @@
    function refreshSchedule(){
      schedule=daypart();scheduleKey=broadcastKey();
      if(mode==="live")list=playlist();
-     buildFeatured();
      armBoundary();
    }
    function changeSchedule(){
@@ -1505,14 +1492,11 @@
 
    $("radio-play").onclick=toggle;
    $("radio-mini-play").onclick=toggle;
-   $("radio-next").onclick=()=>{next();if(!playing&&mode==="demand")play();};
    $("radio-return-live").onclick=returnToLive;
    $("radio-mini-return-live").onclick=returnToLive;
-   $("radio-mini-next").onclick=next;
    $("radio-mini-close").onclick=stop;
    $("radio-mini-open").onclick=()=>L.open("radio");
 
-   const featuredList=$("radio-featured");
    const catalog=onDemandCatalog(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog);
    function playOnDemand(id){
      const t=catalog.find(x=>x.id===id);
@@ -1531,38 +1515,6 @@
      render();
      return true;
    }
-   function formatTime(duration){
-     const seconds=Math.round(duration);
-     return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
-   }
-   function addFeatured(container,t){
-     const li=document.createElement("li"),b=document.createElement("button");
-     b.type="button";b.className="radio-featured-track";b.dataset.radioFeatured=t.id;
-     const name=document.createElement("span"),label=document.createElement("strong"),detail=document.createElement("small"),time=document.createElement("span");
-     label.textContent=t.title;detail.textContent=category(t);
-     time.textContent=formatTime(t.duration);
-     name.append(label,detail);b.append(name,time);li.append(b);container.append(li);
-     b.onclick=()=>playOnDemand(t.id);
-     if(isForgiveness(t)){
-       const note=document.createElement("p");note.className="forgiveness-note";note.textContent=FORGIVENESS_NOTE;li.append(note);
-     }
-   }
-   let featuredBuilt=false;
-   function buildFeatured(){
-     if(!featuredList||featuredBuilt)return;
-     featuredBuilt=true;
-     featuredList.textContent="";
-     const faith=savedFaith();
-     const ownFaith=t=>t.faith===faith;
-     const ordered=[...catalog.filter(t=>t.kind==="song"),...catalog.filter(t=>t.kind==="sermon"&&ownFaith(t)),...catalog.filter(t=>t.kind==="jingle")];
-     // Seasonal recordings remain available on demand throughout the year.
-     for(const t of ordered)addFeatured(featuredList,t);
-     const prayers=$("radio-prayers");
-     if(prayers)prayers.textContent="";
-     for(const t of catalog.filter(t=>t.kind==="prayer"&&ownFaith(t)))addFeatured(prayers,t);
-   }
-   buildFeatured();
-
    function installShare(){
      if(document.getElementById("radio-share-dialog"))return;
      const style=document.createElement("style");
@@ -1657,63 +1609,12 @@
    quick.id="home-radio";quick.className="home-radio view-panel";quick.dataset.panel="home";
    quick.hidden=!!document.querySelector('[data-panel="home"]')?.hidden;
    quick.setAttribute("aria-label","Listen to Koralife Radio");
-   quick.innerHTML='<div class="home-radio-copy"><span id="home-radio-mode">24-Hour Radio · Atlanta</span><b>A little encouragement for your day</b></div><div class="home-radio-actions"><button type="button" id="home-listen-live" class="launch-green">Listen Live</button><button type="button" id="home-radio-return-live" class="radio-return" hidden>Return to Live</button></div>';
+   quick.innerHTML='<div class="home-radio-copy"><span id="home-radio-mode">Koralife Radio Atlanta</span><b>A little encouragement for your day</b></div><div class="home-radio-actions"><button type="button" id="home-listen-live" class="launch-green">Listen Live</button><button type="button" id="home-radio-return-live" class="radio-return" hidden>Return to Live</button></div>';
    const doors=home&&home.querySelector(".section.doors");
    if(doors)doors.after(quick);else if(home&&nav)home.insertBefore(quick,nav);
 
-   const originals=document.createElement("section");
-   originals.id="koralife-originals";originals.className="section originals view-panel";originals.dataset.panel="home";
-   originals.hidden=quick.hidden;
-   originals.setAttribute("aria-labelledby","originals-heading");
-   originals.innerHTML='<span class="eyebrow">STORIES THAT LIFT YOU</span><h2 id="originals-heading">Koralife Originals</h2><p class="muted">Seven original radio dramas about courage, kindness, and beginning again. Listen On Demand while Live Radio continues. Some stories include Christian themes of faith; you are welcome to listen in your own way.</p><div class="originals-grid"></div>';
-   const descriptions={
-     "the-last-train-out-of-midnight":"Let this remind you that even one small kindness can bring hope back into a difficult night.",
-     "the-second-door":"If one door has closed, take heart: your next opportunity may be closer than you think.",
-     "the-porch-light":"A tender story about taking the first step toward healing, at your own pace.",
-     "the-quiet-table":"Whatever you have lost, there is still room for friendship and new beginnings.",
-     "the-unfinished-blueprint":"It is never too late to begin the dream you have carried in your heart.",
-     "the-wrong-turn-on-peachtree":"Slow down, breathe, and remember how much a little patience can change.",
-     "the-2am-call":"When the night feels heavy, reaching out is a courageous first step."
-   };
-   const durations={
-     "the-last-train-out-of-midnight":"2:50","the-second-door":"4:02","the-porch-light":"4:10",
-     "the-quiet-table":"4:00","the-unfinished-blueprint":"3:46","the-wrong-turn-on-peachtree":"4:10","the-2am-call":"3:45"
-   };
-   const dayNames={morning:"Morning",midday:"Midday",evening:"Evening",night:"Night"};
-   const grid=originals.querySelector(".originals-grid");
-   catalog.filter(t=>t.kind==="drama").forEach((t,i)=>{
-     const slug=t.id.replace(/^radio-drama-/,"");
-     const card=document.createElement("article");card.className="original-card";card.dataset.original=t.id;
-     const meta=document.createElement("div");meta.className="original-meta";
-     const episode=document.createElement("span");episode.textContent="Episode "+(i+1);
-     const day=document.createElement("span");day.className="launch-badge";day.textContent=dayNames[t.primaryDaypart]||"Any time";
-     const time=document.createElement("span");time.className="original-duration";time.textContent=durations[slug]||formatTime(t.duration);
-     meta.append(episode,day,time);
-     const h=document.createElement("h3");h.textContent=t.title;
-     const desc=document.createElement("p");desc.textContent=(t.description||"")+" "+(descriptions[slug]||"");
-     card.append(meta,h,desc);
-     if(isForgiveness(t)){
-       const note=document.createElement("p");note.className="forgiveness-note";note.textContent=FORGIVENESS_NOTE;card.append(note);
-     }
-     const b=document.createElement("button");b.type="button";b.className="launch-green";b.dataset.originalPlay=t.id;b.textContent="Play";
-     b.onclick=()=>playOnDemand(t.id);
-     const row=document.createElement("div");row.className="original-actions";
-     const label=document.createElement("span");label.textContent="On Demand";
-     row.append(b,label);card.append(row);grid.append(card);
-   });
-   // Maya and Leo lead the home page. Radio and Originals stay secondary, below the help choices.
-   if(quick&&quick.parentElement)quick.after(originals);
-   else if(doors)doors.after(originals);
-   else if(home)home.append(originals);
    placeGuideCalls();
 
-   function openOriginals(){
-     const homeButton=document.querySelector('.main-nav [data-view="home"]');
-     if(homeButton)homeButton.click();
-     originals.scrollIntoView({block:"start",behavior:"instant"});
-     const h=$("originals-heading");h.tabIndex=-1;h.focus({preventScroll:true});
-   }
-   $("radio-open-originals").onclick=openOriginals;
    $("home-listen-live").onclick=()=>{
      if(mode!=="live"||!playing)returnToLive();
    };
@@ -1729,8 +1630,6 @@
      filter=normalizeFaith(select.value);
      select.value=filter;
      rememberFaith(filter);
-     featuredBuilt=false;
-     buildFeatured();
      // Faith choice stays on Live Radio and joins the Atlanta clock for that faith.
      mode="live";
      refreshSchedule();
@@ -1780,7 +1679,7 @@
    root.addEventListener("pageshow",()=>{checkSchedule();armBoundary();});
 
    if("mediaSession" in navigator){
-     const actions={play,pause,nexttrack:next,previoustrack:previous,stop,
+     const actions={play,pause,stop,
        seekto:details=>{
          if(!active||!loaded||!details||!Number.isFinite(details.seekTime))return;
          enterDemand();
