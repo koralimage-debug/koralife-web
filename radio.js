@@ -1887,19 +1887,19 @@
       "Radio",
       "radio-panel",
       '<span class="eyebrow">KORALIFE RADIO</span><h2>24-Hour Koralife Radio</h2>' +
-        '<p class="muted">Broadcasting from Atlanta, USA · ET. A peaceful station of scripture, prayer, short sermons from many faiths, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>' +
+        '<p class="muted">Broadcasting from Atlanta, USA · ET. A peaceful station of scripture, prayer, short Christian sermons, gentle reflections with Maya and Leo, and inspirational songs. Tune in at any hour; you can keep listening while you explore Koralife.</p>' +
         '<div class="radio-card"><div class="radio-top"><span class="radio-live"><span class="radio-dot" aria-hidden="true"></span><span id="radio-state">Ready to listen</span></span><span id="radio-mode" class="radio-mode" data-mode="live">Live Radio</span></div>' +
         '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
         '<p id="radio-daypart" class="radio-daypart" style="margin:0 0 12px;color:#f0d49c;font-weight:700;overflow-wrap:anywhere"></p><span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>' +
         '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>' +
         '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>' +
         '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>' +
-        '<div class="radio-options"><label for="radio-faith">Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>' +
-        '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are labeled by tradition and are always optional. Islamic prayers and sermons are always voice-only.</p>' +
-        '<div class="launch-card" id="radio-watchnight"><h3>Watchnight Prayer</h3><p>December 31, 11:00 PM – 11:59 PM ET (Atlanta). Optional prayers from many faiths. New Year\'s Day programming begins automatically at 12:00 AM ET on January 1.</p></div>' +
+        '<div class="radio-options"><label for="radio-faith" hidden>Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>' +
+        '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are Christian and always optional.</p>' +
+        '<div class="launch-card" id="radio-watchnight"><h3>Watchnight Prayer</h3><p>December 31, 11:00 PM – 11:59 PM ET (Atlanta). Watchnight prayers in Jesus\' name. New Year\'s Day programming begins automatically at 12:00 AM ET on January 1.</p></div>' +
         '<div class="launch-card"><h3>Koralife Originals</h3><p>Seven motivating stories to listen to whenever you choose.</p><button type="button" id="radio-open-originals" class="secondary">Browse Koralife Originals</button></div>' +
         '<div class="launch-card"><h3>Sermons on Demand</h3><p class="tiny muted">Choose a sermon to listen On Demand. Live Radio continues on Atlanta time.</p><ul id="radio-featured" class="radio-featured"></ul></div>' +
-        '<div class="launch-card"><details id="radio-prayer-details"><summary>Prayers on Demand</summary><p class="tiny muted">Optional prayers, labeled by faith tradition.</p><ul id="radio-prayers" class="radio-featured"></ul></details></div>',
+        '<div class="launch-card"><details id="radio-prayer-details"><summary>Prayers on Demand</summary><p class="tiny muted">Optional Christian prayers.</p><ul id="radio-prayers" class="radio-featured"></ul></details></div>',
     );
     if (!section) return;
     const select = $("radio-faith");
@@ -1949,11 +1949,7 @@
 
     const FAITH_KEY = "koralife-radio-faith-v2";
     function savedFaith() {
-      try {
-        const v = localStorage.getItem(FAITH_KEY);
-        if (v && v !== "all" && Object.prototype.hasOwnProperty.call(FAITHS, v))
-          return v;
-      } catch {}
+      // Koralife Radio is Christian only.
       return "christian";
     }
     function rememberFaith(v) {
