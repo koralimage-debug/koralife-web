@@ -746,11 +746,18 @@
    songChainCache.set(cacheKey,last);
    return last;
  }
+ let buildingBase=false;
+ let baseCore=null;
  function buildPlaylist(manifest,studio,filter="all",when=Date.now()){
    const regular=isWatchnight(when)?buildLegacyPlaylist(manifest,studio,filter,when):buildRegularPlaylist(manifest,studio,filter,when,2,false,airedSeedList(manifest,studio,filter,when));
    if(!isWatchnight(when)){
      // The daypart list repeats, so a closing station ID must not run straight into the opening one.
      while(regular.length>1&&regular[regular.length-1].kind==="jingle"&&regular[0].kind==="jingle")regular.pop();
+     // Live host presenter (preview): presenter links and half-hour prayers on top of the hour clock.
+     if(root.KoralifeLiveHost&&!buildingBase){
+       buildingBase=true;
+       try{return root.KoralifeLiveHost.schedule(regular,baseCore,manifest,studio,filter,when);}finally{buildingBase=false;}
+     }
      return regular;
    }
    const unique=[],seen=new Set();
@@ -827,6 +834,7 @@
    }
    return {index:0,offset:0,bridge:false,total:0+total};
  }
+ baseCore={daypart,isWatchnight,buildPlaylist:(m,st,f,w)=>buildPlaylist(m,st,f,w)};
  const core={STATION_TIMEZONE,WATCHNIGHT_START,WATCHNIGHT_END,isWatchnight,nextBoundary,onDemandCatalog,FAITHS,countdownFor,DAYPARTS,BROADCAST_CALENDAR,daypart,season,broadcastKey,allowedDayparts,buildPlaylist,position};
  if(typeof module!=="undefined"&&module.exports)module.exports=core;
  root.KoralifeRadioCore=core;
@@ -1315,6 +1323,7 @@
    }
    function advance(){
      if(!active||!playing||!loaded)return;
+     if(previewReel&&index+1>=list.length){previewReel=false;manualLiveSkip=false;returnToLive();return;}
      if(broadcastKey()!==scheduleKey){changeSchedule();return;}
      const t=current();
      // An On Demand drama returns to the music-heavy Live clock instead of chaining the next drama.
@@ -1396,8 +1405,30 @@
      render();
    }
 
+   let previewReel=false,previewReelDone=false;
+   const previewRequested=(()=>{try{return new URLSearchParams(location.search).get("preview")==="1";}catch{return false;}})();
+   function previewReelList(){
+     const clips=root.KoralifeLiveHostClips||{};
+     const pick=n=>clips[n]?{...clips[n]}:null;
+     const part=daypart().id;
+     const songs=catalog.filter(t=>t.kind==="song");
+     const song=songs.find(t=>t.id==="radio-mama")||songs[0];
+     const slug=song?String(song.id).replace(/^radio-/,""):"";
+     const night=part==="night";
+     const items=[pick("greet-"+part+"-1"),pick("time-"+(()=>{const p=stationParts(Date.now());return String(p.hour).padStart(2,"0")+(p.minute<30?"00":"30");})()),pick(night?"halfhour-lead-night-1":"halfhour-lead-1"),pick(night?"prayer-night-healing":"prayer-healing"),pick("song-intro-"+slug),song,pick("song-back-"+slug),pick("maya-leo-1")];
+     return items.filter(Boolean);
+   }
    function play(){
      if(playing)return;
+     if(previewRequested&&!previewReelDone&&mode==="live"){
+       previewReelDone=true;
+       const reel=previewReelList();
+       if(reel.length){
+         stopOthers();if(music())music().unlock();failures=0;unlockDecks();
+         previewReel=true;manualLiveSkip=true;list=reel;active=true;playing=true;
+         startTrack(0,0,false);render();return;
+       }
+     }
      stopOthers();
      if(music())music().unlock();
      failures=0;
