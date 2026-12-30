@@ -69,7 +69,7 @@
   function paintButton() {
     if (!btn) return;
     btn.textContent = lineOpen() ? OPEN_TEXT : CLOSED_TEXT;
-    btn.classList.toggle("pfm-closed", !state.open);
+    btn.classList.toggle("pfm-closed", !lineOpen());
   }
 
   function buildPanel() {
@@ -77,7 +77,7 @@
     panel.innerHTML =
       '<div class="pfm-sheet">' +
         '<div class="pfm-head"><div><p class="pfm-eyebrow">Koralife Radio Atlanta</p><h2 id="pfm-title">Pray for Me</h2></div>' +
-        '<button type="button" class="pfm-close" id="pfm-close" aria-label="Close Pray for Me">Close</button></div>' +
+        '<div class="pfm-head-actions"><button type="button" class="pfm-close" id="pfm-keyboard-done" hidden>Done</button><button type="button" class="pfm-close" id="pfm-close" aria-label="Close Pray for Me">Close</button></div></div>' +
         '<div class="pfm-body">' +
           '<section id="pfm-call" hidden>' +
             '<p>Call in and share what is on your heart. Our prayer host will pray for you.</p>' +
@@ -95,7 +95,7 @@
             '<p class="pfm-closed-note">Pray for Me call-in is live every morning 7–9 AM ET.</p>' +
             '<p>Leave a prayer request and our prayer host will pray for you on the next morning show.</p>' +
             '<label for="pfm-rname">Your first name</label>' +
-            '<input id="pfm-rname" type="text" maxlength="20" autocomplete="given-name">' +
+            '<input id="pfm-rname" type="text" enterkeyhint="done" maxlength="20" autocomplete="given-name">' +
             '<label for="pfm-rtext">Your prayer request</label>' +
             '<textarea id="pfm-rtext" rows="4" maxlength="600"></textarea>' +
             '<label class="pfm-check"><input id="pfm-rconsent" type="checkbox"> <span>Your first name and prayer may be heard on air.</span></label>' +
@@ -113,14 +113,62 @@
     panel.querySelector("#pfm-start").addEventListener("click", startCall);
     panel.querySelector("#pfm-end").addEventListener("click", function () { endCall("Thank you for calling Pray for Me. Your prayer has been received."); });
     panel.querySelector("#pfm-send").addEventListener("click", sendRequest);
+    var doneBtn = panel.querySelector("#pfm-keyboard-done");
+    var body = panel.querySelector(".pfm-body");
+    function typingField() {
+      var f = document.activeElement;
+      return f && panel.contains(f) && f.matches("input[type=text], textarea") ? f : null;
+    }
+    function typingState() {
+      var f = typingField();
+      doneBtn.hidden = !f;
+      panel.classList.toggle("pfm-typing", Boolean(f));
+    }
+    function syncViewport() {
+      if (!window.visualViewport) return;
+      panel.style.height = window.visualViewport.height + "px";
+      panel.style.top = window.visualViewport.offsetTop + "px";
+    }
+    function revealTyping() {
+      var f = typingField();
+      if (!f || panel.hidden) return;
+      var b = body.getBoundingClientRect();
+      var fr = f.getBoundingClientRect();
+      var section = f.closest("section");
+      var action = section && section.querySelector(".pfm-primary");
+      var statusEl = panel.querySelector("#pfm-status");
+      var end = action ? action.getBoundingClientRect().bottom : fr.bottom;
+      if (statusEl && statusEl.textContent) end = Math.max(end, statusEl.getBoundingClientRect().bottom);
+      var top = b.top + 8, bottom = b.bottom - 8;
+      if (end - fr.top <= bottom - top) {
+        // Keep the field, consent and main action together above the keyboard.
+        if (end > bottom) body.scrollTop += end - bottom;
+        else if (fr.top < top) body.scrollTop -= top - fr.top;
+      } else {
+        // On a very small screen, keep the active field fully visible.
+        body.scrollTop += fr.top - top;
+      }
+      fr = f.getBoundingClientRect();
+      if (fr.top < top) body.scrollTop -= top - fr.top;
+    }
+    function scheduleReveal() { setTimeout(revealTyping, 350); }
     panel.querySelectorAll("input, textarea").forEach(function (f) {
-      f.addEventListener("focus", function () { setTimeout(function () { try { f.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 350); });
+      f.addEventListener("focus", function () { typingState(); scheduleReveal(); });
+      f.addEventListener("blur", function () { setTimeout(typingState, 0); });
+      if (f.matches("input[type=text]")) f.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); f.blur(); }
+      });
+    });
+    // Keep focus until the tap completes, so the header does not move under the finger.
+    doneBtn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    doneBtn.addEventListener("click", function () {
+      var f = typingField();
+      if (f) f.blur();
+      typingState();
     });
     if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", function () {
-        panel.style.height = window.visualViewport.height + "px";
-        panel.style.top = window.visualViewport.offsetTop + "px";
-      });
+      window.visualViewport.addEventListener("resize", function () { syncViewport(); scheduleReveal(); });
+      window.visualViewport.addEventListener("scroll", syncViewport);
     }
   }
   function show(id) {
@@ -132,6 +180,10 @@
     await refreshStatus();
     status("");
     show(lineOpen() ? "pfm-call" : "pfm-request");
+    if (window.visualViewport) {
+      panel.style.height = window.visualViewport.height + "px";
+      panel.style.top = window.visualViewport.offsetTop + "px";
+    }
     panel.hidden = false;
     document.documentElement.classList.add("pfm-lock");
     panel.querySelector("#pfm-close").focus();

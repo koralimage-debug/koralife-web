@@ -194,7 +194,7 @@ async function prepareRequestPrayer(item) {
     `Lord, meet ${name} right there. Speak peace over every worry, and strength into every tired place. ` +
     `${name}, hear this today: you are not alone, and you are not forgotten. You will be fed by what your faith can carry, and you are backed by God through Jesus Christ. ` +
     `So lift up your head. This morning is not the end of your story. The Lord goes before you, and He will make a way. ` +
-    `We pray this in Jesus' name we pray, Amen. ` +
+    `In Jesus' name we pray, Amen. ` +
     `If you want more prayers like this, tune in to Koralife Daily Prayer at Koralife dot org. This is Koralife Radio Atlanta.`;
   const r = await fetch("https://api.elevenlabs.io/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb?output_format=mp3_44100_128", {
     method: "POST", headers: { "xi-api-key": VOICE_KEY, "content-type": "application/json" },

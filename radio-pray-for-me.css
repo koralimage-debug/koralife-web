@@ -12,7 +12,18 @@ html.pfm-lock,html.pfm-lock body{overflow:hidden}
 .pfm-eyebrow{margin:0;color:#f0d49c;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .pfm-head h2{margin:2px 0 0;font-size:1.4rem}
 .pfm-close{min-height:44px;min-width:64px;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#f4efe6;font-weight:600;cursor:pointer}
-.pfm-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px calc(env(safe-area-inset-bottom,0px) + 20px)}
+ .pfm-sheet{box-sizing:border-box}
+.pfm-head-actions{display:flex;gap:8px;flex:none}
+.pfm-head-actions [hidden]{display:none}
+@media (max-width:699px){
+#pfm-panel.pfm-typing .pfm-eyebrow,#pfm-panel.pfm-typing #pfm-request>p,#pfm-panel.pfm-typing #pfm-call>p{display:none}
+#pfm-panel.pfm-typing .pfm-head{padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:4px}
+#pfm-panel.pfm-typing .pfm-body{padding:4px 18px 12px}
+#pfm-panel.pfm-typing .pfm-body label{margin:6px 0 4px}
+#pfm-panel.pfm-typing .pfm-primary{margin-top:8px}
+#pfm-panel.pfm-typing #pfm-rtext{height:64px;min-height:64px}
+}
+.pfm-body{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px calc(env(safe-area-inset-bottom,0px) + 20px)}
 .pfm-body label{display:block;margin:12px 0 6px;font-weight:600}
 .pfm-body input[type=text],.pfm-body textarea{display:block;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0b1d26;color:#f4efe6;font-size:16px}
 .pfm-check{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important}
