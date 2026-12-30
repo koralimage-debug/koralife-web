@@ -10,7 +10,6 @@
    "radio-i-will-make-it-to-the-top",
    "radio-sweet-like-fanta-live",
    "radio-out-of-the-way",
-   "radio-aje-wa",
    "radio-no-pain-no-gain-instrumental",
    "radio-i-am-alive",
    "radio-give-me-a-chance",
