@@ -71,5 +71,7 @@ footer .footer-info nav .ks-footer{background:transparent;border:0;color:#f0d49c
 
 #koralife-support-dialog #ks-close:focus:not(:focus-visible){outline:none}
 
-#radio-donate-row{display:flex;justify-content:center;margin:-6px 0 4px}
-#radio-donate{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;min-height:44px;padding:8px 18px;border:1px solid #c9a45d;border-radius:12px;background:#102732;color:#f0d49c;font-weight:650;font-size:.88rem;line-height:1.25;text-decoration:none;text-align:center}
+#radio-donate-row{display:flex;justify-content:center;margin:-6px 0 10px}
+#radio-donate,#ks-radio{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;max-width:100%;min-height:44px;padding:8px 14px;border:1px solid #c9a45d;border-radius:12px;background:#102732;color:#f0d49c;font-weight:650;font-size:.88rem;line-height:1.25;text-decoration:none;text-align:center}
+#radio-donate{margin:0 auto}
+#ks-radio{margin:0 auto 14px;min-height:60px;padding:14px 16px;border:2px solid #e4bb76;font-size:1.2rem;font-weight:800}
