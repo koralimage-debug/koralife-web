@@ -935,6 +935,36 @@
    const livePlaylist=()=>{if(SERVER_LIVE)return list&&list.length?list:[];const built=buildPlaylist(root.KoralifeVoiceManifest,root.KoralifeRadioCatalog,filter,radioNow());return root.KoralifeInfoSegments?root.KoralifeInfoSegments.registerList(built):built;};
    const playlist=livePlaylist;
    const FORGIVENESS_NOTE="A gentle note: healing and forgiveness look different for everyone. You are never required to reconcile with, or return to, anyone who is unsafe or abusive. Your safety and your choices come first.";
+   const ONDEMAND_COOLDOWN_MS=6*3600000;
+   const ONDEMAND_HIST_KEY="koralife_radio_ondemand_played_v1";
+   const onDemandHistory=(()=>{
+     const m=new Map();
+     try{
+       const raw=JSON.parse(localStorage.getItem(ONDEMAND_HIST_KEY)||"{}");
+       const cutoff=Date.now()-ONDEMAND_COOLDOWN_MS;
+       for(const [k,v] of Object.entries(raw))if(Number(v)>cutoff)m.set(k,Number(v));
+     }catch{}
+     return m;
+   })();
+   function onDemandKey(t){
+     if(!t)return "";
+     return String(t.title||t.id||"").toLowerCase().replace(/\s*\((reprise|morning version|second version|version \d)\)\s*/g,"").trim()||String(t.id||"");
+   }
+   function recordOnDemandPlay(t){
+     const k=onDemandKey(t);if(!k)return;
+     const now=Date.now();
+     onDemandHistory.set(k,now);
+     try{
+       const cutoff=now-ONDEMAND_COOLDOWN_MS,obj={};
+       for(const [hk,hv] of onDemandHistory.entries()){if(hv>cutoff)obj[hk]=hv;else onDemandHistory.delete(hk);}
+       localStorage.setItem(ONDEMAND_HIST_KEY,JSON.stringify(obj));
+     }catch{}
+   }
+   function playedRecentlyOnDemand(t){
+     const k=onDemandKey(t);if(!k)return false;
+     const ts=onDemandHistory.get(k);
+     return !!ts&&(Date.now()-ts)<ONDEMAND_COOLDOWN_MS;
+   }
    function enterDemand(){
      if(mode==="demand")return;
      mode="demand";
@@ -980,9 +1010,9 @@
        serverNext=data.next&&data.next.audio?{file:data.next.audio,title:data.announceNext&&data.next.title?data.next.title:"",artist:data.next.artist||""}:null;
        const same=loaded&&current()&&current().file===cur.file&&!current().fallback;
        list=[cur];index=0;
-       if(serverNext)list.push({...serverTrack({audio:serverNext.audio,title:serverNext.title||"Koralife Radio",kind:"host",artist:serverNext.artist},data),untitled:!serverNext.title});
+       if(serverNext)list.push({...serverTrack({audio:serverNext.file,title:serverNext.title||"Koralife Radio",kind:"host",artist:serverNext.artist},data),untitled:!serverNext.title});
        if(!active||!playing){render();return;}
-       if(same&&Math.abs((audio.currentTime||0)-offset)<4){render();scheduleServerPoll(data);if(serverNext)fetchAudio(serverNext.file).catch(()=>{});return;}
+       if(same&&Math.abs((audio.currentTime||0)-offset)<4&&!audio.ended){if(audio.paused)playCurrent();render();scheduleServerPoll(data);if(serverNext)fetchAudio(serverNext.file).catch(()=>{});return;}
        startTrack(0,offset,false);
        scheduleServerPoll(data);
      }catch(e){
@@ -1402,7 +1432,7 @@
      active=true;playing=true;loaded=true;
      const startedAt=Date.now();
      lastLiveSync=startedAt;
-     if(mode==="demand"&&t.kind==="drama")playedOriginals.add(t.id);
+     if(mode==="demand"){recordOnDemandPlay(t);if(t.kind==="drama")playedOriginals.add(t.id);}
      $("radio-status").textContent="";
      setProgress(0);
      audio.setAttribute("data-voice",t.voice);
@@ -1483,8 +1513,19 @@
      if(previewReel&&index+1>=list.length){previewReel=false;manualLiveSkip=false;returnToLive();return;}
      if(broadcastKey()!==scheduleKey){changeSchedule();return;}
      const t=current();
-     // An On Demand drama returns to the music-heavy Live clock instead of chaining the next drama.
-     if(mode==="demand"&&t&&t.kind==="drama"){returnToLive();return;}
+     // On Demand never loops songs or repeats any item within 6 hours; return to Live when done.
+     if(mode==="demand"){
+       if((t&&(t.kind==="drama"||t.kind==="song"))||list.length<=1){returnToLive();return;}
+       let nextIdx=-1;
+       for(let step=1;step<list.length;step++){
+         const candIdx=(index+step)%list.length;
+         const cand=list[candIdx];
+         if(cand&&cand.kind!=="song"&&!playedRecentlyOnDemand(cand)){nextIdx=candIdx;break;}
+       }
+       if(nextIdx<0){returnToLive();return;}
+       startTrack(nextIdx,0,true);
+       return;
+     }
      startTrack(index+1,0,true);
    }
    function failed(g,e){
@@ -1494,6 +1535,22 @@
        pause();$("radio-status").textContent=tr("Tap again to listen.","Sake dannawa don saurare.");return;
      }
      failures++;
+     if(SERVER_LIVE&&mode==="live"){
+       const st=$("radio-status");
+       if(st)st.textContent="Reconnecting to Koralife Radio…";
+       clearTimeout(serverRetryTimer);
+       if(failures<=2){
+         serverRetryTimer=setTimeout(()=>{serverRetryTimer=null;if(mode==="live"&&playing)syncServerLive(true);},failures*2000);
+       }else{
+         if(!serverFallback||!current()||!current().fallback){
+           serverFallback=true;
+           list=[fallbackTrack()];index=0;
+           startTrack(0,0,false);
+         }
+         scheduleServerRetry();
+       }
+       return;
+     }
      if(failures>=Math.min(3,list.length)){
        pause();$("radio-status").textContent=tr("Radio could not load this recording. Check your connection and try again.","Radiyo bai iya ɗauko wannan sautin ba. Duba haɗin intanet ka sake gwadawa.");return;
      }
@@ -1539,10 +1596,10 @@
        armBoundary();
      },Math.min(delay,2147483647));
    }
-   function checkSchedule(){
+   function checkSchedule(forceSync=false){
      if(SERVER_LIVE){
-       if(mode!=="live"||!active||!playing||serverFallback)return;
-       if(serverNow&&Date.now()-serverFetchedAt>20000)syncServerLive();
+       if(mode!=="live"||!active||!playing)return;
+       if(forceSync||serverFallback||!serverNow||Date.now()-serverFetchedAt>20000||audio.ended||audio.paused)syncServerLive(forceSync);
        return;
      }
      if(broadcastKey()!==scheduleKey){changeSchedule();return;}
@@ -1644,7 +1701,6 @@
    function pause(){
      if(!active)return;
      for(const deck of decks)resetGain(deck);
-     enterDemand();
      const hadTail=tailing;
      clearTimers();
      playing=false;
@@ -1694,8 +1750,7 @@
    }
    function toggle(){if(playing)pause();else play();}
    function previous(){
-     if(!list.length)return;
-     if(mode==="live"){checkSchedule();enterDemand();}
+     if(!list.length||mode==="live")return;
      const i=audio.currentTime>3&&active?index:(index-1+list.length)%list.length;
      stopOthers();failures=0;unlockDecks();startTrack(i,0);
    }
@@ -2004,14 +2059,14 @@
      checkSchedule();
      if(!active&&mode==="live"){const p=position(list);if(p.index!==index){index=p.index;render();}}
    },5000);
-   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkSchedule();armBoundary();}});
-   root.addEventListener("pageshow",()=>{checkSchedule();armBoundary();});
+   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkSchedule(true);armBoundary();}});
+   root.addEventListener("pageshow",()=>{checkSchedule(true);armBoundary();});
+   root.addEventListener("online",()=>{if(mode==="live"&&active&&playing)syncServerLive(true);});
 
    if("mediaSession" in navigator){
      const actions={play,pause,nexttrack:null,previoustrack:null,stop,
        seekto:details=>{
-         if(!active||!loaded||!details||!Number.isFinite(details.seekTime))return;
-         enterDemand();
+         if(mode==="live"||!active||!loaded||!details||!Number.isFinite(details.seekTime))return;
          try{audio.currentTime=Math.max(0,Math.min(details.seekTime,audio.duration||current().duration));}catch{}
          render();
        }};
