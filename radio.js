@@ -895,7 +895,7 @@
 
    const mini=document.createElement("aside");
    mini.id="radio-mini";mini.hidden=true;mini.setAttribute("aria-label","Koralife Radio mini player");
-   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
+   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-share" class="radio-secondary" aria-label="Share Koralife Radio">Share</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
    document.body.append(mini);
 
    // One persistent media element carries the whole radio chain. Phones keep a single
@@ -1806,7 +1806,7 @@
      dialog.innerHTML='<div class="dialog-body"><div class="dialog-head"><div><span class="eyebrow">KORALIFE RADIO</span><h2 id="radio-share-title">Share Koralife Radio</h2></div><button type="button" class="x" id="radio-share-close" aria-label="Close share">×</button></div><p>Listening to Koralife Radio — music and encouragement, 24/7</p><div class="radio-share-actions"><a id="radio-share-facebook" target="_blank" rel="noopener noreferrer">Facebook</a><a id="radio-share-x" target="_blank" rel="noopener noreferrer">X</a><a id="radio-share-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" id="radio-share-copy" class="launch-green">Copy link</button><button type="button" id="radio-share-instagram">Instagram: copy link</button><button type="button" id="radio-share-tiktok">TikTok: copy link</button></div><p id="radio-share-status" class="tiny muted" role="status" aria-live="polite"></p></div>';
      document.body.append(dialog);
      const url="https://koralife.org/app.html?view=radio";
-     const text="Listening to Koralife Radio — music and encouragement, 24/7";
+     const text="Listen to Koralife Radio Atlanta — Your companion through every storm";
      dialog.querySelector("#radio-share-facebook").href="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);
      dialog.querySelector("#radio-share-x").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url);
      dialog.querySelector("#radio-share-whatsapp").href="https://wa.me/?text="+encodeURIComponent(text+" "+url);
@@ -1829,17 +1829,25 @@
      dialog.querySelector("#radio-share-tiktok").onclick=()=>copyLink("Link copied. Paste it in TikTok.");
      dialog.querySelector("#radio-share-close").onclick=()=>dialog.close();
      dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
-     const button=document.getElementById("radio-share");
-     if(button)button.onclick=async()=>{
-       const phone=matchMedia("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-       if(phone&&typeof navigator.share==="function"){
-         try{await navigator.share({title:"Koralife Radio",text,url});return;}
-         catch(err){if(err&&err.name==="AbortError")return;}
+     async function openShare(){
+       const cap=window.Capacitor;
+       if(cap&&cap.Plugins&&cap.Plugins.Share&&typeof cap.Plugins.Share.share==="function"){
+         try{await cap.Plugins.Share.share({title:"Koralife Radio Atlanta",text,url,dialogTitle:"Share Koralife Radio"});return;}
+         catch(err){if(err&&/cancel/i.test(String(err.message||err)))return;}
+       }
+       if(typeof navigator.share==="function"){
+         try{await navigator.share({title:"Koralife Radio Atlanta",text,url});return;}
+         catch(err){if(err&&(err.name==="AbortError"||/cancel/i.test(String(err.message||err))))return;}
        }
        status.textContent="";
        if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
        dialog.querySelector("#radio-share-close").focus();
-     };
+     }
+     window.__koralifeRadioShare=openShare;
+     for(const id of ["radio-share","radio-mini-share"]){
+       const b=document.getElementById(id);
+       if(b)b.onclick=openShare;
+     }
    }
    installShare();
 
@@ -1876,7 +1884,7 @@
    quick.id="home-radio";quick.className="home-radio view-panel";quick.dataset.panel="home";
    quick.hidden=!!document.querySelector('[data-panel="home"]')?.hidden;
    quick.setAttribute("aria-label","Listen to Koralife Radio");
-   quick.innerHTML='<div class="home-radio-copy"><span id="home-radio-mode">24-Hour Radio · Atlanta</span><b>A little encouragement for your day</b></div><div class="home-radio-actions"><button type="button" id="home-listen-live" class="launch-green">Listen Live</button><button type="button" id="home-radio-return-live" class="radio-return" hidden>Return to Live</button></div>';
+   quick.innerHTML='<div class="home-radio-copy"><span id="home-radio-mode">24-Hour Radio · Atlanta</span><b>A little encouragement for your day</b></div><div class="home-radio-actions"><button type="button" id="home-listen-live" class="launch-green">Listen Live</button><button type="button" id="home-radio-share" class="radio-secondary" aria-label="Share Koralife Radio">Share</button><button type="button" id="home-radio-return-live" class="radio-return" hidden>Return to Live</button></div>';
    const doors=home&&home.querySelector(".section.doors");
    if(doors)doors.after(quick);else if(home&&nav)home.insertBefore(quick,nav);
 
@@ -1937,6 +1945,7 @@
      if(mode!=="live"||!playing)returnToLive();
    };
    $("home-radio-return-live").onclick=returnToLive;
+   if($("home-radio-share"))$("home-radio-share").onclick=()=>{if(window.__koralifeRadioShare)window.__koralifeRadioShare();};
 
    $("radio-music").onclick=()=>{
      const m=music(),t=current();if(!m||!t||noAddedMusic(t))return;
