@@ -463,4 +463,40 @@ setInterval(() => {
   }
 }, 60000).unref();
 
+
+// Restore finished calls from the private voice records if the preview restarted and its queue was cleared.
+async function restoreCalls() {
+  if (!VOICE_KEY) return;
+  try {
+    const list = await voiceGet("/v1/convai/conversations?agent_id=" + encodeURIComponent(AGENT_ID) + "&page_size=30");
+    const known = new Set(db.items.map(i => i.conversationId).filter(Boolean));
+    for (const c of ((list && list.conversations) || []).slice().reverse()) {
+      if (known.has(c.conversation_id) || c.status !== "done") continue;
+      const d = await voiceGet("/v1/convai/conversations/" + c.conversation_id);
+      if (!d) continue;
+      const vars = (d.conversation_initiation_client_data && d.conversation_initiation_client_data.dynamic_variables) || {};
+      const transcript = (d.transcript || []).filter(t => t.message).map(t => ({ role: t.role, message: t.message, t: t.time_in_call_secs }));
+      if (!transcript.some(t => t.role === "user")) continue;
+      const agent = transcript.filter(t => t.role === "agent").map(t => t.message).join(" ");
+      const crisis = detectCrisis(callerText(transcript)) || /\b988\b/.test(agent);
+      const id = typeof vars.call_id === "string" && /^[a-f0-9]{16}$/.test(vars.call_id) && !db.items.some(i => i.id === vars.call_id) ? vars.call_id : crypto.randomBytes(8).toString("hex");
+      const startedAt = (c.start_time_unix_secs || Math.floor(Date.now() / 1000)) * 1000;
+      const item = {
+        id, type: "call", firstName: firstNameOnly(vars.caller_name) || "Friend", status: crisis ? "care" : "pending", crisis,
+        createdAt: startedAt, startedAt, conversationId: c.conversation_id, consent: true,
+        transcript: transcript.map(t => ({ ...t, message: redact(t.message) })),
+        durationSeconds: (d.metadata && d.metadata.call_duration_secs) || null,
+        prayerEndedCorrectly: /in Jesus[\u2019']?s? name,? we pray,?\s*Amen/i.test(agent),
+        dailyPrayerInvite: /Koralife Daily Prayer/i.test(agent),
+        stationSaid: /This is Koralife Radio Atlanta/i.test(agent)
+      };
+      const audio = await voiceGet("/v1/convai/conversations/" + c.conversation_id + "/audio", true);
+      if (audio && audio.length > 1000) { fs.writeFileSync(path.join(AUDIO_DIR, id + ".mp3"), audio); item.hasAudio = true; }
+      db.items.push(item);
+    }
+    save();
+  } catch {}
+}
+restoreCalls();
+
 server.listen(PORT, () => console.log("Koralife Pray for Me preview listening"));
