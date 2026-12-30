@@ -288,6 +288,24 @@
     try { store.set(INDEX_KEY, JSON.stringify(data)); } catch {}
   }
 
+  const TIME_GREETING = {"en": ["We have five free minutes together today, and if you'd like more time, extra talk time is available.", "We can enjoy your free time today, and if you'd like more time, extra talk time is available."], "es": ["Hoy tenemos cinco minutos gratis juntos, y si te gustaría más tiempo, hay tiempo de conversación adicional disponible.", "Podemos disfrutar de tu tiempo gratis de hoy, y si te gustaría más tiempo, hay tiempo de conversación adicional disponible."], "fr": ["Nous avons cinq minutes gratuites ensemble aujourd'hui, et si vous souhaitez plus de temps, du temps de conversation supplémentaire est disponible.", "Nous pouvons profiter de votre temps gratuit aujourd'hui, et si vous souhaitez plus de temps, du temps de conversation supplémentaire est disponible."], "pt": ["Hoje temos cinco minutos grátis juntos e, se você quiser mais tempo, há tempo extra de conversa disponível.", "Podemos aproveitar seu tempo grátis de hoje e, se você quiser mais tempo, há tempo extra de conversa disponível."], "ar": ["لدينا اليوم خمس دقائق مجانية معًا، وإذا رغبت في وقت أطول، فهناك وقت إضافي للمحادثة متاح.", "يمكننا الاستمتاع بوقتك المجاني اليوم، وإذا رغبت في وقت أطول، فهناك وقت إضافي للمحادثة متاح."], "yo": ["A ní ìṣẹ́jú márùn-ún lọ́fẹ̀ẹ́ láti wà papọ̀ lónìí, tí o bá sì fẹ́ àkókò púpọ̀ sí i, àkókò ìfọ̀rọ̀wérọ̀ àfikún wà.", "A lè gbádùn àkókò ọ̀fẹ́ rẹ lónìí, tí o bá sì fẹ́ àkókò púpọ̀ sí i, àkókò ìfọ̀rọ̀wérọ̀ àfikún wà."], "ig": ["Anyị nwere nkeji ise n'efu ịnọkọ ọnụ taa, ọ bụrụkwa na ị chọrọ oge ndị ọzọ, enwere oge nkwurịta okwu ndị ọzọ.", "Anyị nwere ike iji oge gị n'efu taa nwee obi ụtọ, ọ bụrụkwa na ị chọrọ oge ndị ọzọ, enwere oge nkwurịta okwu ndị ọzọ."], "ha": ["Muna da minti biyar kyauta tare yau, kuma idan kana son ƙarin lokaci, akwai ƙarin lokacin magana.", "Za mu iya jin daɗin lokacinka na kyauta na yau, kuma idan kana son ƙarin lokaci, akwai ƙarin lokacin magana."]};
+  function timeGreeting(lang, seconds) {
+    const times = TIME_GREETING[normLang(lang)] || TIME_GREETING.en;
+    return times[seconds >= 300 ? 0 : 1];
+  }
+  function addTimeGreeting(text, lang, seconds) {
+    const parts = String(text).trim().split(/(?<=[.!?؟])\s+/u);
+    // Replace the final sentence, which previously described a five-minute session.
+    if (parts.length > 1) parts.splice(parts.length - 1, 1);
+    parts.push(timeGreeting(lang, seconds));
+    return parts.join(" ");
+  }
+  function addPrayerTimeGreeting(text, lang, seconds) {
+    const parts = String(text).trim().split(/(?<=[.!?؟])\s+/u);
+    parts.splice(1, 0, timeGreeting(lang, seconds));
+    return parts.join(" ");
+  }
+
   function buildGreeting(options) {
     const opts = options || {};
     const lang = normLang(opts.lang);
@@ -312,6 +330,7 @@
       index = (index + 1) % pool.length;
       text = pool[index](ctx);
     }
+    if (typeof opts.freeRemainingSeconds === "number") text = addTimeGreeting(text, lang, opts.freeRemainingSeconds);
     if (opts.store) writeLast(opts.store, lang, poolName, index, text);
     return { text, index, lang, pool: poolName, timeOfDay: todKey };
   }
@@ -344,6 +363,7 @@
     timeOfDay,
     nextIndex,
     buildGreeting,
+    addPrayerTimeGreeting,
     phaseForRemaining,
     phaseLabel,
     inviteCopy,

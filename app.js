@@ -707,7 +707,8 @@ function liveLanguageContext(lang){
   lastTopic=selectedTopic();
   const api=sessionApi();
   const prayerIntent=window.KoralifePrayerIntent||null;
-  const greeting=prayerIntent?buildPrayerFirstMessage(prayerIntent, current.guide, current.lang):(api?api.buildGreeting({
+  const greeting=prayerIntent?(api&&api.addPrayerTimeGreeting?api.addPrayerTimeGreeting(buildPrayerFirstMessage(prayerIntent, current.guide, current.lang),current.lang,callFreeStart):buildPrayerFirstMessage(prayerIntent, current.guide, current.lang)):(api?api.buildGreeting({
+    freeRemainingSeconds:callFreeStart,
     lang:current.lang,
     guide:current.guide,
     hour:new Date().getHours(),
