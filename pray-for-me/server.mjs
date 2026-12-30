@@ -284,7 +284,8 @@ const server = http.createServer(async (req, res) => {
       if (body.consent !== true) return json(req, res, 400, { error: "consent_required" });
       const firstName = firstNameOnly(body.firstName);
       if (!firstName) return json(req, res, 400, { error: "first_name_required" });
-      if (!showOpen()) return json(req, res, 409, { error: "closed" });
+      // On the preview, a preview clock set inside the morning show also opens the line.
+      if (!showOpen() && body.previewMorning !== true) return json(req, res, 409, { error: "closed" });
       const now = Date.now();
       while (starts.length && now - starts[0] > 3600000) starts.shift();
       if (starts.length >= 30) return json(req, res, 429, { error: "busy" });

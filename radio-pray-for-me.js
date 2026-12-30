@@ -64,9 +64,11 @@
     if (html != null) e.innerHTML = html;
     return e;
   }
+  function previewMorning() { return Boolean(document.getElementById("radio-preview-clock")) && inDaypart(); }
+  function lineOpen() { return state.open || previewMorning(); }
   function paintButton() {
     if (!btn) return;
-    btn.textContent = state.open ? OPEN_TEXT : CLOSED_TEXT;
+    btn.textContent = lineOpen() ? OPEN_TEXT : CLOSED_TEXT;
     btn.classList.toggle("pfm-closed", !state.open);
   }
 
@@ -129,7 +131,7 @@
     if (!panel) buildPanel();
     await refreshStatus();
     status("");
-    show(state.open ? "pfm-call" : "pfm-request");
+    show(lineOpen() ? "pfm-call" : "pfm-request");
     panel.hidden = false;
     document.documentElement.classList.add("pfm-lock");
     panel.querySelector("#pfm-close").focus();
@@ -196,7 +198,7 @@
     try { sdk = await loadSdk(); } catch (e) { startBtn.disabled = false; status("The call could not be loaded. Please try again."); stopMic(); return; }
     var grant;
     try {
-      var r = await fetch(API + "/api/pray-for-me/call/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ firstName: name, consent: true }) });
+      var r = await fetch(API + "/api/pray-for-me/call/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ firstName: name, consent: true, previewMorning: previewMorning() }) });
       grant = await r.json();
       if (r.status === 409) { startBtn.disabled = false; state.open = false; paintButton(); show("pfm-request"); status("Pray for Me call-in is live every morning 7–9 AM ET. You can leave a prayer request for the next show."); stopMic(); return; }
       if (!r.ok || !grant.signedUrl) throw new Error("grant");
