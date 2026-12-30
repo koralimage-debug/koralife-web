@@ -293,6 +293,8 @@
     const times = TIME_GREETING[normLang(lang)] || TIME_GREETING.en;
     return times[seconds >= 300 ? 0 : 1];
   }
+  const COMP_GREETING = {en:"This is a complimentary conversation, so take your time.",es:"Esta es una conversación de cortesía; tómate tu tiempo.",fr:"Ceci est une conversation offerte, alors prenez votre temps.",pt:"Esta é uma conversa cortesia, então fique à vontade.",ar:"هذه محادثة مجانية مهداة إليك، لذا خذ وقتك.",yo:"Ìjíròrò ọ̀fẹ́ ni èyí, nítorí náà má ṣe yára.",ig:"Nke a bụ mkparịta ụka e nyere gị n'efu, ya mere were oge gị.",ha:"Wannan tattaunawa ce kyauta, don haka ɗauki lokacinka."};
+  function complimentaryGreeting(lang){return COMP_GREETING[normLang(lang)]||COMP_GREETING.en;}
   function addTimeGreeting(text, lang, seconds) {
     const parts = String(text).trim().split(/(?<=[.!?؟])\s+/u);
     // Replace the final sentence, which previously described a five-minute session.
@@ -363,6 +365,8 @@
     timeOfDay,
     nextIndex,
     buildGreeting,
+    timeGreeting,
+    complimentaryGreeting,
     addPrayerTimeGreeting,
     phaseForRemaining,
     phaseLabel,

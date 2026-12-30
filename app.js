@@ -308,6 +308,7 @@ function liveLanguageContext(lang){
   set("live-memory-toggle-text","memoryToggle");set("live-first-name-label","firstNameLabel");if(firstNameInput)firstNameInput.placeholder=t("firstNamePlaceholder");set("live-memory-note-label","noteLabel");
   noteInput.placeholder=t("notePlaceholder");
   renderAgreement();
+  if(typeof renderComp==="function")renderComp();
   status.textContent=t(statusKey);
   document.querySelectorAll("[data-live-heading]").forEach(n=>{n.textContent=t(n.getAttribute("data-live-heading"))});
   document.querySelectorAll("[data-voice-preview]").forEach(b=>{
@@ -468,17 +469,100 @@ function liveLanguageContext(lang){
   try{document.cookie="koralife_live_device="+id+"; path=/; max-age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch{}
   return id;
  }
- async function livePost(path,payload,keepalive){
+
+ // Complimentary calls
+ const COMP_KEY="koralife.complimentaryCode";
+ let compCode="";
+ try{compCode=localStorage.getItem(COMP_KEY)||""}catch{}
+ let compActive=false,compUnlimited=false,compVersion=0,compMessage="",compOpen=null;
+ const COMP_TEXT={
+  en:["Have a complimentary code?","Complimentary call","Complimentary code","Use code","Remove complimentary code","This code is ready. You can start a complimentary call.","We couldn't recognize that code. Please check it and gently try again.","We couldn't check your code right now. Please try again in a moment.","Your complimentary time has ended. You can start another complimentary call if time is available.","Your complimentary time for today is used up. Come back tomorrow.","Your complimentary code is saved. It will apply to your next call."]
+ };
+ function ct(i){return (COMP_TEXT[uiLang]||COMP_TEXT.en)[i]}
+ function saveComp(code){
+  compCode=code||"";compVersion++;
+  try{if(compCode)localStorage.setItem(COMP_KEY,compCode);else localStorage.removeItem(COMP_KEY)}catch{}
+ }
+ const compWidgets=[];
+ function renderComp(){
+  for(const w of compWidgets){
+   w.toggle.textContent=ct(0);
+   w.label.textContent=ct(2);
+   w.submit.textContent=ct(3);
+   w.remove.textContent=ct(4);
+   w.remove.hidden=!compCode;
+   w.message.textContent=compMessage;
+   w.form.hidden=compOpen!==w;
+   w.toggle.setAttribute("aria-expanded",String(compOpen===w));
+  }
+ }
+ function setCompMessage(text){compMessage=text||"";renderComp()}
+ function addCompWidget(parent,id){
+  if(!parent)return;
+  const root=document.createElement("div");root.id=id;root.className="live-complimentary";
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="live-comp-toggle";
+  const form=document.createElement("form");form.hidden=true;form.id=id+"-form";
+  toggle.setAttribute("aria-controls",form.id);
+  const label=document.createElement("label");
+  const input=document.createElement("input");input.type="text";input.id=id+"-input";label.htmlFor=input.id;
+  input.maxLength=100;input.autocomplete="off";input.autocapitalize="characters";input.spellcheck=false;input.enterKeyHint="done";input.required=true;
+  const submit=document.createElement("button");submit.type="submit";submit.className="live-comp-submit";
+  const remove=document.createElement("button");remove.type="button";remove.className="live-comp-toggle";remove.hidden=true;
+  const message=document.createElement("p");message.className="live-comp-message";message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+  form.append(label,input,submit,remove);
+  root.append(toggle,form,message);parent.append(root);
+  const w={root,toggle,form,label,input,submit,remove,message};compWidgets.push(w);
+  toggle.onclick=()=>{compOpen=compOpen===w?null:w;renderComp();if(compOpen===w)input.focus({preventScroll:true});};
+  const showEntry=()=>{root.scrollIntoView({block:"nearest",inline:"nearest"});};
+  input.addEventListener("focus",()=>setTimeout(showEntry,300));
+  let busy=false;
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();if(busy)return;
+   const value=input.value.trim();
+   if(!value){setCompMessage(ct(6));return}
+   busy=true;submit.disabled=true;setCompMessage("");
+   try{
+    const r=await livePost("/api/live/status",{deviceId:deviceId(),complimentaryCode:value},false,true);
+    if(r.status===403&&r.data.error==="invalid_complimentary_code"){setCompMessage(ct(6));return}
+    if(r.status!==200||!r.data.complimentary){setCompMessage(ct(7));return}
+    saveComp(value);input.value="";input.blur();
+    if(conversation||callState==="connecting"){
+     setCompMessage(ct(10));return;
+    }
+    applyAllowance(r.data);hideComplete();canReconnect=false;
+    compOpen=null;
+    if(dailyBlocked){showDailyLimit();}
+    else{hideDailyLimit();setControls("idle");setStatus("ready");showError("");showDailyTimer(dailyRemaining);}
+    setCompMessage(ct(5));
+   }catch{setCompMessage(ct(7));}
+   finally{busy=false;submit.disabled=false;}
+  });
+  remove.onclick=async()=>{
+   if(conversation||callState==="connecting"){showError("End this call before removing your complimentary code.");return}
+   saveComp("");compActive=false;compUnlimited=false;compOpen=null;setCompMessage("");
+   await refreshDailyStatus();
+   if(!dailyBlocked){setControls("idle");setStatus("ready");}
+  };
+  renderComp();
+ }
+ function dropInvalidComp(){
+  saveComp("");compActive=false;compUnlimited=false;
+  setCompMessage(ct(6));
+ }
+ async function livePost(path,payload,keepalive,explicitCode){
   const ctl=typeof AbortController!=="undefined"?new AbortController():null;
   const to=ctl?setTimeout(()=>ctl.abort(),9000):null;
+  const sentCode=!explicitCode&&compCode&&["/api/live/status","/api/live/start","/api/live/heartbeat","/api/live/end"].includes(path)?compCode:"";
+  const requestBody=sentCode?Object.assign({},payload,{complimentaryCode:sentCode}):payload;
   try{
-   const r=await fetch(LIVE_API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),keepalive:!!keepalive,signal:ctl?ctl.signal:undefined,credentials:"omit",cache:"no-store"});
+   const r=await fetch(LIVE_API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody),keepalive:!!keepalive,signal:ctl?ctl.signal:undefined,credentials:"omit",cache:"no-store"});
    let data=null;try{data=await r.json()}catch{}
    return {status:r.status,data:data||{}};
   }finally{if(to)clearTimeout(to)}
  }
  function dailyLabel(sec){return dt("left").replace("{t}",fmt(sec))}
  function showDailyTimer(sec){
+  if(compActive){timer.textContent=ct(1)+" · "+fmt(Math.max(0,sec));return}
   // sec is the total left (free today + paid talk time). Show paid label once free minutes are gone.
   sec=Math.max(0,sec);
   if(paidLeft>0&&freeLeft<=0)timer.textContent=dt("talk").replace("{t}",fmt(sec));
@@ -486,12 +570,15 @@ function liveLanguageContext(lang){
  }
  function showCallTimer(left,elapsed){
   left=Math.max(0,left);
+  if(compActive){timer.textContent=ct(1)+" · "+fmt(left);return}
   if(paidLeft>0&&elapsed>=callFreeStart)timer.textContent=dt("talk").replace("{t}",fmt(left));
   else if(paidLeft>0)timer.textContent=dailyLabel(Math.max(0,callFreeStart-elapsed));
   else timer.textContent=dailyLabel(left);
  }
  function applyAllowance(d){
   if(!d||typeof d.remainingSeconds!=="number")return;
+  compActive=d.complimentary===true;
+  compUnlimited=compActive&&d.complimentaryUnlimited===true;
   dailyRemaining=d.remainingSeconds;
   freeLeft=typeof d.freeRemainingSeconds==="number"?d.freeRemainingSeconds:Math.min(LIMIT,d.remainingSeconds);
   paidLeft=typeof d.paidRemainingSeconds==="number"?d.paidRemainingSeconds:0;
@@ -515,6 +602,7 @@ function liveLanguageContext(lang){
   const urgent=document.createElement("button");urgent.type="button";urgent.className="plain dark live-daily-urgent";urgent.id="live-daily-limit-urgent";
   urgent.onclick=()=>{const u=document.getElementById("live-call-urgent");if(u)u.click()};
   limitBox.append(msg,more,packs,buyStatus,urgent);
+  addCompWidget(limitBox,"live-comp-limit");
   const stage=timer.parentNode;stage.parentNode.insertBefore(limitBox,stage.nextSibling);
   return limitBox;
  }
@@ -522,8 +610,9 @@ function liveLanguageContext(lang){
   const box=ensureLimitBox();
   dailyBlocked=true;
   hideComplete();
-  el("live-daily-limit-message").textContent=dt("used").replace("{g}",guideName());
-  el("live-daily-limit-more").textContent=dt("more");
+  el("live-daily-limit-message").textContent=compActive?ct(9):dt("used").replace("{g}",guideName());
+  el("live-daily-limit-more").textContent=compActive?"":dt("more");
+  box.querySelector(".live-daily-packs").hidden=compActive;
   el("live-daily-pack20").textContent=dt("pack20");
   el("live-daily-pack45").textContent=dt("pack45");
   el("live-daily-limit-urgent").textContent=t("urgent");
@@ -578,14 +667,33 @@ function liveLanguageContext(lang){
   stopDailyBeat();
   const s=dailySession;dailySession=null;
   if(!s)return;
+  const version=compVersion;
   livePost("/api/live/end",{deviceId:deviceId(),sessionId:s.id,day:s.day},keepalive).then(r=>{
-   if(r.data&&typeof r.data.remainingSeconds==="number"){applyAllowance(r.data);}
+   if(version!==compVersion||dailySession)return;
+   if(r.data&&typeof r.data.remainingSeconds==="number"){
+    if(s.comp&&compCode&&s.compCode!==compCode)return;
+    if(!s.comp&&compCode){refreshDailyStatus();return}
+    applyAllowance(r.data);
+    if(!conversation&&callState!=="connecting"&&s.comp){
+     if(r.data.revoked){dropInvalidComp();refreshDailyStatus();return}
+     if(dailyBlocked)showDailyLimit();
+     else{hideDailyLimit();showDailyTimer(dailyRemaining);if(callState==="idle"){startBtn.hidden=canReconnect;}}
+    }
+   }
   }).catch(()=>{});
  }
  async function refreshDailyStatus(){
+  const version=compVersion;
+  let refreshVersion=version;
   try{
-   const r=await livePost("/api/live/status",{deviceId:deviceId()});
-   if(r.status===200)applyAllowance(r.data);
+   let r=await livePost("/api/live/status",{deviceId:deviceId()});
+   if(version!==compVersion)return;
+   if(r.status===403&&r.data.error==="invalid_complimentary_code"){
+    dropInvalidComp();refreshVersion=compVersion;
+    r=await livePost("/api/live/status",{deviceId:deviceId()});
+   }
+   if(refreshVersion!==compVersion)return;
+   if(r.status===200&&!(dailySession&&compActive))applyAllowance(r.data);
   }catch{}
   if(!conversation&&callState!=="connecting"){
    if(dailyBlocked)showDailyLimit();
@@ -617,6 +725,14 @@ function liveLanguageContext(lang){
    else if(hadCall){setStatus("ended");hideComplete()}
    else {setStatus("ready");hideComplete()}
    if(reason==="close")hideComplete();
+   else if(compActive){
+    hideComplete();
+    if(reason==="limit"||reason==="daily"||reason==="complimentary"){
+     canReconnect=false;
+     setStatus("ended");
+     caption.textContent=ct(8);
+    }
+   }
    else if(reason==="daily"||reason==="limit"||dailyBlocked)showDailyLimit();
   }
   setControls("idle");
@@ -690,13 +806,21 @@ function liveLanguageContext(lang){
    const r=await livePost("/api/live/start",{deviceId:deviceId(),agentId:current.agentId});
    if(epoch!==callEpoch){if(r.status===200&&r.data.sessionId){livePost("/api/live/end",{deviceId:deviceId(),sessionId:r.data.sessionId,day:r.data.day},true).catch(()=>{});}return}
    if(r.status===403&&r.data.error==="daily_limit"){dailyRemaining=0;setControls("idle");showDailyLimit();return}
+   if(r.status===403&&r.data.error==="invalid_complimentary_code"){
+    dropInvalidComp();canReconnect=false;setStatus("ready");setControls("idle");
+    showError(ct(6));
+    await refreshDailyStatus();return;
+   }
+   if(r.status===403&&r.data.error==="complimentary_limit"){
+    compActive=true;dailyRemaining=0;setControls("idle");showDailyLimit();return;
+   }
    if(r.status!==200||typeof r.data.signedUrl!=="string"||!r.data.sessionId)throw new Error("grant");
    grant=r.data;
   }catch{
    if(epoch!==callEpoch)return;
    canReconnect=true;setStatus("disconnected");setControls("idle");showError(dt("busy"));return;
   }
-  dailySession={id:grant.sessionId,day:grant.day};
+  dailySession={id:grant.sessionId,day:grant.day,comp:grant.complimentary===true,compCode:grant.complimentary?compCode:""};
   applyAllowance(grant);
   callFreeStart=freeLeft;
   const callLimit=dailyRemaining;
@@ -707,7 +831,7 @@ function liveLanguageContext(lang){
   lastTopic=selectedTopic();
   const api=sessionApi();
   const prayerIntent=window.KoralifePrayerIntent||null;
-  const greeting=prayerIntent?(api&&api.addPrayerTimeGreeting?api.addPrayerTimeGreeting(buildPrayerFirstMessage(prayerIntent, current.guide, current.lang),current.lang,callFreeStart):buildPrayerFirstMessage(prayerIntent, current.guide, current.lang)):(api?api.buildGreeting({
+  let greeting=prayerIntent?(api&&api.addPrayerTimeGreeting?api.addPrayerTimeGreeting(buildPrayerFirstMessage(prayerIntent, current.guide, current.lang),current.lang,callFreeStart):buildPrayerFirstMessage(prayerIntent, current.guide, current.lang)):(api?api.buildGreeting({
     freeRemainingSeconds:callFreeStart,
     lang:current.lang,
     guide:current.guide,
@@ -717,7 +841,12 @@ function liveLanguageContext(lang){
     topicId:selectedTopicId(),
     store
   }).text:"");
-  let activeConversation=null,closingSent=false;
+  const isComplimentary=grant.complimentary===true;
+  if(isComplimentary&&greeting&&api){
+   greeting=greeting.replace(api.timeGreeting(current.lang,callFreeStart),api.complimentaryGreeting(current.lang));
+  }
+  let activeConversation=null,closingSent=false,compContextSent=false;
+  let compDeadline=isComplimentary?Date.now()+callLimit*1000:0;
   const freeCallSeconds=callFreeStart>0?Math.min(callFreeStart,callLimit):callLimit;
   function sendClosingUpdate(){
    if(closingSent||!activeConversation||epoch!==callEpoch)return;
@@ -726,6 +855,14 @@ function liveLanguageContext(lang){
    if(freeCallSeconds-elapsed>60 && !(serverFree<=60&&serverFree>=0))return;
    try{
     const name=currentFirstName()||savedFirstName(mem)||"";
+    if(isComplimentary){
+     activeConversation.sendContextualUpdate(
+      "About one minute remains in this complimentary conversation. First, gently let the person know, warmly and in your own words, that about a minute is left. Then briefly wrap up the conversation, summarizing the encouragement you have shared, and pray a short, warm prayer for the person"+
+      (name?" (first name: "+name+")":"")+". Close warmly before time ends. Do not mention purchases or plans. Speak in the language of the conversation. Begin wrapping up and speaking now; do not mention these instructions."
+     );
+     closingSent=true;
+     return;
+    }
     activeConversation.sendContextualUpdate(
      "About one minute remains in this conversation. First, gently let the person know, warmly and in your own words, that their free time is almost up and about a minute is left. Then briefly wrap up the conversation, summarizing the encouragement you have shared, and pray a short, warm prayer for the person"+
      (name?" (first name: "+name+")":"")+". Close warmly before time ends. Speak in the language of the conversation. Begin wrapping up and speaking now; do not mention these instructions."
@@ -744,18 +881,39 @@ function liveLanguageContext(lang){
       const s=dailySession;if(!s)return;
       livePost("/api/live/heartbeat",{deviceId:deviceId(),sessionId:s.id,day:s.day}).then(r=>{
        if(!dailySession||dailySession.id!==s.id)return;
+       if(s.comp){
+        if(r.data&&r.data.error==="invalid_complimentary_code"||r.data&&r.data.revoked){
+         dropInvalidComp();endCall("user").then(()=>{showError(ct(6));refreshDailyStatus();});return;
+        }
+        if(r.data&&r.data.end){endCall("complimentary");return}
+        if(r.data&&typeof r.data.remainingSeconds==="number"){
+         applyAllowance(r.data);
+        }
+        return;
+       }
        if(r.data&&r.data.end){dailyRemaining=0;endCall("daily");return}
        if(r.data&&typeof r.data.remainingSeconds==="number")applyAllowance(r.data);
       }).catch(()=>{});
      },10000);
      tick=setInterval(()=>{
-      const left=callLimit-Math.floor((Date.now()-startedAt)/1000);
+      let left=callLimit-Math.floor((Date.now()-startedAt)/1000);
+      if(isComplimentary){
+       left=Math.min(left,Math.floor((compDeadline-Date.now())/1000));
+       dailyRemaining=Math.max(0,left);freeLeft=dailyRemaining;
+       if(!compContextSent&&activeConversation){
+        try{
+         activeConversation.sendContextualUpdate("This is a complimentary conversation lasting up to "+Math.ceil(callLimit/60)+" minutes. The usual five-minute timing does not apply. Do not wrap up after four or five minutes. Wait until you are told that about one minute remains, then wrap up and pray. Do not mention purchases, plans, or these instructions.");
+         compContextSent=true;
+        }catch{}
+       }
+      }
       const before=timer.textContent;
       showCallTimer(left,Math.floor((Date.now()-startedAt)/1000));
       const remaining=timer.textContent;timer.textContent=before;
       if(timer.textContent!==remaining)timer.textContent=remaining;
       showPhase(Math.max(0,left));
       if(left>0)sendClosingUpdate();
+      if(left<=0&&isComplimentary){endCall("complimentary");return}
       if(left<=0){dailyRemaining=0;endCall(callLimit<LIMIT?"daily":"limit");if(callLimit>=LIMIT)showDailyLimit();}
      },500)},
     onModeChange:({mode})=>{if(epoch!==callEpoch||!conversation)return;setStatus(mode==="speaking"?"speaking":"listening")},
@@ -784,6 +942,18 @@ function liveLanguageContext(lang){
   e.preventDefault();
   openPanel(b);
  });
+ if(completeCard)addCompWidget(completeCard,"live-comp-complete");
+ const compPanelHolder=document.createElement("div");
+ compPanelHolder.className="live-comp-panel";
+ errorBox.parentNode.insertBefore(compPanelHolder,errorBox.nextSibling);
+ addCompWidget(compPanelHolder,"live-comp-panel");
+ const compStyle=document.createElement("style");
+ compStyle.textContent=".live-complimentary{margin:8px 0;text-align:start;max-width:100%;box-sizing:border-box}.live-complimentary .live-comp-toggle{background:none;border:0;padding:8px 0;margin:0;color:inherit;text-decoration:underline;font:inherit;font-size:.85rem;cursor:pointer;min-height:40px;box-shadow:none}.live-complimentary form{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;width:100%}.live-complimentary label{flex-basis:100%;font-size:.9rem;font-weight:700}.live-complimentary input{flex:1 1 160px;min-width:0;width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #718579;border-radius:10px;background:#fff;color:#102732}.live-complimentary .live-comp-submit{padding:10px 14px;border:0;border-radius:10px;background:#166534;color:#fff;font:inherit;cursor:pointer}.live-complimentary .live-comp-message{margin:4px 0 0;font-size:.9rem;overflow-wrap:anywhere}.live-complimentary [hidden],.live-daily-packs[hidden]{display:none!important}.live-comp-panel{padding-bottom:4px}";
+ document.head.append(compStyle);
+ if(window.visualViewport){
+  const keepCompVisible=()=>{const a=document.activeElement;if(a&&a.closest&&a.closest(".live-complimentary"))a.closest(".live-complimentary").scrollIntoView({block:"nearest",inline:"nearest"});};
+  window.visualViewport.addEventListener("resize",keepCompVisible);
+ }
  startBtn.onclick=startCall;
  reconnectBtn.onclick=startCall;
  muteBtn.onclick=()=>{if(!conversation)return;muted=!muted;try{conversation.setMicMuted(muted)}catch{}muteBtn.textContent=muted?t("unmute"):t("mute");muteBtn.setAttribute("aria-pressed",String(muted))};
