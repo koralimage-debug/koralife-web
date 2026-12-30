@@ -275,6 +275,16 @@ const server = http.createServer(async (req, res) => {
     if (p === "/health") return json(req, res, 200, { ok: true });
 
     // ----- caller API -----
+    if (p === "/api/pray-for-me/counts" && req.method === "GET") {
+      // Counts only, for the owner dashboard card. No names or recordings.
+      return json(req, res, 200, {
+        calls: db.items.filter(i => i.type === "call").length,
+        requests: db.items.filter(i => i.type === "request").length,
+        waiting: db.items.filter(i => ["pending", "care", "processing"].includes(i.status)).length,
+        onAir: db.items.filter(i => i.status === "on_air").length
+      });
+    }
+
     if (p === "/api/pray-for-me/status" && req.method === "GET") {
       return json(req, res, 200, { open: showOpen(), hours: "7–9 AM ET", stationTime: etLabel(Date.now()) });
     }
