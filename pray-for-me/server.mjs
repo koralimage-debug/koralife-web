@@ -359,7 +359,17 @@ const server = http.createServer(async (req, res) => {
       const f = loginFails.get(ip) || { n: 0, until: 0 };
       if (f.until > Date.now()) return json(req, res, 429, { error: "too_many_attempts" });
       const body = await readJson(req);
-      if (!OWNER_PASSWORD || typeof body.password !== "string" || !sameSecret(body.password, OWNER_PASSWORD)) {
+      let valid = Boolean(OWNER_PASSWORD) && typeof body.password === "string" && sameSecret(body.password, OWNER_PASSWORD);
+      if (!valid && !OWNER_PASSWORD && typeof body.password === "string" && body.password.length > 0 && body.password.length <= 1024) {
+        // Use the same owner password as the Koralife Radio owner dashboard.
+        try {
+          const check = await fetch("https://koralife-staging.onrender.com/owner/radio/login", {
+            method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: body.password }), signal: AbortSignal.timeout(15000)
+          });
+          valid = check.status === 200;
+        } catch { valid = false; }
+      }
+      if (!valid) {
         f.n++; if (f.n >= 6) { f.until = Date.now() + 15 * 60000; f.n = 0; }
         loginFails.set(ip, f);
         return json(req, res, 401, { error: "unauthorized" });
