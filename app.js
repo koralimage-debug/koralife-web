@@ -727,7 +727,7 @@ function liveLanguageContext(lang){
    try{
     const name=currentFirstName()||savedFirstName(mem)||"";
     activeConversation.sendContextualUpdate(
-     "About one minute remains in this conversation. Gently begin wrapping up the conversation now. Briefly summarize the encouragement you have shared, then pray a short, warm prayer for the person"+
+     "About one minute remains in this conversation. First, gently let the person know, warmly and in your own words, that their free time is almost up and about a minute is left. Then briefly wrap up the conversation, summarizing the encouragement you have shared, and pray a short, warm prayer for the person"+
      (name?" (first name: "+name+")":"")+". Close warmly before time ends. Speak in the language of the conversation. Begin wrapping up and speaking now; do not mention these instructions."
     );
     closingSent=true;
