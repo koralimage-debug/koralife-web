@@ -716,6 +716,22 @@ function liveLanguageContext(lang){
     topicId:selectedTopicId(),
     store
   }).text:"");
+  let activeConversation=null,closingSent=false;
+  const freeCallSeconds=callFreeStart>0?Math.min(callFreeStart,callLimit):callLimit;
+  function sendClosingUpdate(){
+   if(closingSent||!activeConversation||epoch!==callEpoch)return;
+   const elapsed=Math.floor((Date.now()-startedAt)/1000);
+   const serverFree=callFreeStart>0&&typeof dailyRemaining==="number"?freeLeft:Infinity;
+   if(freeCallSeconds-elapsed>60 && !(serverFree<=60&&serverFree>=0))return;
+   try{
+    const name=currentFirstName()||savedFirstName(mem)||"";
+    activeConversation.sendContextualUpdate(
+     "About one minute remains in this conversation. Gently begin wrapping up the conversation now. Briefly summarize the encouragement you have shared, then pray a short, warm prayer for the person"+
+     (name?" (first name: "+name+")":"")+". Close warmly before time ends. Speak in the language of the conversation. Begin wrapping up and speaking now; do not mention these instructions."
+    );
+    closingSent=true;
+   }catch{}
+  }
   try{
    const c=await sdk.Conversation.startSession({
     signedUrl:grant.signedUrl,
@@ -738,6 +754,7 @@ function liveLanguageContext(lang){
       const remaining=timer.textContent;timer.textContent=before;
       if(timer.textContent!==remaining)timer.textContent=remaining;
       showPhase(Math.max(0,left));
+      if(left>0)sendClosingUpdate();
       if(left<=0){dailyRemaining=0;endCall(callLimit<LIMIT?"daily":"limit");if(callLimit>=LIMIT)showDailyLimit();}
      },500)},
     onModeChange:({mode})=>{if(epoch!==callEpoch||!conversation)return;setStatus(mode==="speaking"?"speaking":"listening")},
@@ -751,7 +768,7 @@ function liveLanguageContext(lang){
     onError:()=>{if(epoch!==callEpoch)return;showError(t("callError"))}
    });
    if(epoch!==callEpoch){try{await c.endSession()}catch{}return}
-   conversation=c;
+   conversation=c;activeConversation=c;
   }catch(e){
    if(epoch!==callEpoch)return;
    conversation=null;canReconnect=true;setStatus("disconnected");setControls("idle");
