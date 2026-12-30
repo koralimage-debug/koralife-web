@@ -166,6 +166,18 @@
       if (f) f.blur();
       typingState();
     });
+    // Prevent controls from moving between pressing and releasing while typing.
+    panel.querySelectorAll(".pfm-check, .pfm-primary").forEach(function (control) {
+      control.addEventListener("mousedown", function (e) {
+        if (typingField()) e.preventDefault();
+      });
+    });
+    panel.querySelectorAll(".pfm-check input").forEach(function (check) {
+      check.addEventListener("click", function () {
+        var f = typingField();
+        if (f) f.blur();
+      });
+    });
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", function () { syncViewport(); scheduleReveal(); });
       window.visualViewport.addEventListener("scroll", syncViewport);
