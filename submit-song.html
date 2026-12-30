@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#102732"><meta name="description" content="Artists: submit your song to Koralife Radio and give written consent for Koralife to play it."><title>Artists: Submit Your Song · Koralife</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="32x32"><link rel="stylesheet" href="legal.css"><link rel="stylesheet" href="submit-song.css"><link rel="canonical" href="https://koralife.org/submit-song.html"></head>
+<body>
+<header><a class="brand" href="./">Kora<span>life</span></a></header>
+<main>
+<p class="back-link"><a href="app.html?view=radio">← Back to Koralife Radio</a></p>
+<span class="eyebrow">KORALIFE RADIO · FOR ARTISTS</span>
+<h1>Submit Your Song</h1>
+<p class="lead">Are you an artist with positive, uplifting music? Donate your song to Koralife Radio. Fill in and sign the Artist Song Donation Agreement below, then upload your track. Every song is reviewed by Koralife before it is considered for the radio. Nothing you send plays automatically.</p>
+
+<section class="agreement" id="agreement" aria-labelledby="agreement-heading">
+<h2 id="agreement-heading">Artist Song Donation Agreement</h2>
+<p>Please read the full agreement before you fill in and sign the form. The details you enter below become part of your signed agreement.</p>
+<details class="agreement-full" open>
+<summary>Read the full agreement</summary>
+<p>This agreement is between the artist named below ("Artist") and Koral Image LLC, which operates Koralife ("Koralife"). By signing, the Artist offers the song below to Koralife Radio on the terms stated here.</p>
+<h3>1. Artist</h3>
+<p>Artist or stage name, legal name, email, phone (optional), country, and links (optional), as filled in on this page.</p>
+<h3>2. Song</h3>
+<p>Song title, genre, and faith category (which Koralife Radio stream the song fits): Christian / gospel, general uplifting, Islamic, or other faith, as filled in on this page. The Artist confirms the song has clean lyrics, with no explicit or offensive language. (Instrumental songs count as clean.)</p>
+<h3>3. Artist consent</h3>
+<p>The Artist agrees to each statement:</p>
+<ol>
+<li>I own or control the sound recording and the song (composition), or I have permission from all owners.</li>
+<li>I grant Koral Image LLC / Koralife a free, non-exclusive, worldwide license to stream this song on Koralife Radio, on Koralife On Demand, and in Koralife promotion.</li>
+<li>No payment is owed to me for this license.</li>
+<li>I can withdraw this permission by email to Koralife at <a href="mailto:info@koralife.org">info@koralife.org</a> with 30 days' notice.</li>
+<li>I have stated truthfully whether I am a member of a performing rights organization (ASCAP, BMI, SESAC or another) or registered with SoundExchange, and I understand those groups may collect for public performance.</li>
+<li>The song contains no uncleared samples.</li>
+<li>Koralife may decline or remove any song at any time.</li>
+</ol>
+<h3>4. Other terms</h3>
+<p>The license is not exclusive, so the Artist may continue to use and license the song elsewhere. Koralife reviews every submitted song, and a song plays only after Koralife approves it. Nothing in this agreement requires Koralife to play the song. Credit may be given to the Artist or stage name when the song is played. If the Artist withdraws, Koralife will stop playing the song within 30 days after receiving the notice.</p>
+<h3>5. Signature</h3>
+<p>By signing, the Artist confirms that the information given is true and that the Artist agrees to this agreement. An electronic signature, including a full legal name typed on this page, has the same effect as a handwritten signature.</p>
+<p class="tiny muted"><a href="koralife-artist-song-donation-agreement.pdf" download>Download the agreement (PDF)</a></p>
+</details>
+</section>
+
+<form id="song-form" novalidate enctype="multipart/form-data">
+<fieldset>
+<legend>About you</legend>
+<label for="artistName">Artist or stage name <span class="req" aria-hidden="true">*</span></label>
+<input id="artistName" name="artistName" type="text" maxlength="120" autocomplete="nickname" required>
+
+<label for="legalName">Legal name <span class="req" aria-hidden="true">*</span></label>
+<input id="legalName" name="legalName" type="text" maxlength="120" autocomplete="name" required>
+
+<label for="email">Email <span class="req" aria-hidden="true">*</span></label>
+<input id="email" name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" required>
+
+<label for="phone">Phone <span class="opt">(optional)</span></label>
+<input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" inputmode="tel">
+
+<label for="country">Country <span class="req" aria-hidden="true">*</span></label>
+<input id="country" name="country" type="text" maxlength="80" autocomplete="country-name" required>
+</fieldset>
+
+<fieldset>
+<legend>About the song</legend>
+<label for="songTitle">Song title <span class="req" aria-hidden="true">*</span></label>
+<input id="songTitle" name="songTitle" type="text" maxlength="160" required>
+
+<label for="genre">Genre <span class="req" aria-hidden="true">*</span></label>
+<input id="genre" name="genre" type="text" maxlength="60" list="genre-list" required>
+<datalist id="genre-list"><option value="Gospel"></option><option value="Contemporary Christian"></option><option value="Worship"></option><option value="Inspirational"></option><option value="Afrobeats"></option><option value="Afrogospel"></option><option value="R&amp;B / Soul"></option><option value="Pop"></option><option value="Hip-hop"></option><option value="Instrumental"></option><option value="Acoustic"></option><option value="Nasheed"></option></datalist>
+
+<fieldset class="choice" id="faith-group">
+<legend>Faith category <span class="req" aria-hidden="true">*</span></legend>
+<p class="tiny muted">This tells us which Koralife Radio stream your song fits. The main live radio plays Christian programming; other faiths play only on the stream a listener chooses.</p>
+<label class="check"><input type="radio" name="faithCategory" value="christian" required> Christian / gospel</label>
+<label class="check"><input type="radio" name="faithCategory" value="general-uplifting"> General uplifting</label>
+<label class="check"><input type="radio" name="faithCategory" value="islamic"> Islamic</label>
+<label class="check"><input type="radio" name="faithCategory" value="other-faith"> Other faith</label>
+</fieldset>
+
+<fieldset class="choice" id="clean-group">
+<legend>Clean lyrics <span class="req" aria-hidden="true">*</span></legend>
+<label class="check"><input type="checkbox" name="cleanLyrics" value="yes" required> I confirm this song has clean lyrics, with no explicit or offensive language. (Instrumental songs count as clean.)</label>
+</fieldset>
+
+<label for="audio">Audio file <span class="req" aria-hidden="true">*</span></label>
+<p class="tiny muted" id="audio-help">MP3, WAV or M4A, up to 30 MB.</p>
+<input id="audio" name="audio" type="file" accept=".mp3,.wav,.m4a,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a" aria-describedby="audio-help" required>
+<p class="file-note" id="audio-note" aria-live="polite"></p>
+
+<label for="cover">Cover art <span class="opt">(optional)</span></label>
+<p class="tiny muted" id="cover-help">JPG, PNG or WebP, up to 5 MB.</p>
+<input id="cover" name="cover" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="cover-help">
+<p class="file-note" id="cover-note" aria-live="polite"></p>
+
+<label for="links">Links <span class="opt">(optional)</span></label>
+<p class="tiny muted" id="links-help">Your website, streaming profile or social pages.</p>
+<textarea id="links" name="links" rows="2" maxlength="600" aria-describedby="links-help"></textarea>
+</fieldset>
+
+<fieldset class="consent" id="consent-group">
+<legend>Your consent to the Artist Song Donation Agreement</legend>
+<p>Please read and tick each statement. All are required.</p>
+<ol class="consent-list">
+<li><label class="check"><input type="checkbox" name="consentOwnership" value="yes" required> <span>I own or control the sound recording and the song (composition), or I have permission from all owners.</span></label></li>
+<li><label class="check"><input type="checkbox" name="consentLicense" value="yes" required> <span>I grant Koral Image LLC / Koralife a free, non-exclusive, worldwide license to stream this song on Koralife Radio, on Koralife On Demand, and in Koralife promotion.</span></label></li>
+<li><label class="check"><input type="checkbox" name="consentNoPayment" value="yes" required> <span>No payment is owed to me for this license.</span></label></li>
+<li><label class="check"><input type="checkbox" name="consentWithdraw" value="yes" required> <span>I can withdraw this permission by email to Koralife at <a href="mailto:info@koralife.org">info@koralife.org</a> with 30 days' notice.</span></label></li>
+<li><label class="check"><input type="checkbox" name="consentPro" value="yes" required> <span>I have stated truthfully below whether I am a member of a performing rights organization (ASCAP, BMI, SESAC or another) or registered with SoundExchange, and I understand those groups may collect for public performance.</span></label></li>
+<li><label class="check"><input type="checkbox" name="consentSamples" value="yes" required> <span>The song contains no uncleared samples.</span></label></li>
+<li><label class="check"><input type="checkbox" name="consentRemoval" value="yes" required> <span>Koralife may decline or remove any song at any time.</span></label></li>
+</ol>
+
+<fieldset class="choice" id="pro-group">
+<legend>Are you a member of ASCAP, BMI, SESAC or another performing rights organization, or registered with SoundExchange? <span class="req" aria-hidden="true">*</span></legend>
+<label class="check"><input type="radio" name="proMember" value="no" required> No</label>
+<label class="check"><input type="radio" name="proMember" value="yes"> Yes</label>
+<div id="pro-which" hidden>
+<label for="proOrganizations">Which organization(s)? <span class="req" aria-hidden="true">*</span></label>
+<input id="proOrganizations" name="proOrganizations" type="text" maxlength="120">
+</div>
+</fieldset>
+
+<div class="sign-row">
+<div>
+<label for="signature">Signature: type your full legal name <span class="req" aria-hidden="true">*</span></label>
+<input id="signature" name="signature" type="text" maxlength="120" autocomplete="name" required>
+</div>
+<div>
+<label for="signatureDate">Date <span class="req" aria-hidden="true">*</span></label>
+<input id="signatureDate" name="signatureDate" type="date" required>
+</div>
+</div>
+<p class="tiny muted">Typing your full legal name and the date is your electronic signature. We keep a timestamped record of your consent with this submission.</p>
+</fieldset>
+
+<div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<input type="hidden" name="formStartedAt" id="formStartedAt" value="">
+<input type="hidden" name="consentVersion" value="koralife-artist-song-consent-v1-2026-12-28">
+
+<div id="form-errors" class="errors" role="alert" tabindex="-1" hidden></div>
+<button type="submit" class="submit" id="submit-song">Sign and donate my song</button>
+<p class="tiny muted">Questions? Email <a href="mailto:info@koralife.org">info@koralife.org</a>.</p>
+</form>
+
+<section id="song-success" class="success" tabindex="-1" hidden aria-live="polite">
+<h2>Thank you. Your song has been received.</h2>
+<p>Your song and signed consent are now in the Koralife review queue. A song plays on Koralife Radio only after Koralife has reviewed and approved it.</p>
+<p id="song-reference" class="tiny muted"></p>
+<p><a href="app.html?view=radio">Return to Koralife Radio</a></p>
+</section>
+
+<section class="legal-note">
+<h2>How your submission is handled</h2>
+<p>Submissions are kept privately for review by Koralife and are not listed publicly. See our <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms of Use</a>.</p>
+</section>
+</main>
+<footer><nav aria-label="Policies and contact"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="contact.html">Contact</a></nav><div>Koral Image LLC · Koralife Radio</div></footer>
+<script src="submit-song.js"></script>
+</body></html>
