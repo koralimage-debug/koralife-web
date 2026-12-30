@@ -101,3 +101,14 @@ body.form-editing #radio-mini,body.keyboard-open #radio-mini{display:none!import
 @media(max-width:680px){
  body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:60;pointer-events:none}
 }
+
+@media (max-width: 760px){
+ dialog#live-call{
+   top:max(59px,env(safe-area-inset-top,0px));
+   bottom:max(34px,env(safe-area-inset-bottom,0px));
+   margin-top:auto;margin-bottom:auto;
+   max-height:calc(100dvh - max(59px,env(safe-area-inset-top,0px)) - max(34px,env(safe-area-inset-bottom,0px)));
+   box-sizing:border-box;
+ }
+ body.form-editing dialog#live-call[open]{max-height:min(calc(100dvh - max(59px,env(safe-area-inset-top,0px)) - max(34px,env(safe-area-inset-bottom,0px))),calc(var(--visible-height,100dvh) - 16px))}
+}
