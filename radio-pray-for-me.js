@@ -28,7 +28,7 @@
 
   // ---------- on-air prayers between songs (preview schedule) ----------
   function loadOnAir() {
-    return fetch(API + "/api/pray-for-me/on-air", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+    return fetch(API + "/api/pray-for-me/on-air" + (previewMorning() ? "?previewMorning=1" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
       onAir.items = Array.isArray(d.items) ? d.items : []; onAir.fetchedAt = Date.now();
     }).catch(function () {});
   }
@@ -49,7 +49,7 @@
       onAir.lastId = item.id;
       try { fetch(API + "/api/pray-for-me/aired", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: item.id }) }).catch(function () {}); } catch (e) {}
       return {
-        id: "pray-for-me-" + item.id, file: API + item.audio, title: "Pray for Me · Prayer for " + item.firstName,
+        id: "pray-for-me-" + item.id, file: API + item.audio + (previewMorning() ? "?previewMorning=1" : ""), title: "Pray for Me · Prayer for " + item.firstName,
         artist: "Koralife Radio Atlanta", kind: "prayer", voice: "Koralife Radio Atlanta", faith: "christian",
         duration: 0, segueAt: 0, serverItem: true, prayForMe: true, category: "Pray for Me · Morning Call-In"
       };

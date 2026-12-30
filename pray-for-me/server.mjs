@@ -342,14 +342,14 @@ const server = http.createServer(async (req, res) => {
 
     // ----- on-air feed for the preview radio (approved items only) -----
     if (p === "/api/pray-for-me/on-air" && req.method === "GET") {
-      const open = showOpen();
+      const open = showOpen() || url.searchParams.get("previewMorning") === "1";
       const items = open ? onAirList().map(i => ({ id: i.id, firstName: i.firstName, audio: "/api/pray-for-me/air/" + i.id + ".mp3" })) : [];
       return json(req, res, 200, { open, segment: open ? "Pray for Me" : null, items });
     }
     if (p.startsWith("/api/pray-for-me/air/") && (req.method === "GET" || req.method === "HEAD")) {
       const id = p.slice("/api/pray-for-me/air/".length).replace(/\.mp3$/, "");
       const item = db.items.find(i => i.id === id);
-      if (!item || item.status !== "on_air" || !item.hasAudio || !showOpen()) return json(req, res, 404, { error: "missing" });
+      if (!item || item.status !== "on_air" || !item.hasAudio || !(showOpen() || url.searchParams.get("previewMorning") === "1")) return json(req, res, 404, { error: "missing" });
       return serveAudioFile(req, res, path.join(AUDIO_DIR, item.id + ".mp3"));
     }
     if (p === "/api/pray-for-me/aired" && req.method === "POST") {
