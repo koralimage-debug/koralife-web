@@ -1132,7 +1132,7 @@
        if(key===metadataKey&&navigator.mediaSession.metadata)return;
        try{
          navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist,album:t.kind==="drama"?"Koralife Originals":"24-Hour Koralife Radio",
-           artwork:[192,512].map(size=>({src:new URL("koralife-radio-"+size+".png",document.baseURI).href,sizes:size+"x"+size,type:"image/png"}))});
+           artwork:[192,512].map(size=>({src:new URL("koralife-radio-"+size+".png?v=20261229-kheart1",document.baseURI).href,sizes:size+"x"+size,type:"image/png"}))});
          metadataKey=key;
        }catch{}
      }
