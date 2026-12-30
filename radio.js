@@ -978,6 +978,7 @@
        const cur=serverTrack(data.current,data);
        const offset=Math.max(0,Number(data.current.offset)||0);
        serverNext=data.next&&data.next.audio?{file:data.next.audio,title:data.announceNext&&data.next.title?data.next.title:"",artist:data.next.artist||""}:null;
+       if(current()&&current().prayForMe&&active&&playing&&!audio.ended){scheduleServerPoll(data);return;}
        const same=loaded&&current()&&current().file===cur.file&&!current().fallback;
        list=[cur];index=0;
        if(serverNext)list.push({...serverTrack({audio:serverNext.audio,title:serverNext.title||"Koralife Radio",kind:"host",artist:serverNext.artist},data),untitled:!serverNext.title});
@@ -1061,7 +1062,8 @@
      const t=current();
      const part=daypart(),special=season();
      const watch=isWatchnight();
-     const liveLabel=mode==="demand"?"On Demand · Your own listening":(SERVER_LIVE&&serverNow&&serverNow.segment?serverNow.segment:(watch?"Watchnight Prayer":(special?special.label+" · ":"")+part.label))+" · Live · Atlanta, USA · ET";
+     let liveLabel=mode==="demand"?"On Demand · Your own listening":(SERVER_LIVE&&serverNow&&serverNow.segment?serverNow.segment:(watch?"Watchnight Prayer":(special?special.label+" · ":"")+part.label))+" · Live · Atlanta, USA · ET";
+     if(mode!=="demand"&&root.KoralifePrayForMe&&root.KoralifePrayForMe.inDaypart())liveLabel="Pray for Me · Morning Call-In · Live · Atlanta, USA · ET";
      putText($("radio-daypart"),liveLabel);
      const demand=mode==="demand";
      putText($("radio-mode"),demand?"On Demand":"Live Radio");
@@ -1471,6 +1473,11 @@
      if(!active||!playing||!loaded)return;
      if(SERVER_LIVE&&mode==="live"){
        if(current()&&current().fallback){audio.currentTime=0;playCurrent();scheduleServerRetry();return;}
+       // Preview: an approved Pray for Me prayer plays between songs during the 7-9 AM ET morning call-in.
+       if(root.KoralifePrayForMe&&typeof root.KoralifePrayForMe.nextBetweenSongs==="function"){
+         const insert=root.KoralifePrayForMe.nextBetweenSongs(current());
+         if(insert&&insert.file){list=[insert];index=0;startTrack(0,0,true);return;}
+       }
        // Move straight to the preloaded next recording, then confirm with the server.
        if(index+1<list.length&&list[index+1]&&list[index+1].file){
          startTrack(index+1,0,true);

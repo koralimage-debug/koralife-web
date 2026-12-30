@@ -1,0 +1,31 @@
+/* Koralife Radio Atlanta - Pray for Me morning call-in (preview). */
+.pfm-entry{margin:14px 0;padding:16px;border-radius:16px;background:#173442;border:1px solid rgba(226,177,90,.35)}
+.pfm-entry-title{margin:0 0 10px;color:#f0d49c;font-weight:700;letter-spacing:.02em}
+.pfm-open{display:block;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:12px;background:#1f8a4c;color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+.pfm-open.pfm-closed{background:#24485a;color:#f4efe6;border:1px solid rgba(226,177,90,.5)}
+.pfm-entry-note{margin:10px 0 0;color:#b9c6cc;font-size:.9rem}
+html.pfm-lock,html.pfm-lock body{overflow:hidden}
+#pfm-panel{position:fixed;left:0;right:0;top:0;height:100%;height:100dvh;z-index:10050;background:rgba(6,18,24,.72);display:flex;align-items:flex-end;justify-content:center}
+#pfm-panel[hidden]{display:none}
+.pfm-sheet{width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;background:#102732;color:#f4efe6;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.4);padding-bottom:env(safe-area-inset-bottom,0px)}
+.pfm-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 12px;background:#102732;border-bottom:1px solid rgba(255,255,255,.08);border-radius:18px 18px 0 0}
+.pfm-eyebrow{margin:0;color:#f0d49c;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.pfm-head h2{margin:2px 0 0;font-size:1.4rem}
+.pfm-close{min-height:44px;min-width:64px;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#f4efe6;font-weight:600;cursor:pointer}
+.pfm-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.pfm-body label{display:block;margin:12px 0 6px;font-weight:600}
+.pfm-body input[type=text],.pfm-body textarea{display:block;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0b1d26;color:#f4efe6;font-size:16px}
+.pfm-check{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important}
+.pfm-check input{width:22px;height:22px;flex:none;margin-top:1px}
+.pfm-primary{display:block;width:100%;min-height:48px;margin-top:16px;border:0;border-radius:12px;background:#1f8a4c;color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+.pfm-primary[disabled]{opacity:.6}
+.pfm-secondary{display:block;width:100%;min-height:48px;margin-top:16px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#f4efe6;font-weight:700;cursor:pointer}
+.pfm-status{min-height:1.2em;color:#ffd479}
+.pfm-note{color:#b9c6cc;font-size:.85rem}
+.pfm-closed-note{color:#f0d49c;font-weight:700}
+.pfm-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#173442;font-weight:600}
+.pfm-dot{width:10px;height:10px;border-radius:50%;background:#e5484d;animation:pfm-pulse 1.4s infinite}
+@keyframes pfm-pulse{50%{opacity:.35}}
+.pfm-caption{min-height:3em;padding:12px;border-radius:12px;background:#173442;line-height:1.5}
+.pfm-care{padding:12px;border-radius:12px;background:#3a2a12;color:#ffe3ad}
+@media (min-width:700px){#pfm-panel{align-items:center}.pfm-sheet{border-radius:18px;max-height:90%}.pfm-head{border-radius:18px 18px 0 0;padding-top:14px}}
