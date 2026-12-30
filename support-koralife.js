@@ -168,7 +168,7 @@
    function addRadio() {
      const card = document.querySelector("#radio-panel .radio-card");
      if (!card) return false;
-     if (!$("ks-radio")) card.after(triggerButton("ks-radio","Support Koralife Radio","ks-radio"));
+     if (!$("ks-radio")) (document.getElementById("radio-donate-row") || card).after(triggerButton("ks-radio","Support Koralife Radio","ks-radio"));
      return true;
    }
    if (!addRadio()) {

@@ -883,6 +883,7 @@
     '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>'+
     '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
+    '<div id="radio-donate-row"><a id="radio-donate" href="https://koralife.org/submit-song.html">Donate your song</a></div>'+
     '<div class="radio-options"><label for="radio-faith" hidden>Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
     '<p class="tiny muted" id="radio-note">Recorded readings are in English. Sermons and prayers are Christian and always optional.</p>'+
     '<div class="launch-card" id="radio-watchnight"><h3>Watchnight Prayer</h3><p>December 31, 11:00 PM – 11:59 PM ET (Atlanta). Watchnight prayers in Jesus\' name. New Year\'s Day programming begins automatically at 12:00 AM ET on January 1.</p></div>'+
