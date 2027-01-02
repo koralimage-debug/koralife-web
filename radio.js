@@ -975,17 +975,20 @@
      return !!t&&/forgiv|porch.light/i.test([t.id,t.title,t.description,...(t.tags||[])].join(" "));
    }
    let list=SERVER_LIVE?[]:playlist();
-   let serverNow=null,serverFetchedAt=0,serverNext=null,serverRetryTimer=null,serverFallback=false,serverPollTimer=null,stopEpoch=0,showStoppedMini=false;
+   let serverNow=null,serverFetchedAt=0,serverNext=null,serverRetryTimer=null,serverFallback=false,serverPollTimer=null,stopEpoch=0,showStoppedMini=false,lastAdvance=null;
    const serverUrl=()=>RADIO_SERVER+"/api/radio/now"+(ownerTicket?"?ticket="+encodeURIComponent(ownerTicket):"");
    async function fetchServerNow(){
      const controller=typeof AbortController!=="undefined"?new AbortController():null;
      const timer=controller?setTimeout(()=>controller.abort(),12000):null;
      try{
+       const reqStart=Date.now();
        const res=await fetch(serverUrl(),{cache:"no-store",signal:controller?controller.signal:undefined});
        if(!res.ok)throw new Error("radio server "+res.status);
        const data=await res.json();
        if(!data||!data.current||!data.current.audio)throw new Error("radio server response");
-       serverNow=data;serverFetchedAt=Date.now();
+       const nowMs=Date.now();
+       data._rttMs=Math.max(0,nowMs-reqStart);
+       serverNow=data;serverFetchedAt=nowMs;
        return data;
      }finally{if(timer)clearTimeout(timer);}
    }
@@ -1009,13 +1012,22 @@
        serverFallback=false;
        clearTimeout(serverRetryTimer);serverRetryTimer=null;
        const cur=serverTrack(data.current,data);
-       const offset=Math.max(0,Number(data.current.offset)||0);
+       const rttAdj=Math.min(3,(Number(data._rttMs)||0)/2000);
+       const offset=Math.max(0,(Number(data.current.offset)||0)+rttAdj);
        serverNext=data.next&&data.next.audio?{file:data.next.audio,title:data.announceNext&&data.next.title?data.next.title:"",artist:data.next.artist||""}:null;
        const same=loaded&&current()&&current().file===cur.file&&!current().fallback;
+       // If we just advanced naturally to the next track and the server is still in the last seconds of the previous track, do not bounce back.
+       const endsIn=Number(data.current&&data.current.endsInMs)||0;
+       if(!force&&lastAdvance&&Date.now()-lastAdvance.at<6000&&loaded&&current()&&current().file===lastAdvance.to&&cur.file===lastAdvance.from&&endsIn<6000){
+         scheduleServerPoll({pollAfterMs:Math.max(1500,endsIn+600)});
+         return;
+       }
        list=[cur];index=0;
        if(serverNext)list.push({...serverTrack({audio:serverNext.file,title:serverNext.title||"Koralife Radio",kind:"host",artist:serverNext.artist},data),untitled:!serverNext.title});
        if(!active||!playing){render();return;}
-       if(same&&Math.abs((audio.currentTime||0)-offset)<4&&!audio.ended){if(audio.paused)playCurrent();render();scheduleServerPoll(data);if(serverNext)fetchAudio(serverNext.file).catch(()=>{});return;}
+       // Never jump ahead mid-song for a small buffer stall or clock drift; only resync if drift is huge (>25s) or user explicitly forced live sync.
+       const drift=Math.abs((audio.currentTime||0)-offset);
+       if(same&&!audio.ended&&!audio.error&&(!force?drift<25:drift<6)){if(audio.paused)playCurrent();render();scheduleServerPoll(data);if(serverNext)fetchAudio(serverNext.file).catch(()=>{});return;}
        startTrack(0,offset,false);
        scheduleServerPoll(data);
      }catch(e){
@@ -1532,8 +1544,9 @@
        if(current()&&current().fallback){audio.currentTime=0;playCurrent();scheduleServerRetry();return;}
        // Move straight to the preloaded next recording, then confirm with the server.
        if(index+1<list.length&&list[index+1]&&list[index+1].file){
+         lastAdvance={from:current()?current().file:"",to:list[index+1].file,at:Date.now()};
          startTrack(index+1,0,true);
-         setTimeout(()=>{if(mode==="live"&&playing)syncServerLive();},400);
+         setTimeout(()=>{if(mode==="live"&&playing)syncServerLive();},600);
          return;
        }
        syncServerLive(true);
@@ -1636,7 +1649,7 @@
      if(!audio.getAttribute("src")||audio.paused||audio.seeking||audio.readyState<3)return;
      if(Date.now()-lastLiveSync<5000)return;
      const p=position(list);
-     if(p.index!==index||Math.abs((audio.currentTime||0)-p.offset)>4){
+     if(p.index!==index||Math.abs((audio.currentTime||0)-p.offset)>25){
        const target=livePosition();
        startTrack(target.index,target.offset,false);
      }
@@ -2108,9 +2121,9 @@
      checkSchedule();
      if(!active&&mode==="live"){const p=position(list);if(p.index!==index){index=p.index;render();}}
    },5000);
-   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkSchedule(true);armBoundary();}});
-   root.addEventListener("pageshow",()=>{checkSchedule(true);armBoundary();});
-   root.addEventListener("online",()=>{if(mode==="live"&&active&&playing)syncServerLive(true);});
+   document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkSchedule(false);armBoundary();}});
+   root.addEventListener("pageshow",()=>{checkSchedule(false);armBoundary();});
+   root.addEventListener("online",()=>{if(mode==="live"&&active&&playing)syncServerLive(false);});
 
    function stopFromListener(){
      if(!playing&&!active)return;
