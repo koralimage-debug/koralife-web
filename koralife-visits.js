@@ -7,6 +7,7 @@
  "use strict";
  try{
   if(window.__koralifeVisitSent)return;
+ if(window.parent!==window){var guide=new URLSearchParams(location.search).get("guide");if(guide==="maya"||guide==="leo")return;}
   window.__koralifeVisitSent=true;
   if(navigator.webdriver)return;
   var host=location.hostname;

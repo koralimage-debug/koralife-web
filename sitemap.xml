@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://koralife.org/</loc></url>
-  <url><loc>https://koralife.org/radio.html</loc></url>
-  <url><loc>https://koralife.org/download.html</loc></url>
-  <url><loc>https://koralife.org/prayers.html</loc></url>
-  <url><loc>https://koralife.org/yoruba-prayers.html</loc></url>
-  <url><loc>https://koralife.org/igbo-prayers.html</loc></url>
-  <url><loc>https://koralife.org/dramas.html</loc></url>
-  <url><loc>https://koralife.org/submit-song.html</loc></url>
-  <url><loc>https://koralife.org/contact.html</loc></url>
-  <url><loc>https://koralife.org/privacy.html</loc></url>
-  <url><loc>https://koralife.org/terms.html</loc></url>
+  <url><loc>https://koralife.org/</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/radio.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/download.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/prayers.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/yoruba-prayers.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/igbo-prayers.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/dramas.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/submit-song.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/contact.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/privacy.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/terms.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/maya.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://koralife.org/leo.html</loc><lastmod>2027-01-02</lastmod></url>
 </urlset>

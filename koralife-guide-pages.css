@@ -1,0 +1,56 @@
+
+.kl-guide-hero{background:#102732;color:#fff7e2;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:24px max(20px,env(safe-area-inset-left,0px)) 26px}
+.kl-guide-page .kl-content{padding-top:0}
+.kl-guide-intro-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:780px;margin:0 auto}
+.kl-guide-hero h1{color:#fff7e2;margin:8px 0 18px;font-size:clamp(38px,8vw,52px)}
+.kl-guide-portrait{display:block;width:108px;height:108px;object-fit:contain;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle,#2f615e 0%,#2f615e 45%,transparent 72%)}
+.kl-guide-eyebrow{display:block;color:#d2dac9;font-size:.72rem;letter-spacing:.16em;font-weight:750}
+#guide-call{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:64px;padding:16px 20px;border:2px solid #0f4d27;border-radius:14px;background:#15803d;color:#fff;font:800 1.35rem/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;text-align:center;cursor:pointer;box-shadow:0 4px 12px #0003}
+#guide-call:hover{background:#166534}
+#guide-call:focus-visible,.kl-guide-secondary:focus-visible{outline:3px solid #e4bb76;outline-offset:3px}
+.kl-guide-page .kl-guide-intro{font-size:18px;line-height:1.5;margin:22px 0 12px}
+.kl-guide-page .kl-guide-note{margin:0 0 8px}
+.kl-guide-page .kl-content>a{display:inline-flex;align-items:center;min-height:44px}
+#home-guide-calls .kl-home-guide-link{color:#22685f;text-decoration:underline;text-underline-offset:3px;font-weight:700;padding:6px 2px}
+.kl-guide-overlay{position:fixed;inset:0;z-index:1000;box-sizing:border-box;background:#061a22b8;backdrop-filter:blur(4px);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);display:flex;flex-direction:column}
+.kl-guide-overlay[hidden],.kl-guide-loading[hidden],.kl-guide-back[hidden]{display:none!important}
+.kl-guide-iframe{display:block;flex:1;width:100%;min-height:0;border:0;background:transparent;color-scheme:normal;opacity:0}
+.kl-guide-iframe.kl-ready{opacity:1}
+.kl-guide-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;color:#17313b;text-align:center;margin:auto;background:#f5f2ea;width:min(360px,calc(100% - 32px));height:180px;border-radius:20px;box-sizing:border-box}
+.kl-guide-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #22685f;background:#f5f2ea;color:#17313b;font:700 15px/1.2 system-ui,sans-serif;cursor:pointer}
+.kl-guide-back{flex:0 0 auto;margin:6px 12px}
+body.kl-guide-open{overflow:hidden}
+html.kl-guide-frame,html.kl-guide-frame body{background:transparent!important;overflow:hidden!important;padding-bottom:0!important}
+html.kl-guide-frame body :not(dialog):not(dialog *){visibility:hidden!important}
+html.kl-guide-frame dialog::backdrop{background:transparent!important;backdrop-filter:none!important}
+@media(min-width:781px){
+ .kl-guide-page .kl-content{padding-left:0;padding-right:0}
+ .kl-guide-hero{margin:0;padding:40px;border-radius:0 0 18px 18px}
+ .kl-guide-portrait{width:150px;height:150px}
+}
+@media(max-width:780px){
+ .kl-guide-page .kl-content{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+}
+@media(max-width:360px){
+ .kl-guide-portrait{width:80px;height:88px}
+ .kl-guide-hero h1{font-size:36px}
+}
+
+.kl-guide-page .kl-content section.kl-guide-hero{margin:0}
+@media(max-width:780px){
+ .kl-guide-page main.kl-content{padding-left:0;padding-right:0}
+ .kl-guide-page main.kl-content>*:not(.kl-guide-hero){margin-left:max(16px,env(safe-area-inset-left,0px));margin-right:max(16px,env(safe-area-inset-right,0px))}
+ .kl-guide-page .kl-guide-hero{padding:16px 20px 20px}
+ .kl-guide-page .kl-guide-hero h1{font-size:36px;line-height:1.1;margin:6px 0 0;white-space:nowrap}
+ .kl-guide-page .kl-guide-intro-heading{margin-bottom:16px}
+ .kl-guide-page .kl-guide-portrait{width:92px;height:92px}
+ .kl-guide-page .kl-page-nav .kl-explore{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 6px}
+ .kl-guide-page .kl-page-nav a{font-size:12px;line-height:1.15}
+ .kl-guide-page .kl-content .kl-guide-intro{font-size:16px;line-height:1.45;margin-top:16px;margin-bottom:10px}
+ .kl-guide-page .kl-content>p{font-size:15px;line-height:1.4;margin-top:8px;margin-bottom:8px}
+}
+#home-guide-calls .kl-home-guide-link{color:#22685f;text-decoration:underline;text-underline-offset:2px;font-weight:inherit;padding:0}
+@media(max-width:350px){
+ .kl-guide-page .kl-guide-hero h1{font-size:30px}
+ .kl-guide-page .kl-guide-portrait{width:72px;height:80px}
+}

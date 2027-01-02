@@ -6,6 +6,13 @@
     const calls = document.getElementById("home-guide-calls");
     if (home && downloads && calls && calls.nextElementSibling !== downloads) calls.after(downloads);
 
+    if (calls && !calls.querySelector(".kl-home-guide-link")) {
+      const heading=calls.querySelector(":scope > .live-talk-heading");
+      if (heading && heading.textContent==="Talk live with Maya / Leo") {
+        heading.innerHTML='Talk live with <a class="kl-home-guide-link" href="/maya.html">Maya</a> / <a class="kl-home-guide-link" href="/leo.html">Leo</a>';
+      }
+    }
+
     const links = [
       ["radio-panel", "/radio.html", "About Koralife Radio Atlanta"],
       ["radio-panel", "/dramas.html", "Koralife Original Drama"],
