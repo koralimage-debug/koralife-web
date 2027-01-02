@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /review/koralife-android-background-audio.mp4
+
+Sitemap: https://koralife.org/sitemap.xml

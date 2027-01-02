@@ -1,0 +1,119 @@
+
+.kl-download{box-sizing:border-box;margin:12px 0;padding:12px;background:#102732;color:#fff7e2;border-radius:12px;text-align:center}
+.kl-download .kl-download-label{margin:0 0 10px;padding:0;font-size:15px;line-height:1.35;color:#fff7e2;font-weight:400}
+.kl-download-label b{font-weight:750;color:#e4bb76}
+.kl-badges{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.kl-badges a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;padding:0;border-radius:8px;text-decoration:none;flex:0 0 auto;line-height:0}
+.kl-badges a:focus-visible,.kl-explore a:focus-visible{outline:3px solid #e4bb76;outline-offset:3px}
+.kl-apple img{display:block;width:180px;height:auto;max-width:100%}
+.kl-play-frame{display:block;position:relative;overflow:hidden;width:203px;aspect-ratio:564/168;border-radius:8px}
+.kl-play-frame img{display:block;position:absolute;width:114.539%;height:auto;max-width:none;left:-7.2695%;top:-24.4048%}
+.kl-page-top{max-width:780px;margin:0 auto;padding:0 16px}
+.kl-page-nav{background:#19343b;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.kl-page-nav .kl-explore{max-width:780px;margin:0 auto;padding:4px 0;gap:0 18px}
+.kl-explore{display:flex;flex-wrap:wrap;gap:2px 20px;margin:0 0 12px}
+footer .kl-explore a,.kl-page-nav a{color:#f5f2ea;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px;padding:4px 0}
+.kl-page-nav a[aria-current="page"],footer .kl-explore a[aria-current="page"]{color:#e4bb76;font-weight:700}
+.kl-downloads{box-sizing:border-box;background:#102732;color:#fff7e2;padding:0 20px 24px;text-align:center}
+.kl-downloads-intro{margin:0 0 10px;font-size:14px;line-height:1.3;font-weight:700}
+.kl-downloads-grid{max-width:1160px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kl-downloads .kl-download{margin:0;padding:0;background:transparent;border-radius:0}
+#home>.hero[hidden]~#kl-home-downloads,#home>.hero[hidden]~#kl-about{display:none!important}
+.kl-about a,.kl-section-links a,.kl-inline{color:#22685f;text-decoration:underline;text-underline-offset:3px}
+.kl-section-links{margin:10px 0;font-size:14px;line-height:1.6}
+.kl-section-links a,.kl-inline{display:inline-block;padding:5px 0}
+.kl-content section,.kl-content li{margin:0 0 12px}
+.kl-content ul{padding-left:22px}
+.kl-content li h2{margin:22px 0 6px;font-size:23px}
+.kl-content li p{margin:0}
+.kl-content h2:first-of-type{margin-top:28px}
+
+html.koralife-ios-radio-app .kl-download,
+html.koralife-ios-radio-app .kl-downloads,
+html.koralife-ios-radio-app .kl-page-top{display:none!important}
+@media(min-width:781px){
+ .kl-page-top{padding:0 24px}
+}
+@media(max-width:780px){
+ .kl-downloads-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .kl-apple img{width:156px}
+ .kl-play-frame{width:176px}
+}
+@media(max-width:680px){
+ .kl-page-nav .kl-explore{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 6px;justify-content:center}
+ .kl-page-nav a{justify-content:center;text-align:center;white-space:normal;font-size:12px;line-height:1.15}
+ .kl-content{padding-top:24px}
+ .kl-download{padding:10px}
+ .kl-download .kl-download-label{font-size:14px;margin-bottom:8px;line-height:1.3}
+ .kl-page-top .kl-badges,.kl-content .kl-badges{flex-wrap:nowrap;gap:8px}
+ 
+}
+@media(max-width:440px){
+ .kl-apple img{width:144px}
+ .kl-play-frame{width:164px}
+}
+@media(max-width:380px){
+ .kl-page-top{padding:0 8px}
+ .kl-download{padding:8px}
+ .kl-apple img{width:132px}
+ .kl-play-frame{width:150px}
+ .kl-downloads .kl-apple img{max-width:100%}
+}
+@media(max-width:800px){
+ .kl-home .hero{padding-top:12px;padding-bottom:12px;gap:8px}
+ .kl-home .hero h1{font-size:2.35rem;line-height:.96;margin:4px 0 8px}
+ .kl-home .hero .lede{margin-bottom:5px;line-height:1.3}
+ .kl-home .hero p.muted.tiny,.kl-home .hero p.tiny{margin-top:0;margin-bottom:0}
+ .kl-home .hero .cover{min-height:0}
+ .kl-home .hero .art{max-width:120px;margin-left:auto;margin-right:auto}
+ .kl-home #home-guide-calls{padding-top:8px;padding-bottom:10px;margin-top:0;margin-bottom:0}
+ .kl-home #home-guide-calls .live-talk-heading{margin:0 0 4px}
+ .kl-home #home-guide-calls .maya-live-preview{margin:4px 0}
+ #kl-home-downloads{padding:10px 8px 10px}
+ #kl-home-downloads .kl-downloads-intro{margin-bottom:6px;font-size:12px}
+ #kl-home-downloads .kl-downloads-grid{gap:6px}
+ #kl-home-downloads .kl-download{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:5px;text-align:left}
+ #kl-home-downloads .kl-download .kl-download-label{margin:0;font-size:12px;line-height:1.15;overflow-wrap:normal}
+ #kl-home-downloads .kl-download-label span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ #kl-home-downloads .kl-badges{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.24fr);gap:8px;align-items:center}
+ #kl-home-downloads .kl-badges a{width:100%;min-height:46px}
+ #kl-home-downloads .kl-apple img{width:100%}
+ #kl-home-downloads .kl-play-frame{width:100%}
+}
+@media(min-width:681px) and (max-width:800px){
+ #kl-home-downloads .kl-download{grid-template-columns:100px minmax(0,1fr)}
+}
+@media(max-width:350px){
+ .kl-home .hero{grid-template-columns:1fr}
+ .kl-home .hero h1{font-size:2rem}
+ .kl-page-top .kl-badges,.kl-content .kl-badges{gap:5px}
+ .kl-apple img{width:124px}
+ .kl-play-frame{width:141px}
+ #kl-home-downloads .kl-download{grid-template-columns:50px minmax(0,1fr)}
+}
+
+.kl-page-download .kl-content{padding-top:16px}
+@media(max-width:780px){
+ .kl-page-download .kl-content{padding:16px 12px 40px}
+ .kl-page-download h1{font-size:30px;margin-bottom:8px}
+ .kl-page-download h2{font-size:22px;margin:14px 0 4px}
+ .kl-page-download .kl-content>p{margin:8px 0;font-size:15px;line-height:1.4}
+ .kl-page-download .kl-download{margin:8px 0}
+ .kl-page-download .kl-download-label{display:none}
+ .kl-page-download .kl-download{padding:8px}
+}
+
+@media(min-width:801px){
+ .kl-home .hero{padding-top:28px;padding-bottom:28px}
+ .kl-home .hero h1{margin-top:12px;margin-bottom:16px}
+ .kl-home .hero .cover,.kl-home .hero .art{max-height:230px}
+ .kl-home .hero .art img{max-height:200px;object-fit:contain}
+ .kl-home #home-guide-calls{padding-top:14px;padding-bottom:14px}
+ .kl-home #home-guide-calls .live-talk-heading{margin-top:0}
+ #kl-home-downloads{padding-top:0;padding-bottom:18px}
+ #kl-home-downloads .kl-downloads-intro{margin-bottom:6px}
+}
+@media(max-width:680px){
+ .kl-page-nav .kl-explore{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}
+ .kl-page-nav a{font-size:13px}
+}
