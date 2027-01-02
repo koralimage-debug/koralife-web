@@ -1,0 +1,84 @@
+{
+  "ads": [
+    {
+      "id": "sponsor-pivolta",
+      "sponsor": "PIVOLTA Magazine",
+      "file": "audio/radio/sponsors/pivolta-spoken-close.mp3",
+      "duration": 21.473,
+      "start": "2026-12-29",
+      "end": null,
+      "approved": true
+    },
+    {
+      "id": "sponsor-academy",
+      "sponsor": "NISMCAA Music Academy",
+      "file": "audio/radio/sponsors/academy-spoken-close.mp3",
+      "duration": 31.584,
+      "start": "2026-12-29",
+      "end": null,
+      "approved": true
+    },
+    {
+      "id": "sponsor-nismtutors",
+      "sponsor": "NismTutors",
+      "file": "audio/radio/sponsors/nismtutors-spoken-close.mp3",
+      "duration": 23.928,
+      "start": "2026-12-29",
+      "end": null,
+      "approved": true
+    },
+    {
+      "id": "sponsor-koravid",
+      "sponsor": "Koravid",
+      "file": "audio/radio/sponsors/koravid-spoken-close.mp3",
+      "duration": 21.456,
+      "start": "2026-12-29",
+      "end": null,
+      "approved": true
+    }
+  ],
+  "jingles": [
+    {
+      "id": "radio-koralife-jingle-afro-gospel",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-afro-gospel.mp3",
+      "duration": 9.432
+    },
+    {
+      "id": "radio-koralife-jingle-choir",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-choir.mp3",
+      "duration": 12.936
+    },
+    {
+      "id": "radio-koralife-jingle-upbeat-praise",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-upbeat-praise.mp3",
+      "duration": 8.424
+    },
+    {
+      "id": "radio-koralife-jingle-soft-morning",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-soft-morning.mp3",
+      "duration": 13.176
+    },
+    {
+      "id": "radio-koralife-jingle-calm-night",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-calm-night.mp3",
+      "duration": 11.304
+    },
+    {
+      "id": "radio-koralife-jingle-energetic",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-energetic.mp3",
+      "duration": 9.432
+    },
+    {
+      "id": "radio-koralife-jingle-talk-to-maya-and-leo",
+      "title": "Koralife Radio",
+      "url": "station-inserts/koralife-jingle-talk-to-maya-and-leo.mp3",
+      "duration": 17.376
+    }
+  ]
+}

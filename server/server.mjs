@@ -12,6 +12,7 @@ import { handleOwner } from "./owner-handler.mjs";
 import { HOSTS, hostFor } from "./hosts.mjs";
 import { briefingVariables } from "./briefing.mjs";
 import { completeInterview, recordingForInvite } from "./recordings.mjs";
+import { nextAd, nextJingle, jinglePool, studioDuration, studioPlan } from "./interview-inserts.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, "..", "public");
@@ -27,6 +28,27 @@ const ownerControls = {
 };
 
 const broadcasts = new Map();
+const privateControls = new Map();
+let lastEndedStudio = null;
+const recentEndedStudio = [];
+
+function publicBreak(b) {
+  if (!b || !b.sponsorBreak) return null;
+  const x = b.sponsorBreak;
+  if (x.active && Date.now() > x.startedAt + (x.ad ? x.ad.duration * 1000 : 0) + 15000) {
+    x.active = false;
+    x.resumeSeq = b.nextSeq || 0;
+  }
+  return {
+    active: x.active, startedAt: x.startedAt, ad: x.ad,
+    startSeq: x.startSeq, resumeSeq: x.resumeSeq ?? null,
+    elapsedMs: Math.max(0, Date.now() - x.startedAt)
+  };
+}
+
+function publicJingle(j, base) {
+  return j ? { ...j, url: base + "/" + j.url } : null;
+}
 const photos = new Map();
 const starts = [];
 
@@ -157,7 +179,7 @@ function currentInterview() {
     elapsedSeconds: b.startedAt ? Math.max(0, Math.floor((Date.now() - b.startedAt) / 1000)) : 0,
       audioAgeMs: Math.max(0, Date.now() - b.updatedAt),
       paused: Boolean(ownerControls.paused),
-      connection: (Date.now() - b.updatedAt > 6000) ? "stalled" : "live"
+      connection: publicBreak(b)?.active ? "live" : (Date.now() - b.updatedAt > 6000) ? "stalled" : "live"
   };
 }
 
@@ -363,6 +385,7 @@ const server = http.createServer(async (req, res) => {
       const broadcastConsent = body.broadcastConsent === true;
       const photoId = typeof body.photoId === "string" && photos.has(body.photoId) && broadcastConsent ? body.photoId : null;
       const urlSigned = await signedUrl(host);
+      const plan = host.id === "grace_studio" ? studioPlan(await studioDuration(host, API_KEY)) : null;
       if (!markInviteUsed(inviteToken)) {
         return json(res, 403, { error: "invitation_required" });
       }
@@ -383,8 +406,20 @@ const server = http.createServer(async (req, res) => {
           photoId,
           hostName: host.name,
           hostAvatar: host.avatar,
+          hostId: host.id,
+          plan,
           startedAt: now
         });
+      }
+      let controlId = broadcastId;
+      let controlKey = broadcastKey;
+      if (plan && !shareLive) {
+        for (const [id, c] of privateControls) {
+          if (Date.now() - c.updatedAt > 60 * 60 * 1000) privateControls.delete(id);
+        }
+        controlId = crypto.randomBytes(8).toString("hex");
+        controlKey = crypto.randomBytes(16).toString("hex");
+        privateControls.set(controlId, { key: controlKey, live: true, hostId: host.id, plan, updatedAt: now, startedAt: now, nextSeq: 0 });
       }
       return json(res, 200, {
         signedUrl: urlSigned,
@@ -395,13 +430,15 @@ const server = http.createServer(async (req, res) => {
         host: host.id,
         hostName: host.name,
         ...(host.id === "grace_studio" ? {
-          dynamicVariables: briefingVariables({
+          studio: { ...plan, controlId, controlKey },
+          dynamicVariables: { ...briefingVariables({
             name: guestName,
             title: invite.guestTitle,
             bio: invite.guestBio,
             topic: guestTopic,
             talkingPoints: invite.talkingPoints
-          })
+          }), interview_minutes: String(Math.round(plan.durationSeconds / 60)),
+          sponsor_break_enabled: plan.sponsorBreak ? "yes" : "no" }
         } : {})
       });
     }
@@ -412,6 +449,7 @@ const server = http.createServer(async (req, res) => {
       const b = broadcasts.get(id);
       if (!b || key !== b.key) return json(res, 403, { error: "forbidden" });
       const buf = await readBody(req, 400000);
+      if (b.hostId === "grace_studio" && !b.live) return json(res, 409, { error: "ended" });
       const seq = b.nextSeq++;
       b.chunks.push({ seq, buf, at: Date.now() });
       if (b.chunks.length > 180) b.chunks.splice(0, b.chunks.length - 180);
@@ -425,18 +463,64 @@ const server = http.createServer(async (req, res) => {
       const key = req.headers["x-broadcast-key"];
       const b = broadcasts.get(id);
       if (!b || key !== b.key) return json(res, 403, { error: "forbidden" });
+      if (b.live && b.hostId === "grace_studio") {
+        b.endingJingle = nextJingle();
+        lastEndedStudio = { broadcastId: id, jingle: b.endingJingle, finalSeq: b.nextSeq - 1, endedAt: Date.now() };
+        recentEndedStudio.push(lastEndedStudio);
+        if (recentEndedStudio.length > 10) recentEndedStudio.shift();
+        if (b.sponsorBreak) b.sponsorBreak.active = false;
+      }
       b.live = false;
       b.updatedAt = Date.now();
       return json(res, 200, { ok: true });
     }
 
+    if (req.method === "POST" && url.pathname === "/api/live/break") {
+      const id = url.searchParams.get("id") || "";
+      const key = req.headers["x-broadcast-key"];
+      const b = broadcasts.get(id) || privateControls.get(id);
+      if (!b || key !== b.key) return json(res, 403, { error: "forbidden" });
+      if (!b.live || b.hostId !== "grace_studio" || !b.plan?.sponsorBreak) return json(res, 409, { error: "break_unavailable" });
+      const action = url.searchParams.get("action");
+      if (action === "begin") {
+        if (b.sponsorBreak) return json(res, 200, { sponsorBreak: publicBreak(b) });
+        if (b.breakPending) return json(res, 409, { error: "break_pending" });
+        // Allow a small margin around the midpoint, but never an early commercial.
+        if (Date.now() - b.startedAt < (b.plan.midpointSeconds - 30) * 1000) return json(res, 409, { error: "too_early" });
+        b.breakPending = true;
+        let ad;
+        try { ad = await nextAd(); } finally { b.breakPending = false; }
+        if (!b.live) return json(res, 409, { error: "ended" });
+        b.sponsorBreak = { active: Boolean(ad), ad, startedAt: Date.now(), startSeq: b.nextSeq - 1, resumeSeq: null };
+        return json(res, 200, { sponsorBreak: publicBreak(b) });
+      }
+      if (action === "end") {
+        if (b.sponsorBreak && b.sponsorBreak.active) {
+          b.sponsorBreak.active = false;
+          b.sponsorBreak.resumeSeq = b.nextSeq;
+          b.updatedAt = Date.now();
+        }
+        return json(res, 200, { sponsorBreak: publicBreak(b) });
+      }
+      return json(res, 400, { error: "action" });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/live/status") {
       const b = activeBroadcast();
+      const base = publicBase(req);
       return json(res, 200, {
         live: Boolean(b),
         broadcastId: b ? [...broadcasts.entries()].find(([, v]) => v === b)?.[0] : null,
         latestSeq: b && b.chunks.length ? b.chunks[b.chunks.length - 1].seq : -1,
-        guestName: b ? b.guestName : ""
+        guestName: b ? b.guestName : "",
+        hostId: b ? (b.hostId || null) : null,
+        sponsorBreak: b ? publicBreak(b) : null,
+        recentEnded: recentEndedStudio.map(x => ({ ...x, jingle: publicJingle(x.jingle, base), alternatives: jinglePool().map(j => publicJingle(j, base)) })),
+        ended: lastEndedStudio ? {
+          ...lastEndedStudio,
+          jingle: publicJingle(lastEndedStudio.jingle, base),
+          alternatives: jinglePool().map(j => publicJingle(j, base))
+        } : null
       });
     }
 

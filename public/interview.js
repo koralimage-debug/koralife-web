@@ -24,6 +24,8 @@
   let hostName = "Micah Hart";
   let invitedName = "";
   let closingCue = null;
+  let studio = null;
+  let uploadQueue = Promise.resolve();
 
   async function checkInvite() {
     const gate = document.getElementById("inviteGate");
@@ -194,37 +196,68 @@
     const targetRate = 16000;
     processor.onaudioprocess = (event) => {
       const input = event.inputBuffer.getChannelData(0);
-      pending.push(new Float32Array(input));
+      pending.push(mixer && mixer.held ? new Float32Array(input.length) : new Float32Array(input));
       pendingLen += input.length;
       const need = Math.floor(ctx.sampleRate * 1.0);
-      if (pendingLen >= need) {
-        const merged = new Float32Array(pendingLen);
-        let off = 0;
-        for (const part of pending) { merged.set(part, off); off += part.length; }
-        pending.length = 0;
-        pendingLen = 0;
-        const ratio = ctx.sampleRate / targetRate;
-        const outLen = Math.floor(merged.length / ratio);
-        const out = new Float32Array(outLen);
-        for (let i = 0; i < outLen; i++) out[i] = merged[Math.floor(i * ratio)] || 0;
-        sendChunk(encodeWav(out, targetRate));
-      }
+      if (pendingLen >= need) flush();
     };
+    function flush() {
+      if (!pendingLen) return;
+      const merged = new Float32Array(pendingLen);
+      let off = 0;
+      for (const part of pending) { merged.set(part, off); off += part.length; }
+      pending.length = 0;
+      pendingLen = 0;
+      const ratio = ctx.sampleRate / targetRate;
+      const outLen = Math.floor(merged.length / ratio);
+      const out = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) out[i] = merged[Math.floor(i * ratio)] || 0;
+      if (outLen) sendChunk(encodeWav(out, targetRate));
+    }
+    mixer.flush = flush;
     mixer.processor = processor;
   }
 
-  async function sendChunk(buffer) {
-    if (!broadcast) return;
+  function sendChunk(buffer) {
+    if (!broadcast) return Promise.resolve();
+    if (broadcast.studio) {
+      const target = broadcast;
+      const task = uploadQueue.then(() => uploadChunk(buffer, target));
+      uploadQueue = task.catch(() => {});
+      return task;
+    }
+    return uploadChunk(buffer, broadcast);
+  }
+
+  async function uploadChunk(buffer, target) {
+    if (!target) return;
     try {
-      await fetch((window.KORALIFE_API || "") + "/api/live/chunk?id=" + encodeURIComponent(broadcast.id), {
+      await fetch((window.KORALIFE_API || "") + "/api/live/chunk?id=" + encodeURIComponent(target.id), {
         method: "POST",
-        headers: { "content-type": "audio/wav", "x-broadcast-key": broadcast.key },
+        headers: { "content-type": "audio/wav", "x-broadcast-key": target.key },
         body: buffer
       });
     } catch (e) {}
   }
 
   async function stopBroadcast() {
+    if (broadcast && broadcast.studio) {
+      const target = broadcast;
+      if (mixer && mixer.processor) {
+        mixer.processor.onaudioprocess = null;
+        if (mixer.flush) mixer.flush();
+      }
+      const ended = (async () => {
+        try { await uploadQueue; } catch (e) {}
+        try {
+          await fetch((window.KORALIFE_API || "") + "/api/live/end?id=" + encodeURIComponent(target.id), {
+            method: "POST", headers: { "x-broadcast-key": target.key }
+          });
+        } catch (e) {}
+      })();
+      broadcast = null;
+      await Promise.race([ended, new Promise(resolve => setTimeout(resolve, 3000))]);
+    }
     if (broadcast) {
       try {
         await fetch((window.KORALIFE_API || "") + "/api/live/end?id=" + encodeURIComponent(broadcast.id), {
@@ -347,22 +380,41 @@
       return;
     }
     if (grant.broadcastId && grant.broadcastKey) {
-      broadcast = { id: grant.broadcastId, key: grant.broadcastKey };
+      broadcast = { id: grant.broadcastId, key: grant.broadcastKey, studio: Boolean(grant.studio) };
+    }
+    if (grant.host === "grace_studio" && grant.studio) {
+      studio = window.KoralifeInterviewInserts.createStudio({
+        plan: grant.studio,
+        shared: Boolean(broadcast),
+        guestName: grant.guestName || guestName || "your guest",
+        topic: grant.dynamicVariables?.guest_topic_spoken || grant.guestTopic || "their life and work",
+        conversation: () => conversation,
+        onHold: (on) => {
+          if (mixer) mixer.held = on;
+          liveLabel.textContent = on ? "Sponsor break — please wait a moment" : (shareLive ? "On air with " + hostName + ", shared live" : "On air with " + hostName);
+        }
+      });
     }
     try {
       conversation = await sdk.Conversation.startSession({
         signedUrl: grant.signedUrl,
+        ...(studio ? {
+          clientTools: { start_sponsor_break: studio.tool },
+          onModeChange: ({ mode }) => { if (studio) studio.mode(mode); }
+        } : {}),
         dynamicVariables: grant.dynamicVariables || {
           guest_name: guestName,
           guest_topic: guestTopic
         },
         onConnect: () => {
+          if (studio) studio.start();
           if (hostName === "Grace" && !closingCue) {
             closingCue = setTimeout(() => {
+              if (studio) studio.closing();
               try {
                 if (conversation && conversation.sendContextualUpdate) conversation.sendContextualUpdate("It is time to bring this short interview to a close. On your next turn, react briefly to the guest and give your full grateful closing.");
               } catch (e) {}
-            }, 220000);
+            }, studio ? grant.studio.closingSeconds * 1000 : 220000);
           }
           try { conversationId = conversation && conversation.getId ? conversation.getId() : ""; } catch (e) {}
           setup.hidden = true;
@@ -373,6 +425,7 @@
           tick = setInterval(() => { timerEl.textContent = fmt((Date.now() - startedAt) / 1000); }, 500);
         },
         onMessage: (msg) => {
+          if (studio) studio.message(msg);
           if (msg && msg.message) caption.textContent = String(msg.message).replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
         },
         onDisconnect: () => { finishUi("The interview has ended. Thank you for joining Koralife Radio."); },
@@ -381,11 +434,13 @@
     } catch (e) {
       startBtn.disabled = false;
       setStatus("The interview could not connect. Please try again.");
+      if (studio) { studio.cancel(); studio = null; }
       await stopBroadcast();
     }
   }
 
   async function finishUi(message) {
+    if (studio) { studio.cancel(); studio = null; }
     if (closingCue) clearTimeout(closingCue);
     closingCue = null;
     if (tick) clearInterval(tick);
@@ -438,14 +493,18 @@
     if (!conversation || !droppedAt) return;
     droppedAt = 0;
     try {
-      if (conversation.sendContextualUpdate) {
+      if (conversation.sendContextualUpdate && !(studio && studio.active())) {
         conversation.sendContextualUpdate("The connection dropped for a moment and has just returned. Acknowledge the reconnection naturally and warmly, then continue the interview.");
       }
     } catch (e) {}
   });
 
-  startBtn.addEventListener("click", startInterview);
+  startBtn.addEventListener("click", () => {
+    if (hostName === "Grace") window.KoralifeInterviewInserts.unlockGuest();
+    startInterview();
+  });
   endBtn.addEventListener("click", async () => {
+    if (studio) studio.cancel();
     if (conversation) {
       try { if (conversation.getId) conversationId = conversation.getId() || conversationId; } catch (e) {}
       try { await conversation.endSession(); } catch (e) {}
