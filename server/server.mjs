@@ -9,11 +9,12 @@ import {
   createOwnerSession, clearOwnerSession, OWNER_COOKIE, guestPageBase, inviteMessage, parseEtLocal
 } from "./invites.mjs";
 import { handleOwner } from "./owner-handler.mjs";
+import { HOSTS, hostFor } from "./hosts.mjs";
 import { completeInterview, recordingForInvite } from "./recordings.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, "..", "public");
-const AGENT_ID = "agent_2401mb1p61mqf34vcmb7r7hc5wrq";
+const AGENT_ID = HOSTS.micah.agentId;
 const PORT = Number(process.env.PORT || 10000);
 const API_KEY = process.env.KORALIFE_VOICE_KEY || "";
 
@@ -150,7 +151,7 @@ function currentInterview() {
     guestName: b.guestName || "",
     guestTopic: b.guestTopic || "",
     photoUrl: b.photoId ? "/api/live-interview/photo/" + b.photoId : null,
-    hostName: "Micah Hart",
+    hostName: b.hostName || "Micah Hart",
     startedAt: b.startedAt || null,
     elapsedSeconds: b.startedAt ? Math.max(0, Math.floor((Date.now() - b.startedAt) / 1000)) : 0,
       audioAgeMs: Math.max(0, Date.now() - b.updatedAt),
@@ -177,10 +178,10 @@ function activeBroadcast() {
   return best;
 }
 
-async function signedUrl() {
+async function signedUrl(host = HOSTS.micah) {
   if (!API_KEY) throw new Error("missing_key");
   const response = await fetch(
-    "https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=" + encodeURIComponent(AGENT_ID),
+    "https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=" + encodeURIComponent(host.agentId),
     { headers: { "xi-api-key": API_KEY }, signal: AbortSignal.timeout(10000) }
   );
   if (!response.ok) throw new Error("signed_url_failed");
@@ -244,11 +245,15 @@ const server = http.createServer(async (req, res) => {
       if (!invite || inviteStatus(invite) !== "valid") {
         return json(res, 403, { ok: false, error: "invitation_required" });
       }
+      const host = hostFor(invite);
       return json(res, 200, {
         ok: true,
         guestName: invite.guestName,
         topic: invite.topic,
-        scheduledLabel: invite.scheduledLabel
+        scheduledLabel: invite.scheduledLabel,
+        host: host.id,
+        hostName: host.name,
+        agentId: host.agentId
       });
     }
 
@@ -273,7 +278,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/interview/recording-status") {
       const info = recordingForInvite(url.searchParams.get("invite") || "");
       if (!info || !info.allowed) return json(res, 403, { ready: false });
-      return json(res, 200, { ready: Boolean(info.ready), expired: Boolean(info.expired) });
+      return json(res, 200, { ready: Boolean(info.ready), expired: Boolean(info.expired), hostName: info.hostName || "" });
     }
 
     if (req.method === "GET" && url.pathname === "/api/interview/recording") {
@@ -315,8 +320,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/api/live-interview/current") {
       const info = currentInterview();
+      const broadcast = activeBroadcast();
       if (info.photoUrl) info.photoUrl = publicBase(req) + info.photoUrl;
-      info.hostAvatarUrl = publicBase(req) + "/micah-hart.svg";
+      info.hostAvatarUrl = publicBase(req) + (broadcast && broadcast.hostAvatar ? broadcast.hostAvatar : "/micah-hart.svg");
       return json(res, 200, info);
     }
 
@@ -347,12 +353,13 @@ const server = http.createServer(async (req, res) => {
       if (!invite || inviteStatus(invite) !== "valid") {
         return json(res, 403, { error: "invitation_required" });
       }
+      const host = hostFor(invite);
       const guestName = clean(body.guestName, 80) || invite.guestName;
       const guestTopic = clean(body.guestTopic, 120) || invite.topic;
       const shareLive = body.shareLive !== false;
       const broadcastConsent = body.broadcastConsent === true;
       const photoId = typeof body.photoId === "string" && photos.has(body.photoId) && broadcastConsent ? body.photoId : null;
-      const urlSigned = await signedUrl();
+      const urlSigned = await signedUrl(host);
       if (!markInviteUsed(inviteToken)) {
         return json(res, 403, { error: "invitation_required" });
       }
@@ -371,6 +378,8 @@ const server = http.createServer(async (req, res) => {
           guestName,
           guestTopic,
           photoId,
+          hostName: host.name,
+          hostAvatar: host.avatar,
           startedAt: now
         });
       }
@@ -379,7 +388,9 @@ const server = http.createServer(async (req, res) => {
         guestName,
         guestTopic,
         broadcastId,
-        broadcastKey
+        broadcastKey,
+        host: host.id,
+        hostName: host.name
       });
     }
 

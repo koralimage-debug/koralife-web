@@ -3,11 +3,11 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { findInvite } from "./invites.mjs";
+import { hostFor } from "./hosts.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIR = process.env.RECORDING_DIR || path.join(__dirname, "..", "data", "recordings");
 const INDEX = path.join(DIR, "index.json");
-const AGENT_ID = "agent_2401mb1p61mqf34vcmb7r7hc5wrq";
 const DAY = 24 * 60 * 60 * 1000;
 
 function loadIndex() {
@@ -28,18 +28,23 @@ function run(cmd, args) {
   });
 }
 
-async function fetchConversation(conversationId, apiKey) {
+async function fetchConversation(conversationId, apiKey, agentId) {
   const headers = { "xi-api-key": apiKey };
   const detail = await fetch("https://api.elevenlabs.io/v1/convai/conversations/" + encodeURIComponent(conversationId), { headers });
   if (!detail.ok) throw new Error("conversation_missing");
   const info = await detail.json();
-  if (info.agent_id && info.agent_id !== AGENT_ID) throw new Error("wrong_agent");
+  if (info.agent_id && info.agent_id !== agentId) throw new Error("wrong_agent");
   const audio = await fetch("https://api.elevenlabs.io/v1/convai/conversations/" + encodeURIComponent(conversationId) + "/audio", { headers });
   if (!audio.ok) throw new Error("audio_missing");
   return Buffer.from(await audio.arrayBuffer());
 }
 
-async function mixWithBeds(sourceMp3, outMp3) {
+async function mixWithBeds(sourceMp3, outMp3, host) {
+  if (host.id === "grace") {
+    // The saved intro and outro clips are in Micah's voice; Grace hosts alone.
+    fs.writeFileSync(outMp3, sourceMp3);
+    return;
+  }
   const intro = path.join(__dirname, "..", "public", "host-intro.mp3");
   const outro = path.join(__dirname, "..", "public", "host-outro.mp3");
   const tmp = outMp3 + ".src.mp3";
@@ -81,9 +86,10 @@ export async function completeInterview({ inviteToken, conversationId, apiKey })
   };
   saveIndex(index);
   try {
-    const audio = await fetchConversation(conversationId, apiKey);
+    const host = hostFor(invite);
+    const audio = await fetchConversation(conversationId, apiKey, host.agentId);
     const out = path.join(DIR, invite.id + ".mp3");
-    await mixWithBeds(audio, out);
+    await mixWithBeds(audio, out, host);
     const next = loadIndex();
     next[invite.id].ready = true;
     next[invite.id].file = out;
@@ -103,7 +109,7 @@ export function recordingForInvite(inviteToken) {
   const item = loadIndex()[invite.id];
   if (!item || !item.ready) return { ready: false, allowed: Boolean(invite.usedAt) };
   if (Date.now() - item.endedAt > 30 * DAY) return { ready: false, expired: true, allowed: true };
-  return { ready: true, allowed: true, file: item.file, guestName: item.guestName };
+  return { ready: true, allowed: true, file: item.file, guestName: item.guestName, hostName: hostFor(invite).name };
 }
 
 export function listRecordings() {

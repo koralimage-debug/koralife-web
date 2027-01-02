@@ -21,6 +21,9 @@
 
   const inviteToken = new URLSearchParams(location.search).get("invite") || "";
   let conversationId = "";
+  let hostName = "Micah Hart";
+  let invitedName = "";
+  let closingCue = null;
 
   async function checkInvite() {
     const gate = document.getElementById("inviteGate");
@@ -33,6 +36,7 @@
         const dl = await fetch((window.KORALIFE_API || "") + "/api/interview/recording-status?invite=" + encodeURIComponent(inviteToken), { cache: "no-store" });
         const info = await dl.json().catch(() => ({}));
         if (dl.ok && info.ready) {
+          if (info.hostName) document.getElementById("hostIntro").textContent = "Thank you for joining " + info.hostName + " on Koralife Radio.";
           gate.hidden = true;
           area.hidden = false;
           document.getElementById("setup").hidden = true;
@@ -48,6 +52,11 @@
       }
       gate.hidden = true;
       area.hidden = false;
+      invitedName = data.guestName || "";
+      hostName = data.host === "grace" ? "Grace" : "Micah Hart";
+      document.getElementById("hostIntro").textContent = "You are the guest. " + hostName + ", your Koralife Radio host, will welcome you and guide a conversation about your story, for listeners who need encouragement.";
+      liveLabel.textContent = "On air with " + hostName;
+      document.getElementById("conversationLength").hidden = data.host !== "grace";
       if (data.guestName) document.getElementById("guestName").value = data.guestName;
       if (data.topic) document.getElementById("guestTopic").value = data.topic;
     } catch (e) {}
@@ -285,8 +294,8 @@
       return;
     }
     startBtn.disabled = true;
-    setStatus("Connecting you with Micah Hart…");
-    const guestName = document.getElementById("guestName").value.trim();
+    setStatus("Connecting you with " + hostName + "…");
+    const guestName = document.getElementById("guestName").value.trim() || (hostName === "Grace" ? invitedName : "");
     const guestTopic = document.getElementById("guestTopic").value.trim();
     try {
       await startMixer(shareLive);
@@ -341,12 +350,19 @@
           guest_topic: guestTopic
         },
         onConnect: () => {
+          if (hostName === "Grace" && !closingCue) {
+            closingCue = setTimeout(() => {
+              try {
+                if (conversation && conversation.sendContextualUpdate) conversation.sendContextualUpdate("It is time to bring this short interview to a close. On your next turn, react briefly to the guest and give your full grateful closing.");
+              } catch (e) {}
+            }, 220000);
+          }
           try { conversationId = conversation && conversation.getId ? conversation.getId() : ""; } catch (e) {}
           setup.hidden = true;
           livePanel.hidden = false;
           startedAt = Date.now();
           liveDot.classList.add("on");
-          liveLabel.textContent = shareLive ? "On air with Micah Hart, shared live" : "On air with Micah Hart";
+          liveLabel.textContent = shareLive ? "On air with " + hostName + ", shared live" : "On air with " + hostName;
           tick = setInterval(() => { timerEl.textContent = fmt((Date.now() - startedAt) / 1000); }, 500);
         },
         onMessage: (msg) => {
@@ -363,6 +379,8 @@
   }
 
   async function finishUi(message) {
+    if (closingCue) clearTimeout(closingCue);
+    closingCue = null;
     if (tick) clearInterval(tick);
     tick = null;
     liveDot.classList.remove("on");

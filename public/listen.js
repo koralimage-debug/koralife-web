@@ -48,6 +48,11 @@
   }
 
   function showLiveCard(info) {
+    const name = info.hostName || "Micah Hart";
+    const image = document.getElementById("hostImageView");
+    const label = document.getElementById("hostNameView");
+    if (image) { image.src = name === "Grace" ? "grace.svg" : "micah-hart.svg"; image.alt = name; }
+    if (label) label.textContent = name;
     if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
     liveCard.hidden = false;
     player.classList.add("show-live");
@@ -118,7 +123,10 @@
   let cuePlaying = false;
   let listenerDropped = false;
 
+  let listenerHost = "Micah Hart";
   function playCue(src) {
+    // Saved host clips are Micah's voice. Grace conducts her interviews alone.
+    if (listenerHost === "Grace") return Promise.resolve();
     return new Promise((resolve) => {
       cuePlaying = true;
       cue.src = src;
@@ -204,7 +212,8 @@
           listenSeq = Math.max(0, status.latestSeq - 1);
           nextTime = 0;
           const who = status.guestName ? " with " + status.guestName : "";
-          setMode("live", "Live Interview" + who + ". You are hearing Micah Hart and the guest.");
+          if (current && current.status === "live") listenerHost = current.hostName || "Micah Hart";
+          setMode("live", "Live Interview" + who + ". You are hearing " + listenerHost + " and the guest.");
           if (!heardLive) {
             heardLive = true;
             await playCue("host-intro.mp3");

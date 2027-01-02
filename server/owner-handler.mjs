@@ -7,6 +7,7 @@ import {
   guestPageBase, inviteMessage, parseEtLocal
 } from "./invites.mjs";
 import { listRecordings, recordingFileForOwner } from "./recordings.mjs";
+import { validHost, hostFor } from "./hosts.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -87,14 +88,15 @@ export async function handleOwner(req, res, url, controls) {
     const guestEmail = clean(body.guestEmail, 120);
     const topic = clean(body.topic, 120);
     const scheduledAt = parseEtLocal(body.scheduled);
-    if (!guestName || !guestEmail || !guestEmail.includes("@") || !scheduledAt) {
+    if (!guestName || !guestEmail || !guestEmail.includes("@") || !scheduledAt || !validHost(body.host)) {
       return send(res, 400, { error: "bad_request" });
     }
-    const { invite, token } = createInvite({ guestName, guestEmail, topic, scheduledAt });
+    const { invite, token } = createInvite({ guestName, guestEmail, topic, scheduledAt, host: body.host });
     const link = guestPageBase().replace(/\/$/, "") + "/?invite=" + encodeURIComponent(token);
     return send(res, 200, {
       invite: {
         id: invite.id,
+        host: hostFor(invite).id,
         guestName: invite.guestName,
         guestEmail: invite.guestEmail,
         topic: invite.topic,

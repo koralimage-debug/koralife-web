@@ -51,6 +51,11 @@
         <input id="guestEmail" type="email" maxlength="120" required>
         <label for="topic">Topic</label>
         <input id="topic" maxlength="120">
+        <label for="host">Interview host</label>
+        <select id="host" style="width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;">
+          <option value="micah" selected>Micah Hart</option>
+          <option value="grace">Grace</option>
+        </select>
         <label for="scheduled">Scheduled date and time (ET)</label>
         <input id="scheduled" type="datetime-local" required>
         <button id="createBtn" type="button">Create invite</button>
@@ -88,6 +93,6 @@
       </section>
     </section>
   </main>
-  <script src="/owner/interviews/app.js"></script>
+  <script src="/owner/interviews/app.js?v=20270101grace"></script>
 </body>
 </html>

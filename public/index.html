@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Koralife Radio Interview</title>
   <link rel="icon" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20270101grace">
 </head>
 <body>
   <main class="wrap">
@@ -24,7 +24,7 @@
     </section>
 
     <div id="guestArea" hidden>
-    <p>You are the guest. Micah Hart, your Koralife Radio host, will welcome you and guide a conversation about your story, for listeners who need encouragement.</p>
+    <p id="hostIntro">You are the guest. Micah Hart, your Koralife Radio host, will welcome you and guide a conversation about your story, for listeners who need encouragement.</p>
 
     <section class="card" id="setup">
       <label for="guestName">Your name <span class="note">(optional)</span></label>
@@ -41,6 +41,7 @@
       <label class="check"><input id="liveShare" type="checkbox" checked> <span>Share this conversation live with Koralife Radio listeners while we talk.</span></label>
       <label class="check"><input id="broadcastConsent" type="checkbox"> <span>I agree my photo and voice may be broadcast on Koralife Radio. I understand I will receive a copy of my interview.</span></label>
 
+      <p class="note" id="conversationLength" hidden>This conversation lasts up to five minutes.</p>
       <button id="startBtn" type="button">Start interview</button>
       <p class="status" id="status" role="status"></p>
     </section>
@@ -57,6 +58,6 @@
     </div>
   </main>
   <script src="config.js"></script>
-  <script src="interview.js"></script>
+  <script src="interview.js?v=20270101grace"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto, { scryptSync, timingSafeEqual, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { hostFor } from "./hosts.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INVITE_FILE = process.env.INVITE_STORE || path.join(__dirname, "..", "data", "invites.json");
@@ -64,6 +65,7 @@ export function findInvite(token) {
 export function publicInvite(invite) {
   return {
     id: invite.id,
+    host: hostFor(invite).id,
     guestName: invite.guestName,
     guestEmail: invite.guestEmail,
     topic: invite.topic,
@@ -80,12 +82,13 @@ export function listInvites() {
   return loadInvites().map(publicInvite).sort((a, b) => String(b.scheduledAt).localeCompare(String(a.scheduledAt)));
 }
 
-export function createInvite({ guestName, guestEmail, topic, scheduledAt }) {
+export function createInvite({ guestName, guestEmail, topic, scheduledAt, host }) {
   const scheduled = new Date(scheduledAt);
   if (Number.isNaN(scheduled.getTime())) throw new Error("bad_time");
   const token = crypto.randomBytes(32).toString("base64url");
   const invite = {
     id: crypto.randomBytes(8).toString("hex"),
+    host: host === "grace" ? "grace" : "micah",
     tokenHash: hashToken(token),
     guestName,
     guestEmail,
@@ -209,17 +212,18 @@ export function guestPageBase() {
 
 export function inviteMessage(invite, link) {
   const name = invite.guestName || "friend";
+  const host = hostFor(invite);
   const lines = [
     "Dear " + name + ",",
     "",
-    "You are invited to be a guest on Koralife Radio for a live interview with our host, Micah Hart.",
+    "You are invited to be a guest on Koralife Radio for a live interview with our host, " + host.name + ".",
     "",
     "Date and time: " + invite.scheduledLabel
   ];
   if (invite.topic) lines.push("Topic: " + invite.topic);
   lines.push(
     "",
-    "What to expect: a warm, 15 to 20 minute live conversation about your story and the encouragement you share with others. You may upload a photo, which can appear on the radio while you are on air, and you will be asked to agree that your photo and voice may be broadcast on Koralife Radio. After the interview, you will receive a copy of your interview through this same private link.",
+    "" + (host.id === "grace" ? "What to expect: a warm live conversation of up to five minutes about your story and the encouragement you share with others." : "What to expect: a warm, 15 to 20 minute live conversation about your story and the encouragement you share with others.") + " You may upload a photo, which can appear on the radio while you are on air, and you will be asked to agree that your photo and voice may be broadcast on Koralife Radio. After the interview, you will receive a copy of your interview through this same private link.",
     "",
     "This private link is only for you, and it can be used once:",
     link,

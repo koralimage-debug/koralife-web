@@ -33,7 +33,7 @@
       const row = document.createElement("div");
       row.className = "invite";
       const title = document.createElement("p");
-      title.textContent = item.guestName + " · " + (item.topic || "Interview") + " · " + item.scheduledLabel;
+      title.textContent = item.guestName + " · " + (item.host === "grace" ? "Grace" : "Micah Hart") + " · " + (item.topic || "Interview") + " · " + item.scheduledLabel;
       const meta = document.createElement("p");
       meta.className = "note";
       meta.textContent = item.guestEmail + " · " + item.status;
@@ -126,7 +126,8 @@
         guestName: document.getElementById("guestName").value.trim(),
         guestEmail: document.getElementById("guestEmail").value.trim(),
         topic: document.getElementById("topic").value.trim(),
-        scheduled: document.getElementById("scheduled").value
+        scheduled: document.getElementById("scheduled").value,
+        host: document.getElementById("host").value
       })
     });
     if (!r.ok) {
