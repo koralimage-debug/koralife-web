@@ -30,6 +30,22 @@ const ownerHash = parseAdminHash(process.env.KORALIFE_RADIO_STATS_ADMIN_HASH || 
 const ownerToken = process.env.KORALIFE_RADIO_STATS_ADMIN_TOKEN || "";
 export const ownerEnabled = Boolean(ownerHash || (ownerToken && ownerToken.length >= 16));
 
+// Initialize a single owner-prepared invitation when one is configured for deployment.
+if (process.env.KORALIFE_INITIAL_STUDIO_INVITE) {
+  try {
+    const initial = JSON.parse(process.env.KORALIFE_INITIAL_STUDIO_INVITE);
+    if (initial && initial.host === "grace_studio" && typeof initial.id === "string" && typeof initial.tokenHash === "string") {
+      const list = loadInvites();
+      if (!list.some(item => item.id === initial.id)) {
+        list.push(initial);
+        saveInvites(list);
+      }
+    }
+  } catch {
+    console.error("Unable to load the initial studio invitation");
+  }
+}
+
 export function hashToken(token) {
   return createHash("sha256").update(String(token)).digest("hex");
 }
