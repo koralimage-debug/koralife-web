@@ -40,7 +40,7 @@ async function fetchConversation(conversationId, apiKey, agentId) {
 }
 
 async function mixWithBeds(sourceMp3, outMp3, host) {
-  if (host.id === "grace") {
+  if (host.id === "grace" || host.id === "grace_studio") {
     // The saved intro and outro clips are in Micah's voice; Grace hosts alone.
     fs.writeFileSync(outMp3, sourceMp3);
     return;

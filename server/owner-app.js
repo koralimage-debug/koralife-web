@@ -33,7 +33,7 @@
       const row = document.createElement("div");
       row.className = "invite";
       const title = document.createElement("p");
-      title.textContent = item.guestName + " · " + (item.host === "grace" ? "Grace" : "Micah Hart") + " · " + (item.topic || "Interview") + " · " + item.scheduledLabel;
+      title.textContent = item.guestName + " · " + (item.host === "grace" ? "Grace — Call-in host" : item.host === "grace_studio" ? "Grace — Studio interview" : "Micah Hart") + " · " + (item.topic || "Interview") + " · " + item.scheduledLabel;
       const meta = document.createElement("p");
       meta.className = "note";
       meta.textContent = item.guestEmail + " · " + item.status;
@@ -127,11 +127,14 @@
         guestEmail: document.getElementById("guestEmail").value.trim(),
         topic: document.getElementById("topic").value.trim(),
         scheduled: document.getElementById("scheduled").value,
-        host: document.getElementById("host").value
+        host: document.getElementById("host").value,
+        guestTitle: document.getElementById("guestTitle").value.trim(),
+        guestBio: document.getElementById("guestBio").value.trim(),
+        talkingPoints: document.getElementById("talkingPoints").value.split(String.fromCharCode(10)).map(p => p.trim()).filter(Boolean)
       })
     });
     if (!r.ok) {
-      status.textContent = "The invite could not be created. Check the guest name, email, and scheduled time.";
+      status.textContent = "The invite could not be created. Check the guest name, email, and scheduled time, and use no more than five talking points.";
       return;
     }
     status.textContent = "Invite created. Copy the message and send it after approval.";

@@ -17,6 +17,8 @@
     label { display:block; font-family:system-ui,sans-serif; font-size:14px; margin:12px 0 6px; }
     input, textarea { width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line); background:#0f221d; color:var(--ink); padding:12px 14px; font-size:16px; }
     textarea { min-height: 240px; font-family: system-ui, sans-serif; line-height: 1.45; }
+    textarea.briefing { min-height: 110px; }
+    [hidden] { display: none !important; }
     button { width:100%; min-height:52px; border:0; border-radius:14px; font-size:17px; font-family:system-ui,sans-serif; font-weight:650; background:var(--gold); color:#1a1408; margin-top:10px; }
     button.secondary { background:transparent; color:var(--ink); border:1px solid var(--line); }
     .status { font-family:system-ui,sans-serif; color:var(--gold); min-height:22px; }
@@ -49,12 +51,21 @@
         <input id="guestName" maxlength="80" required>
         <label for="guestEmail">Guest email</label>
         <input id="guestEmail" type="email" maxlength="120" required>
-        <label for="topic">Topic</label>
-        <input id="topic" maxlength="120">
+        <label for="guestTitle">Title or role (optional)</label>
+        <input id="guestTitle" maxlength="160">
+        <label for="guestBio">Short biography (optional)</label>
+        <p class="note" style="margin:0 0 6px;">Write one or two complete sentences about the guest's experience and why their work matters.</p>
+        <textarea id="guestBio" class="briefing" maxlength="2000"></textarea>
+        <label for="topic">Interview topic or angle (optional)</label>
+        <input id="topic" maxlength="300">
+        <label for="talkingPoints">Key talking points (optional)</label>
+        <p class="note" style="margin:0 0 6px;">Enter three to five points, one per line.</p>
+        <textarea id="talkingPoints" class="briefing" maxlength="1500"></textarea>
         <label for="host">Interview host</label>
         <select id="host" style="width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;">
           <option value="micah" selected>Micah Hart</option>
-          <option value="grace">Grace</option>
+          <option value="grace">Grace — Call-in host</option>
+          <option value="grace_studio">Grace — Studio interview</option>
         </select>
         <label for="scheduled">Scheduled date and time (ET)</label>
         <input id="scheduled" type="datetime-local" required>
@@ -93,6 +104,6 @@
       </section>
     </section>
   </main>
-  <script src="/owner/interviews/app.js?v=20270101grace"></script>
+  <script src="/owner/interviews/app.js?v=20270101studio"></script>
 </body>
 </html>

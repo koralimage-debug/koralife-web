@@ -69,6 +69,9 @@ export function publicInvite(invite) {
     guestName: invite.guestName,
     guestEmail: invite.guestEmail,
     topic: invite.topic,
+    guestTitle: invite.guestTitle || "",
+    guestBio: invite.guestBio || "",
+    talkingPoints: invite.talkingPoints || [],
     scheduledAt: invite.scheduledAt,
     scheduledLabel: invite.scheduledLabel,
     expiresAt: invite.expiresAt,
@@ -82,17 +85,20 @@ export function listInvites() {
   return loadInvites().map(publicInvite).sort((a, b) => String(b.scheduledAt).localeCompare(String(a.scheduledAt)));
 }
 
-export function createInvite({ guestName, guestEmail, topic, scheduledAt, host }) {
+export function createInvite({ guestName, guestEmail, topic, scheduledAt, host, guestTitle, guestBio, talkingPoints }) {
   const scheduled = new Date(scheduledAt);
   if (Number.isNaN(scheduled.getTime())) throw new Error("bad_time");
   const token = crypto.randomBytes(32).toString("base64url");
   const invite = {
     id: crypto.randomBytes(8).toString("hex"),
-    host: host === "grace" ? "grace" : "micah",
+    host: host === "grace" || host === "grace_studio" ? host : "micah",
     tokenHash: hashToken(token),
     guestName,
     guestEmail,
     topic,
+    guestTitle: guestTitle || "",
+    guestBio: guestBio || "",
+    talkingPoints: Array.isArray(talkingPoints) ? talkingPoints : [],
     scheduledAt: scheduled.toISOString(),
     scheduledLabel: etLabel(scheduled.toISOString()),
     expiresAt: scheduled.getTime() + INVITE_GRACE_MS,
@@ -223,7 +229,7 @@ export function inviteMessage(invite, link) {
   if (invite.topic) lines.push("Topic: " + invite.topic);
   lines.push(
     "",
-    "" + (host.id === "grace" ? "What to expect: a warm live conversation of up to five minutes about your story and the encouragement you share with others." : "What to expect: a warm, 15 to 20 minute live conversation about your story and the encouragement you share with others.") + " You may upload a photo, which can appear on the radio while you are on air, and you will be asked to agree that your photo and voice may be broadcast on Koralife Radio. After the interview, you will receive a copy of your interview through this same private link.",
+    "" + (host.id === "grace_studio" ? "What to expect: a studio interview of up to five minutes with Grace about your background, your work and the lessons you want to share with our listeners." : host.id === "grace" ? "What to expect: a warm live conversation of up to five minutes about your story and the encouragement you share with others." : "What to expect: a warm, 15 to 20 minute live conversation about your story and the encouragement you share with others.") + " You may upload a photo, which can appear on the radio while you are on air, and you will be asked to agree that your photo and voice may be broadcast on Koralife Radio. After the interview, you will receive a copy of your interview through this same private link.",
     "",
     "This private link is only for you, and it can be used once:",
     link,

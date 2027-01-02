@@ -53,10 +53,17 @@
       gate.hidden = true;
       area.hidden = false;
       invitedName = data.guestName || "";
-      hostName = data.host === "grace" ? "Grace" : "Micah Hart";
+      hostName = data.host === "grace" || data.host === "grace_studio" ? "Grace" : "Micah Hart";
       document.getElementById("hostIntro").textContent = "You are the guest. " + hostName + ", your Koralife Radio host, will welcome you and guide a conversation about your story, for listeners who need encouragement.";
+      if (data.host === "grace_studio") {
+        document.getElementById("hostIntro").textContent = "You are the featured guest. Grace will introduce you to Koralife Radio listeners and interview you about your background, your work and your plans.";
+        if (data.topic) {
+          document.getElementById("guestTopic").readOnly = true;
+        }
+        document.querySelector('label[for="guestTopic"]').firstChild.textContent = "Interview topic ";
+      }
       liveLabel.textContent = "On air with " + hostName;
-      document.getElementById("conversationLength").hidden = data.host !== "grace";
+      document.getElementById("conversationLength").hidden = !(data.host === "grace" || data.host === "grace_studio");
       if (data.guestName) document.getElementById("guestName").value = data.guestName;
       if (data.topic) document.getElementById("guestTopic").value = data.topic;
     } catch (e) {}
@@ -345,7 +352,7 @@
     try {
       conversation = await sdk.Conversation.startSession({
         signedUrl: grant.signedUrl,
-        dynamicVariables: {
+        dynamicVariables: grant.dynamicVariables || {
           guest_name: guestName,
           guest_topic: guestTopic
         },

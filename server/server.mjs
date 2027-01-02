@@ -10,6 +10,7 @@ import {
 } from "./invites.mjs";
 import { handleOwner } from "./owner-handler.mjs";
 import { HOSTS, hostFor } from "./hosts.mjs";
+import { briefingVariables } from "./briefing.mjs";
 import { completeInterview, recordingForInvite } from "./recordings.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -355,7 +356,9 @@ const server = http.createServer(async (req, res) => {
       }
       const host = hostFor(invite);
       const guestName = clean(body.guestName, 80) || invite.guestName;
-      const guestTopic = clean(body.guestTopic, 120) || invite.topic;
+      const guestTopic = host.id === "grace_studio"
+        ? (invite.topic || clean(body.guestTopic, 300))
+        : clean(body.guestTopic, 120) || invite.topic;
       const shareLive = body.shareLive !== false;
       const broadcastConsent = body.broadcastConsent === true;
       const photoId = typeof body.photoId === "string" && photos.has(body.photoId) && broadcastConsent ? body.photoId : null;
@@ -390,7 +393,16 @@ const server = http.createServer(async (req, res) => {
         broadcastId,
         broadcastKey,
         host: host.id,
-        hostName: host.name
+        hostName: host.name,
+        ...(host.id === "grace_studio" ? {
+          dynamicVariables: briefingVariables({
+            name: guestName,
+            title: invite.guestTitle,
+            bio: invite.guestBio,
+            topic: guestTopic,
+            talkingPoints: invite.talkingPoints
+          })
+        } : {})
       });
     }
 

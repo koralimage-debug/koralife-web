@@ -83,15 +83,21 @@ export async function handleOwner(req, res, url, controls) {
     return send(res, 200, { invites: listInvites(), controls: controls ? controls.get() : null });
   }
   if (req.method === "POST" && url.pathname === "/owner/interviews/create") {
-    const body = await readJson(req);
+    const body = await readJson(req, 20000);
     const guestName = clean(body.guestName, 80);
     const guestEmail = clean(body.guestEmail, 120);
-    const topic = clean(body.topic, 120);
+    const topic = clean(body.topic, body.host === "grace_studio" ? 300 : 120);
+    const guestTitle = clean(body.guestTitle, 160);
+    const guestBio = clean(body.guestBio, 2000);
+    let rawPoints = body.talkingPoints ?? [];
+    if (typeof rawPoints === "string") rawPoints = rawPoints.split(/\r?\n/);
+    const pointsValid = Array.isArray(rawPoints) && rawPoints.every(p => typeof p === "string");
+    const talkingPoints = pointsValid ? rawPoints.map(p => clean(p, 300)).filter(Boolean) : [];
     const scheduledAt = parseEtLocal(body.scheduled);
-    if (!guestName || !guestEmail || !guestEmail.includes("@") || !scheduledAt || !validHost(body.host)) {
+    if (!guestName || !guestEmail || !guestEmail.includes("@") || !scheduledAt || !validHost(body.host) || !pointsValid || talkingPoints.length > 5) {
       return send(res, 400, { error: "bad_request" });
     }
-    const { invite, token } = createInvite({ guestName, guestEmail, topic, scheduledAt, host: body.host });
+    const { invite, token } = createInvite({ guestName, guestEmail, topic, scheduledAt, host: body.host, guestTitle, guestBio, talkingPoints });
     const link = guestPageBase().replace(/\/$/, "") + "/?invite=" + encodeURIComponent(token);
     return send(res, 200, {
       invite: {
@@ -100,6 +106,9 @@ export async function handleOwner(req, res, url, controls) {
         guestName: invite.guestName,
         guestEmail: invite.guestEmail,
         topic: invite.topic,
+        guestTitle: invite.guestTitle,
+        guestBio: invite.guestBio,
+        talkingPoints: invite.talkingPoints,
         scheduledLabel: invite.scheduledLabel
       },
       link,
