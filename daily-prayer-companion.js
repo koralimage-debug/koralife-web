@@ -260,7 +260,7 @@ let musicPref = null;
 let audioCtx = null;
 let musicNodes = [];
 let speaking = false;
-let state = {day:null, period:null, faith:null, lang:null, useSpecial:true, browsed:false};
+let state = {day:null, period:null, faith:null, lang:null, useSpecial:true, browsed:false, lovedGroup:null, lovedIndex:null, lovedScroll:false};
 
 function musicEnabled(faith){
   if (faith === "muslim" || faith === "islam") return false;
@@ -650,6 +650,136 @@ function buildTopicalPrayers(){
   return section;
 }
 
+// Prayers for our children, family, friends and parents
+const lovedData = window.KoralifeDailyPrayerLoved || null;
+const LOVED_GROUPS = ["children","family","friends","parents"];
+const LOVED_UI = {
+  en:{title:"For our children, family, friends and parents",intro:"Choose a prayer for the people you love.",jump:"Prayers for our children, family, friends and parents"},
+  es:{title:"Por nuestros hijos, familia, amigos y padres",intro:"Elige una oración por las personas que amas.",jump:"Oraciones por nuestros hijos, familia, amigos y padres"},
+  fr:{title:"Pour nos enfants, notre famille, nos amis et nos parents",intro:"Choisissez une prière pour ceux que vous aimez.",jump:"Prières pour nos enfants, notre famille, nos amis et nos parents"},
+  pt:{title:"Pelos nossos filhos, família, amigos e pais",intro:"Escolha uma oração pelas pessoas que ama.",jump:"Orações pelos nossos filhos, família, amigos e pais"},
+  ar:{title:"من أجل أبنائنا وعائلتنا وأصدقائنا ووالدينا",intro:"اختر صلاة من أجل الأشخاص الذين تحبهم.",jump:"صلوات من أجل أبنائنا وعائلتنا وأصدقائنا ووالدينا"},
+  yo:{title:"Fún àwọn ọmọ wa, ìdílé, àwọn ọ̀rẹ́ àti àwọn òbí wa",intro:"Yan àdúrà kan fún àwọn ènìyàn tí o nífẹ̀ẹ́.",jump:"Àdúrà fún àwọn ọmọ wa, ìdílé, àwọn ọ̀rẹ́ àti àwọn òbí wa"},
+  ig:{title:"Maka ụmụ anyị, ezinaụlọ, ndị enyi na ndị mụrụ anyị",intro:"Họrọ ekpere maka ndị ị hụrụ n'anya.",jump:"Ekpere maka ụmụ anyị, ezinaụlọ, ndị enyi na ndị mụrụ anyị"},
+  ha:{title:"Domin yaranmu, iyali, abokai da iyayenmu",intro:"Zaɓi addu'a domin mutanen da kake ƙauna.",jump:"Addu'o'i domin yaranmu, iyali, abokai da iyayenmu"}
+};
+function lovedText(o, lang){ return o ? (o[lang] || o.en || "") : ""; }
+
+function buildLovedPrayer(opts){
+  if (!lovedData) return null;
+  const lang = LANGS.includes(opts.lang) ? opts.lang : "en";
+  const faith = FAITHS.some(f => f[0] === opts.faith) ? opts.faith : "christian";
+  const period = opts.period === "night" ? "night" : "morning";
+  const group = lovedData[opts.group];
+  if (!group) return null;
+  const index = Math.min(group.items.length - 1, Math.max(0, opts.index|0));
+  const src = group.items[index];
+  const title = lovedText(src.title, lang);
+  return {
+    loved: opts.group, index, day: index + 1, period, faith, lang,
+    title,
+    scripture: lovedText(src.scripture[faith], lang),
+    ref: src.ref[faith],
+    prayer: composePrayer(faith, lang, period, lovedText(src.ask, lang), title),
+    badge: lovedText(group.label, lang)
+  };
+}
+
+function scrollLovedIntoView(target){
+  if (!target) return;
+  const nav = document.querySelector(".main-nav");
+  let top = 59;
+  if (nav) {
+    const style = getComputedStyle(nav);
+    if (style.position === "sticky" || style.position === "fixed") top = Math.max(top, (parseFloat(style.top) || 0) + nav.getBoundingClientRect().height);
+  }
+  window.scrollTo({top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - top - 12), behavior: "instant"});
+}
+
+function buildLovedSection(lang, faith){
+  const t = UI[lang];
+  const lt = LOVED_UI[lang] || LOVED_UI.en;
+  const section = document.createElement("section");
+  section.id = "daily-prayer-loved";
+  section.className = "daily-prayer-topics daily-prayer-loved";
+  section.setAttribute("aria-labelledby", "daily-prayer-loved-title");
+  const h = document.createElement("h3");
+  h.id = "daily-prayer-loved-title";
+  h.tabIndex = -1;
+  h.textContent = lt.title;
+  const intro = document.createElement("p");
+  intro.className = "muted";
+  intro.textContent = lt.intro;
+  section.append(h, intro);
+  const groups = document.createElement("div");
+  groups.className = "companion-period daily-prayer-loved-groups";
+  const lists = document.createElement("div");
+  LOVED_GROUPS.forEach(id => {
+    const g = lovedData[id];
+    if (!g) return;
+    const gb = document.createElement("button");
+    gb.type = "button";
+    gb.className = "secondary companion-period-btn" + (state.lovedGroup === id ? " is-active" : "");
+    gb.dataset.lovedGroup = id;
+    gb.textContent = lovedText(g.label, lang);
+    gb.setAttribute("aria-pressed", String(state.lovedGroup === id));
+    gb.setAttribute("aria-controls", "daily-prayer-loved-list");
+    gb.onclick = () => {
+      state.lovedGroup = state.lovedGroup === id ? null : id;
+      state.lovedIndex = null;
+      renderCompanion();
+      const again = document.querySelector('[data-loved-group="' + id + '"]');
+      if (again) again.focus({preventScroll:true});
+    };
+    groups.append(gb);
+    if (state.lovedGroup === id) {
+      const list = document.createElement("div");
+      list.className = "companion-period";
+      list.id = "daily-prayer-loved-list";
+      g.items.forEach((item, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "secondary companion-period-btn" + (state.lovedIndex === i ? " is-active" : "");
+        b.dataset.lovedItem = String(i);
+        b.textContent = lovedText(item.title, lang);
+        b.setAttribute("aria-pressed", String(state.lovedIndex === i));
+        b.onclick = () => {
+          state.lovedIndex = i;
+          state.lovedScroll = true;
+          renderCompanion();
+        };
+        list.append(b);
+      });
+      lists.append(list);
+    }
+  });
+  section.append(groups, lists);
+  if (state.lovedGroup && Number.isInteger(state.lovedIndex)) {
+    const prayer = buildLovedPrayer({group: state.lovedGroup, index: state.lovedIndex, period: state.period, faith, lang});
+    if (prayer) {
+      const card = document.createElement("article");
+      card.className = "daily-prayer-card";
+      card.id = "daily-prayer-loved-card";
+      const badge = document.createElement("p");
+      badge.className = "special-day-badge";
+      badge.textContent = prayer.badge + " · " + t[state.period];
+      const title = document.createElement("h3");
+      title.textContent = prayer.title;
+      title.tabIndex = -1;
+      const passage = document.createElement("p");
+      passage.className = "prayer-scripture";
+      passage.textContent = "“" + prayer.scripture + "” — " + prayer.ref;
+      const body = document.createElement("p");
+      body.textContent = prayer.prayer;
+      card.append(badge, title, passage, body);
+      listenRow(card, lang, faith, prayer, "companion-loved-listen");
+      prayButtons(card, lang, () => ({faith, lang, period: state.period, title: prayer.title, scripture: prayer.scripture, ref: prayer.ref, prayer: prayer.prayer, feel: t.feel}));
+      section.append(card);
+    }
+  }
+  return section;
+}
+
 function renderCompanion(){
   const root = document.getElementById("daily-prayer-companion");
   if (!root) return;
@@ -753,8 +883,28 @@ function renderCompanion(){
   prayButtons(card, lang, currentPayload);
   checkin(card, lang);
   root.append(card);
+  if (lovedData) {
+    const jump = document.createElement("button");
+    jump.type = "button";
+    jump.id = "daily-prayer-loved-jump";
+    jump.className = "secondary daily-prayer-topics-jump";
+    jump.textContent = (LOVED_UI[lang] || LOVED_UI.en).jump;
+    jump.addEventListener("click", () => {
+      const target = document.getElementById("daily-prayer-loved");
+      if (target) { scrollLovedIntoView(target); document.getElementById("daily-prayer-loved-title").focus({preventScroll:true}); }
+    });
+    root.append(jump);
+  }
   if(clipsAvailable)root.append(buildTopicalPrayers());
 
+  if (lovedData) {
+    root.append(buildLovedSection(lang, faith));
+    if (state.lovedScroll) {
+      state.lovedScroll = false;
+      const c = document.getElementById("daily-prayer-loved-card");
+      if (c) { scrollLovedIntoView(c); const hh = c.querySelector("h3"); if (hh) hh.focus({preventScroll:true}); }
+    }
+  }
   faithSel.onchange = () => { state.faith = faithSel.value; musicPref = null; stopMusic(); renderCompanion(); };
   langSel.onchange = () => { state.lang = langSel.value; renderCompanion(); };
   daySel.onchange = () => { state.day = Number(daySel.value); state.browsed = true; renderCompanion(); };
@@ -825,6 +975,6 @@ window.addEventListener("load",dailyPrayerDeepLink);
 window.addEventListener("hashchange",dailyPrayerDeepLink);
 
 window.KoralifeDailyPrayer = {
-  buildPrayer, monthIndex, periodForHour, specialId, musicDefault, composePrayer, CLOSE, SPECIAL, data
+  buildPrayer, buildLovedPrayer, loved: lovedData, monthIndex, periodForHour, specialId, musicDefault, composePrayer, CLOSE, SPECIAL, data
 };
 })();
