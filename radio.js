@@ -882,7 +882,7 @@
     '<div class="radio-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>'+
     '<p id="radio-daypart" class="radio-daypart" style="margin:0 0 12px;color:#f0d49c;font-weight:700;overflow-wrap:anywhere"></p><span class="radio-label">Now Playing</span><h3 id="radio-title"></h3><p id="radio-guide" class="radio-guide"></p><span id="radio-badge" class="launch-badge"></span>'+
     '<div class="radio-progress" aria-hidden="true"><span id="radio-progress"></span></div>'+
-    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green">Listen Live (24/7)</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
+    '<div class="radio-controls"><button type="button" id="radio-play" class="launch-green" aria-label="Play">Play</button><button type="button" id="radio-return-live" class="radio-return" hidden>Return to Live</button><button type="button" id="radio-share" class="radio-secondary radio-share">Share Koralife Radio</button></div><p id="radio-mode-note" class="radio-mode-note"></p><p id="radio-safety" class="radio-safety" hidden></p>'+
     '<p id="radio-status" class="radio-status" role="status" aria-live="polite"></p></div>'+
     '<div id="radio-donate-row"><a id="radio-donate" href="https://koralife.org/submit-song.html">Donate your song</a></div>'+
     '<div class="radio-options"><label for="radio-faith" hidden>Faith (optional)<select id="radio-faith"></select></label><button type="button" id="radio-music" class="secondary prayer-music-toggle">Soft music: On</button></div>'+
@@ -896,7 +896,7 @@
 
    const mini=document.createElement("aside");
    mini.id="radio-mini";mini.hidden=true;mini.setAttribute("aria-label","Koralife Radio mini player");
-   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green">Pause</button><button type="button" id="radio-mini-share" class="radio-secondary" aria-label="Share Koralife Radio">Share</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
+   mini.innerHTML='<button type="button" id="radio-mini-open" class="radio-mini-info"><span>Koralife Radio</span><b id="radio-mini-title"></b><small id="radio-mini-guide"></small></button><button type="button" id="radio-mini-play" class="launch-green" aria-label="Play">Play</button><button type="button" id="radio-mini-share" class="radio-secondary" aria-label="Share Koralife Radio">Share</button><button type="button" id="radio-mini-close" class="radio-mini-close" aria-label="Close radio">×</button><div id="radio-mini-mode" class="radio-mini-mode" hidden><span>On Demand</span><button type="button" id="radio-mini-return-live" class="radio-return">Return to Live</button></div>';
    document.body.append(mini);
 
    // One persistent media element carries the whole radio chain. Phones keep a single
@@ -975,7 +975,7 @@
      return !!t&&/forgiv|porch.light/i.test([t.id,t.title,t.description,...(t.tags||[])].join(" "));
    }
    let list=SERVER_LIVE?[]:playlist();
-   let serverNow=null,serverFetchedAt=0,serverNext=null,serverRetryTimer=null,serverFallback=false,serverPollTimer=null;
+   let serverNow=null,serverFetchedAt=0,serverNext=null,serverRetryTimer=null,serverFallback=false,serverPollTimer=null,stopEpoch=0,showStoppedMini=false;
    const serverUrl=()=>RADIO_SERVER+"/api/radio/now"+(ownerTicket?"?ticket="+encodeURIComponent(ownerTicket):"");
    async function fetchServerNow(){
      const controller=typeof AbortController!=="undefined"?new AbortController():null;
@@ -1002,8 +1002,10 @@
    }
    async function syncServerLive(force=false){
      if(!SERVER_LIVE||mode!=="live")return;
+     const epoch=stopEpoch;
      try{
        const data=await fetchServerNow();
+       if(epoch!==stopEpoch)return;
        serverFallback=false;
        clearTimeout(serverRetryTimer);serverRetryTimer=null;
        const cur=serverTrack(data.current,data);
@@ -1017,6 +1019,7 @@
        startTrack(0,offset,false);
        scheduleServerPoll(data);
      }catch(e){
+       if(epoch!==stopEpoch)return;
        if(!serverFallback||!current()||!current().fallback){
          serverFallback=true;
          list=[fallbackTrack()];index=0;
@@ -1088,6 +1091,25 @@
 
    let metadataKey="",initialize=true;
    const playedOriginals=new Set();
+   function renderControl(button){
+     if(!button)return;
+     const key=(playing?"stop":"play")+"|"+(ha()?"ha":"en");
+     if(button.dataset.radioControl!==key){
+       const shape=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4.5v15l12-7.5z"/>';
+       const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+       svg.setAttribute("viewBox","0 0 24 24");
+       svg.setAttribute("width","18");svg.setAttribute("height","18");
+       svg.setAttribute("fill","currentColor");svg.setAttribute("aria-hidden","true");
+       svg.setAttribute("focusable","false");
+       svg.style.verticalAlign="middle";svg.style.marginRight="6px";
+       svg.innerHTML=shape;
+       button.replaceChildren(svg,document.createTextNode(playing?tr("Stop","Tsaya"):tr("Play","Kunna")));
+       button.dataset.radioControl=key;
+     }
+     putAttr(button,"aria-label",playing?"Stop":"Play");
+     if(button.hasAttribute("aria-pressed"))button.removeAttribute("aria-pressed");
+   }
+
    function render(){
      const t=current();
      const part=daypart(),special=season();
@@ -1117,15 +1139,17 @@
        putClass(b.closest(".original-card"),"is-current",!!selected);
      }
      if(!t){
+       renderControl($("radio-play"));renderControl($("radio-mini-play"));
        putText($("radio-title"),"No recordings for this selection");
        return;
      }
-     const label=playing?tr("Pause","Dakata"):active||demand?tr("Resume listening","Ci gaba da saurare"):tr("Listen Live (24/7)","Saurari kai tsaye (24/7)");
-     putText($("radio-mini-play"),playing?tr("Pause","Dakata"):tr("Play","Kunna"));
+     renderControl($("radio-play"));
+     renderControl($("radio-mini-play"));
      putText($("radio-mini-title"),t.artist?t.title+" · "+t.artist:t.title);
      putText($("radio-mini-guide"),(demand?"On Demand":watch?"Watchnight Prayer":"Live")+" · "+category(t));
      const radioOpen=!section.hidden;
-     const hide=!active||radioOpen;
+     if(active)showStoppedMini=false;
+     const hide=(!active&&!showStoppedMini)||radioOpen;
      if(mini.hidden!==hide)mini.hidden=hide;
      putClass(document.body,"radio-mini-visible",!mini.hidden);
      putClass(section,"is-playing",playing);
@@ -1139,9 +1163,8 @@
      if(SERVER_LIVE&&mode==="live"&&serverNow&&serverNow.announceNext&&serverNext&&serverNext.title){
        putText($("radio-guide"),"Coming up: "+serverNext.title+(serverNext.artist?" · "+serverNext.artist:""));
      }
-     putText($("radio-state"),playing?(demand?"Playing On Demand":tr("On air","Ana watsawa")):active||demand?tr("Paused","An dakata"):tr("Ready to listen","Shirye don saurare"));
-     putText($("radio-play"),label);
-     putAttr($("radio-play"),"aria-pressed",String(playing));
+     putText($("radio-state"),playing?(demand?"Playing On Demand":tr("On air","Ana watsawa")):active||demand?(demand?tr("Paused","An dakata"):tr("Stopped","An tsaya")):tr("Ready to listen","Shirye don saurare"));
+
      const enabled=!noAddedMusic(t)&&(music()?music().enabled(t.faith):true);
      const mb=$("radio-music");
      if(mb.disabled!==noAddedMusic(t))mb.disabled=noAddedMusic(t);
@@ -1466,7 +1489,12 @@
        if(offset>0){
          const seek=()=>{if(g===generation){
            if(!SERVER_LIVE&&mode==="live"&&playing&&!failures&&!manualLiveSkip){const live=position(list);if(live.index===index)offset=live.offset;}
-           try{d.currentTime=offset;}catch{}scheduleHandoff();
+           let target=offset;
+           if(SERVER_LIVE&&mode==="live"&&!automatic&&!t.fallback){
+             target+=Math.max(0,(Date.now()-startedAt)/1000);
+             if(Number.isFinite(d.duration)&&d.duration>0)target=Math.min(target,Math.max(0,d.duration-0.1));
+           }
+           try{d.currentTime=target;}catch{}scheduleHandoff();
          }};
          if(d.readyState>=1)seek();else d.addEventListener("loadedmetadata",seek,{once:true});
        }
@@ -1668,6 +1696,8 @@
    }
    function play(){
      if(playing)return;
+     // Every public Play action joins the live broadcast.
+     if(mode!=="live"){mode="live";loaded=false;}
      if(false&&previewRequested&&!previewClockOffset&&!previewReelDone&&mode==="live"){
        previewReelDone=true;
        const reel=previewReelList();
@@ -1701,6 +1731,12 @@
    }
    function pause(){
      if(!active)return;
+     if(mode==="live"){
+       const keepMini=!mini.hidden||showStoppedMini;
+       stop();
+       if(keepMini){showStoppedMini=true;render();}
+       return;
+     }
      for(const deck of decks)resetGain(deck);
      const hadTail=tailing;
      clearTimers();
@@ -1710,7 +1746,11 @@
      stopMusic();render();
    }
    function stop(){
-     clearTimers();generation++;++preloadToken;
+     clearTimers();generation++;++preloadToken;++stopEpoch;
+     clearTimeout(serverPollTimer);serverPollTimer=null;
+     clearTimeout(serverRetryTimer);serverRetryTimer=null;
+     serverFetchedAt=0;serverNext=null;serverFallback=false;
+     manualLiveSkip=false;showStoppedMini=false;
      active=false;playing=false;loaded=false;
      mode="live";filter=savedFaith();select.value=filter;
      schedule=daypart();scheduleKey=broadcastKey();
@@ -1719,6 +1759,9 @@
        unlocking.delete(d);d.muted=false;
        d.pause();delete d.dataset.file;d.removeAttribute("src");
        try{d.load();}catch{}
+     }
+     if("mediaSession" in navigator){
+       try{if(navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState();}catch{}
      }
      cacheEpoch++;
      for(const entry of cache.values()){
@@ -1749,7 +1792,12 @@
        loaded=false;setProgress(0);render();
      }
    }
-   function toggle(){if(playing)pause();else play();}
+   function toggle(){
+     if(!playing){play();return;}
+     const keepMini=!mini.hidden||showStoppedMini;
+     stop();
+     if(keepMini){showStoppedMini=true;render();}
+   }
    function previous(){
      if(!list.length||mode==="live")return;
      const i=audio.currentTime>3&&active?index:(index-1+list.length)%list.length;
@@ -2064,13 +2112,16 @@
    root.addEventListener("pageshow",()=>{checkSchedule(true);armBoundary();});
    root.addEventListener("online",()=>{if(mode==="live"&&active&&playing)syncServerLive(true);});
 
+   function stopFromListener(){
+     if(!playing&&!active)return;
+     const keepMini=!mini.hidden||showStoppedMini;
+     stop();
+     if(keepMini){showStoppedMini=true;render();}
+   }
+
    if("mediaSession" in navigator){
-     const actions={play,pause,nexttrack:null,previoustrack:null,stop,
-       seekto:details=>{
-         if(mode==="live"||!active||!loaded||!details||!Number.isFinite(details.seekTime))return;
-         try{audio.currentTime=Math.max(0,Math.min(details.seekTime,audio.duration||current().duration));}catch{}
-         render();
-       }};
+     const actions={play,pause:stopFromListener,nexttrack:null,previoustrack:null,stop:stopFromListener,
+       seekto:null,seekbackward:null,seekforward:null};
      for(const [name,fn] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,fn);}catch{}}
    }
    root.KoralifeRadio={play,pause,stop,next,toggle,returnToLive,playOnDemand,
